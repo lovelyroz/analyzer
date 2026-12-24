@@ -438,6 +438,15 @@ def _validate_visible_supersession_lineage(
             current_id = parent_id
         completed.update(path)
 
+    roots_by_report: dict[int, int] = {}
+    for version in all_versions:
+        if version.supersedes_version_id is None:
+            roots_by_report[version.canonical_report_id] = (
+                roots_by_report.get(version.canonical_report_id, 0) + 1
+            )
+    if any(root_count != 1 for root_count in roots_by_report.values()):
+        raise CanonicalQueryError("CANONICAL_SUPERSESSION_LINEAGE_DISCONNECTED")
+
     _validate_complete_version_snapshots(session, all_versions)
 
 

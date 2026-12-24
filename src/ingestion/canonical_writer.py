@@ -208,6 +208,11 @@ def _write_in_transaction(
     _validate_report_supersession_lineage(
         session, report.canonical_report_id, report.company_id,
     )
+    has_existing_version = session.scalar(select(CanonicalReportVersion.canonical_report_version_id).where(
+        CanonicalReportVersion.canonical_report_id == report.canonical_report_id,
+    )) is not None
+    if has_existing_version and not plan.supersedes_version_id:
+        raise CanonicalWriteError("CANONICAL_SUPERSESSION_LINEAGE_DISCONNECTED")
 
     reused_revision = session.scalar(select(CanonicalReportVersion).where(
         CanonicalReportVersion.canonical_report_id == report.canonical_report_id,
@@ -824,15 +829,16 @@ def _validate_correction_snapshot(
     """A correction may add facts, but cannot silently omit predecessor facts."""
     prior_rows = session.execute(
         select(CanonicalFinancialFact, CanonicalFinancialPeriod, CanonicalDimensionSet)
-        .join(CanonicalFinancialPeriod,
-              CanonicalFinancialPeriod.period_id == CanonicalFinancialFact.period_id)
-        .join(CanonicalDimensionSet,
-              CanonicalDimensionSet.dimension_set_id == CanonicalFinancialFact.dimension_set_id)
+        .outerjoin(CanonicalFinancialPeriod,
+                   CanonicalFinancialPeriod.period_id == CanonicalFinancialFact.period_id)
+        .outerjoin(CanonicalDimensionSet,
+                   CanonicalDimensionSet.dimension_set_id == CanonicalFinancialFact.dimension_set_id)
         .where(CanonicalFinancialFact.report_version_id == prior.canonical_report_version_id)
     ).all()
     prior_identities: set[tuple[object, ...]] = set()
     for row, period, dimension_set in prior_rows:
-        if period.company_id != company_id or not dimension_set.canonical_key:
+        if (period is None or period.company_id != company_id
+                or dimension_set is None or not dimension_set.canonical_key):
             raise CanonicalWriteError("CORRECTION_SNAPSHOT_IDENTITY_UNRESOLVED")
         prior_identities.add((
             period.temporal_type,
@@ -895,6 +901,9 @@ def _validate_report_supersession_lineage(
                 break
             current_id = parent_id
         completed.update(path)
+
+    if versions and sum(version.supersedes_version_id is None for version in versions) != 1:
+        raise CanonicalWriteError("CANONICAL_SUPERSESSION_LINEAGE_DISCONNECTED")
 
     version_ids = set(by_id)
     facts = session.execute(

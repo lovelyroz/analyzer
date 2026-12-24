@@ -1,478 +1,118 @@
-# Work Package 1 — Stabilize Canonical Version Lifecycle
+# Work Package 1 — Final Gap Closure
 
-## نقش و مأموریت
+Continue the existing Canonical Version Lifecycle stabilization work.
 
-تو ایجنت ارشد مهندسی نرم‌افزار این پروژه هستی. مأموریت تو تکمیل عملیاتی بسته کاری زیر از طریق بررسی مستقیم کد، اصلاح پیاده‌سازی، افزودن تست‌های رگرسیون و ثبت تغییرات در Git است.
+The previous implementation and its 66 passing tests are the starting point. Do not restart the package, rewrite completed functionality, or spend time reviewing historical reports.
 
-**هدف، تولید گزارش یا پیشنهاد اصلاحات نیست؛ هدف، تثبیت واقعی چرخه عمر نسخه‌های Canonical در کد است.**
+Your task is to resolve the remaining concrete correctness gaps below, add regression tests, and run the relevant test suites.
 
-مستقل تصمیم‌های فنی لازم را بگیر. برای تصمیم‌های معمول معماری، جزئیات پیاده‌سازی، طراحی تست یا انتخاب روش اصلاح، از مالک پروژه سؤال نکن. فقط در صورت برخورد با موضوعی که نیازمند تصمیم تجاری یا مجوز صریح مالک است، متوقف شو و دقیقاً همان مانع را گزارش کن.
+## 1. Enforce exactly one supersession root per report
 
----
-
-## 1. وضعیت فعلی و نقطه شروع
-
-Repository:
-
-`lovelyroz/analyzer`
-
-Branch:
-
-`master`
-
-آخرین تغییرات مرتبط که باید در نقطه شروع حفظ شوند:
-
-- `042e28aa8031cb592a258ad511824141fcd393f8` — جلوگیری از پذیرش replay با predecessor نامعتبر یا unresolved.
-- `913b8abb663374af8f2c7167c74874acc8bdb00f` — تست رگرسیون replay با predecessor ناموجود.
-- `70405a4919041b18aa7ee47d655a62a732c594b2` — اصلاح fixture تست fork در PIT.
-- `48e24f74b5dc203879ff4bdd7538fc7e11fe4605` — اعتبارسنجی کامل lineage نسخه‌ها در PIT.
-- `5dfd4cf374e8b57ac3a7aaac82d7fb882632e564` — تست fork پنهان‌شده خارج از cutoff.
-- `da7d1bfd152df27040f3994ae723684d71d28be4` — اعتبارسنجی کامل بودن correction snapshot.
-- `141ec23d9d456289adba2f0b7cfc1920ec8bb924` — تست رد correction ناقص.
-
-پیش از شروع:
-
-1. وضعیت Git، branch و commit فعلی را بررسی کن.
-2. تغییرات موجود و commit نشده را شناسایی کن؛ آن‌ها را overwrite یا discard نکن.
-3. بررسی کن commitهای بالا در تاریخچه فعلی موجودند یا تغییرات معادل آن‌ها در کد وجود دارد.
-4. از آخرین وضعیت واقعی repository کار را ادامه بده؛ فرض نکن کد دقیقاً با توضیحات این سند یکسان است.
-5. اگر branch یا commit فعلی با نقطه شروع متفاوت است، اختلاف را مشخص کن و تغییرات موجود را حفظ کن.
-
----
-
-## 2. هدف فنی بسته
-
-چرخه عمر نسخه Canonical باید در تمام مسیرهای زیر یکپارچه، قابل ردیابی و fail-closed باشد:
-
-- ایجاد نسخه اولیه
-- ایجاد نسخه اصلاحی
-- ثبت replay تکراری
-- رد replay متعارض
-- حفظ predecessor و supersession lineage
-- خواندن Point-in-Time یا PIT
-- اعتبارسنجی publication time و وضعیت نسخه
-- جلوگیری از پذیرش داده‌های ناقص یا lineage خراب
-
-هیچ مسیر نوشتن یا خواندنی نباید بتواند با استفاده از داده ناقص، predecessor نامعتبر، lineage مبهم یا replay نادرست، وضعیت Canonical معتبر تولید کند.
-
-اصل طراحی:
-
-**در صورت ابهام در هویت، ارتباط نسخه‌ها، کامل بودن snapshot یا ترتیب زمانی، عملیات باید به‌صورت کنترل‌شده رد شود؛ نه اینکه با fallback یا حدس ادامه پیدا کند.**
-
----
-
-## 3. محدوده اجرایی
-
-### A. Writer identity و envelope validation
-
-مسیرهای ایجاد و اصلاح نسخه را بررسی کن؛ به‌خصوص:
-
-- `src/ingestion/canonical_writer.py`
-
-اطمینان حاصل کن که هویت‌های زیر به‌صورت سازگار اعتبارسنجی می‌شوند:
-
-- report identity
-- version identity
-- source identity
-- revision identity
-- source artifact fingerprint / SHA256
-- company ownership
-- predecessor identity در صورت وجود
-
-مواردی که باید بررسی و در صورت وجود نقص اصلاح شوند:
-
-1. شناسه‌های اجباری نباید با مقدار خالی، مبهم یا ناسازگار پذیرفته شوند.
-2. version identity باید در محدوده report درست تفسیر شود.
-3. predecessor باید متعلق به همان canonical report باشد.
-4. report و company باید با یکدیگر سازگار باشند.
-5. source/revision identity نباید باعث اشتباه گرفتن دو artifact یا revision متفاوت شود.
-6. fingerprint و metadata نسخه نباید در مسیر replay نادیده گرفته شوند.
-7. اعتبارسنجی envelope نباید در اثر وجود نسخه قبلی یا ورود به مسیر idempotent replay دور زده شود.
-
-هر تغییری باید با تستی همراه باشد که رفتار مورد انتظار را اثبات کند.
-
-### B. Correction snapshot completeness
-
-رفتار فعلی correction را بررسی و تثبیت کن.
-
-نسخه اصلاحی باید یک snapshot کامل باشد، نه صرفاً مجموعه‌ای از factهای تغییرکرده.
-
-قواعد:
-
-1. همه fact identityهای موجود در predecessor باید در correction جدید حضور داشته باشند.
-2. تغییر مقدار یک fact موجود مجاز است.
-3. اضافه شدن fact جدید مجاز است.
-4. حذف ضمنی fact مجاز نیست.
-5. fact identity باید با ترکیب زیر درست تشخیص داده شود:
-   - period
-   - metric
-   - dimension set
-6. resolution هویت fact باید در محدوده company و binding معتبر انجام شود.
-7. اگر هویت یک fact قابل resolve نیست، عملیات نباید آن را به‌اشتباه fact جدید تلقی کند.
-8. correction ناقص نباید نسخه جدید ایجاد کند.
-9. رد correction نباید predecessor معتبر را تغییر دهد.
-
-خطاهای فعلی زیر را حفظ کن، مگر اینکه بررسی کد نشان دهد اصلاح دقیق‌تری لازم است:
-
-- `CORRECTION_SNAPSHOT_INCOMPLETE`
-- `CORRECTION_SNAPSHOT_IDENTITY_UNRESOLVED`
-
-**محدودیت مهم:** در این بسته هیچ tombstone، حذف واقعی fact یا مکانیزم withdrawal طراحی یا پیاده‌سازی نکن. حذف fact نیازمند طراحی مستقل، قابل ممیزی و صریح است.
-
-همچنین factهای قدیمی را به‌صورت خودکار به correction اضافه نکن. رفتار باید صریح و قابل پیش‌بینی باقی بماند.
-
-### C. Supersession lineage integrity
-
-مسیرهای write و read را از نظر صحت زنجیره supersession بررسی کن.
-
-موارد الزامی:
-
-1. هر predecessor باید وجود داشته باشد.
-2. predecessor باید متعلق به همان canonical report باشد.
-3. successor باید ارتباط معتبر و یکتا با predecessor داشته باشد.
-4. یک predecessor نباید چند successor معتبر داشته باشد.
-5. ایجاد fork باید رد شود.
-6. ایجاد cycle باید رد شود.
-7. lineage شکسته یا predecessor ناموجود باید رد شود.
-8. predecessor با هویت خارجی یا report دیگر نباید پذیرفته شود.
-9. نسخه‌ای که lineage آن مبهم است نباید به‌عنوان نسخه معتبر انتخاب شود.
-
-در PIT، اعتبارسنجی نباید صرفاً به نسخه‌هایی محدود شود که publication time آن‌ها داخل cutoff است.
-
-**نسخه آینده‌ای که خارج از cutoff قرار دارد نیز می‌تواند نشان‌دهنده خرابی lineage باشد.** بنابراین بررسی تمام نسخه‌های persisted مربوط به reportهای حاضر در نتیجه PIT باید حفظ شود.
-
-خطاهای فعلی را در صورت تناسب حفظ کن:
-
-- `CANONICAL_SUPERSESSION_LINEAGE_INVALID`
-- `CANONICAL_SUPERSESSION_LINEAGE_FORKED`
-- `CANONICAL_SUPERSESSION_LINEAGE_CYCLE`
-
-در صورت نیاز به خطای جدید، نام آن باید دقیق، پایدار و متناسب با نوع خرابی باشد.
-
-### D. Idempotent replay correctness
-
-تابع `_same_version` و تمام مسیرهای مرتبط با replay را دقیق بررسی کن.
-
-Replay فقط وقتی idempotent است که تمام مشخصات نسخه ورودی با نسخه ذخیره‌شده واقعاً یکسان باشند.
-
-مواردی که باید مقایسه شوند، با توجه به مدل و قرارداد واقعی کد:
-
-- report identity
-- version identity
-- source identity
-- revision identity
-- source artifact SHA256 / fingerprint
-- publication datetime
-- audited/restated flags
-- report type و metadata مؤثر
-- predecessor identity
-- facts و fact identities
-- سایر فیلدهایی که در معنای نسخه Canonical اثر دارند
-
-الزامات:
-
-1. predecessor ناموجود نباید معادل predecessor تهی تلقی شود.
-2. predecessor متعلق به report دیگر نباید resolve معتبر محسوب شود.
-3. replay با payload متفاوت نباید موفق شود.
-4. replay نباید از envelope validation عبور کند.
-5. replay نباید باعث تغییر facts نسخه قبلی شود.
-6. replay نباید نسخه دوم ایجاد کند.
-7. replay نامعتبر نباید audit یا state جانبی ناسازگار تولید کند.
-8. replay معتبر باید رفتار idempotent واقعی داشته باشد.
-9. تفاوت در metadata مؤثر نباید به‌اشتباه replay یکسان تشخیص داده شود.
-
-تست‌های لازم را برای replay معتبر، replay متعارض، predecessor ناموجود، predecessor متعلق به report دیگر و payload متفاوت اضافه یا تکمیل کن.
-
-### E. Transaction integrity
-
-ترتیب عملیات در `write_canonical_plan` و توابع مرتبط را بررسی کن.
-
-اطمینان حاصل کن که:
-
-1. اعتبارسنجی‌های ضروری قبل از ایجاد state پایدار انجام می‌شوند.
-2. عملیات ناموفق نسخه ناقص یا orphan باقی نمی‌گذارد.
-3. رد correction باعث تغییر predecessor نمی‌شود.
-4. رد replay باعث ایجاد facts یا نسخه جدید نمی‌شود.
-5. audit recordها با نتیجه واقعی عملیات سازگار هستند.
-6. خطاهای validation به‌صورت کنترل‌شده و با کد مشخص منتشر می‌شوند.
-7. rollback و transaction boundary با Session و الگوی واقعی پروژه سازگار است.
-8. عملیات تکراری و concurrent در حد تضمین‌های موجود مدل، باعث ایجاد lineage ناسازگار نمی‌شوند.
-
-اگر مدل فعلی تضمین کافی برای concurrency ندارد، ابتدا راهکار را در محدوده کد و تست بررسی کن. برای این موضوع بدون مجوز، schema یا migration جدید ایجاد نکن.
-
-### F. Point-in-Time read correctness
-
-مسیر اصلی را بررسی کن:
-
-- `src/forecast/canonical_queries.py`
-
-و سایر توابعی که در انتخاب نسخه Canonical و facts دخالت دارند.
-
-موارد الزامی:
-
-1. cutoff باید بر اساس publication datetime و قرارداد واقعی PIT اعمال شود.
-2. نسخه‌ای که بعد از cutoff منتشر شده نباید به‌عنوان نسخه قابل مشاهده انتخاب شود.
-3. انتخاب نسخه نباید با tie یا ترتیب مبهم، نتیجه غیرقطعی تولید کند.
-4. lineage باید قبل از اعتماد به نتیجه نهایی اعتبارسنجی شود.
-5. fork یا cycle خارج از cutoff نباید از اعتبارسنجی پنهان بماند.
-6. company/report scope باید در تمام queryها رعایت شود.
-7. facts خروجی باید متعلق به نسخه انتخاب‌شده باشند.
-8. fallback به facts نسخه‌های قدیمی‌تر برای پر کردن snapshot ناقص مجاز نیست.
-9. PIT نباید با انتخاب نسخه قدیمی‌تر، خرابی نسخه جدیدتر یا lineage را پنهان کند.
-10. provenance و version identity خروجی باید با نسخه انتخاب‌شده سازگار باشند.
-11. وضعیت audited/restated و سایر معیارهای کیفیت باید مطابق قرارداد فعلی پروژه اعمال شوند؛ نه با تغییر سلیقه‌ای منطق رتبه‌بندی.
-
-رفتار فعلی در مورد publication time و نسخه‌های آینده را با تست‌های مرزی تثبیت کن.
-
-### G. Cross-scope integrity
-
-به‌طور مشخص بررسی کن که هیچ‌کدام از عملیات زیر از مرزهای هویتی عبور نکنند:
-
-- resolve کردن predecessor
-- resolve کردن report
-- resolve کردن fact identity
-- resolve کردن metric binding
-- resolve کردن source/revision
-- انتخاب نسخه در PIT
-
-حداقل تست‌های منفی لازم:
-
-- predecessor متعلق به report دیگر
-- report متعلق به company دیگر
-- fact identity با binding ناسازگار
-- version identity تکراری در scope نامعتبر
-- source/revision ناسازگار با نسخه موجود
-
-اگر مدل فعلی محدودیت یا قرارداد مشخصی دارد، همان را رعایت کن؛ بدون مجوز schema را تغییر نده.
-
----
-
-## 4. تست‌های رگرسیون مورد انتظار
-
-تست‌های موجود را حفظ کن و موارد زیر را پوشش بده:
-
-### Writer
-
-- ایجاد نسخه اولیه معتبر
-- correction کامل و معتبر
-- رد correction ناقص
-- رد fact identity غیرقابل resolve
-- اجازه اضافه شدن fact جدید
-- اجازه اصلاح مقدار fact موجود
-- عدم تغییر predecessor در صورت رد correction
-- عدم ایجاد نسخه جدید در صورت validation failure
-
-### Replay
-
-- replay کاملاً یکسان و معتبر
-- replay با payload متفاوت
-- replay با predecessor ناموجود
-- replay با predecessor متعلق به report دیگر
-- replay با source/revision متفاوت
-- replay با artifact fingerprint متفاوت
-- عدم ایجاد نسخه یا fact اضافی در replay نامعتبر
-
-### Lineage
-
-- زنجیره معتبر چندنسخه‌ای
-- predecessor ناموجود
-- predecessor متعلق به report دیگر
-- fork
-- cycle
-- lineage شکسته
-- fork خارج از cutoff
-- cycle خارج از cutoff
-
-### PIT
-
-- انتخاب نسخه صحیح بر اساس cutoff
-- عدم مشاهده نسخه منتشرشده پس از cutoff
-- عدم fallback به facts نسخه قبلی
-- عدم پنهان شدن lineage خراب با cutoff
-- رفتار قطعی در publication datetimeهای برابر یا نزدیک
-- حفظ provenance نسخه انتخاب‌شده
-- رعایت company/report scope
-
-### Transaction
-
-- عدم باقی ماندن نسخه ناقص پس از خطا
-- عدم تغییر facts نسخه قبلی پس از خطا
-- عدم ایجاد state جانبی ناسازگار در replay نامعتبر
-- سازگاری audit با نتیجه عملیات
-
-تست‌ها باید رفتار سیستم را اثبات کنند؛ صرفاً پوشش خطوط کد کافی نیست.
-
-از fixtureها و الگوهای تست موجود پروژه استفاده کن. تست‌های جدید را تا حد امکان در فایل‌های مرتبط فعلی قرار بده و ساختار تست‌ها را بی‌دلیل پراکنده نکن.
-
----
-
-## 5. روش اجرا
-
-کار را به ترتیب زیر پیش ببر:
-
-### مرحله 1 — بررسی مستقیم کد
-
-فقط فایل‌ها و وابستگی‌های مرتبط با بسته را بررسی کن.
-
-اولویت:
+Inspect:
 
 - `src/ingestion/canonical_writer.py`
 - `src/forecast/canonical_queries.py`
-- `src/tests/test_canonical_writer.py`
-- `src/tests/test_canonical_queries.py`
-- مدل‌ها و توابعی که مستقیماً در مسیرهای بالا استفاده می‌شوند.
 
-گزارش‌های قدیمی، اسناد تاریخی و بسته‌های قبلی را دوباره بررسی نکن؛ مگر اینکه یک تناقض واقعی در قرارداد کد مانع اجرای کار باشد.
+The current lineage validation detects forks and cycles but does not reject multiple independent roots.
 
-### مرحله 2 — Gap analysis محدود و اجرایی
+This permits a report to contain disconnected version chains.
 
-برای هر بخش A تا G:
+Required behavior:
 
-- رفتار فعلی را از روی کد مشخص کن.
-- نقص واقعی را مشخص کن.
-- تستی را که آن نقص را بازتولید می‌کند تعیین یا اضافه کن.
-- اصلاح حداقلی و صحیح را انجام بده.
+1. A report with no versions may accept its initial root version.
+2. Once a report has a version, a new version must identify its valid predecessor.
+3. A second independent root must be rejected.
+4. Persisted reports containing multiple roots must fail closed in PIT.
+5. Existing fork and cycle validation must remain intact.
+6. A disconnected chain must not be accepted merely because it has no fork or cycle.
+7. Ensure the validation is scoped to the correct report.
 
-صرفاً فهرست ریسک‌های فرضی تولید نکن. هر نقص اعلام‌شده باید به کد، مسیر اجرا یا تست مشخص متصل باشد.
+Use a stable, specific error code for multiple roots or disconnected lineage.
 
-### مرحله 3 — اصلاح و تست
+Add regression tests for:
 
-اصلاحات را به‌صورت coherent انجام بده.
+- Creating a second root through the writer.
+- Reading a report with two persisted roots through PIT.
+- A valid single-root multi-version chain.
+- Existing root, fork, and cycle behavior.
 
-از refactor گسترده و نامرتبط خودداری کن.
+Do not assume that ranking by audited/restated/publication time makes disconnected roots valid.
 
-هر تغییری که semantics نسخه Canonical را تغییر می‌دهد باید تست رگرسیون داشته باشد.
+## 2. Harden correction snapshot identity resolution
 
-### مرحله 4 — Commit
+Inspect `_validate_correction_snapshot` in `canonical_writer.py`.
 
-تغییرات را در commitهای مستقل و معنادار ثبت کن.
+The current predecessor fact query uses inner joins to period and dimension-set tables. This can hide corrupted or unresolved predecessor identities.
 
-پیشنهاد تقسیم‌بندی:
+Required behavior:
 
-1. Writer identity و validation
-2. Correction snapshot و lineage
-3. Replay correctness
-4. PIT integrity
-5. Regression test consolidation
+1. A predecessor fact with a missing or unresolved period must be rejected.
+2. A predecessor fact with a missing or unresolved dimension set must be rejected.
+3. An identity from another company must be rejected.
+4. No predecessor fact may disappear silently from the validation set.
+5. Preserve the existing complete-snapshot rule.
+6. Do not automatically copy old facts into the correction.
+7. Do not introduce tombstones or fact deletion.
 
-این تقسیم‌بندی اجباری نیست؛ اگر مرز منطقی بهتری وجود دارد، از آن استفاده کن.
+Use outer joins or an equivalent explicit completeness check where appropriate.
 
-از commit کردن تغییرات نامرتبط یا تغییرات موجود مالک خودداری کن.
+Add tests that corrupt the predecessor's period/dimension references in an isolated test database and verify that the correction is rejected without creating a new version.
 
-### مرحله 5 — Validation نهایی
+If existing database constraints make a particular corruption impossible, document that exact limitation and test the nearest supported invalid state instead. Do not weaken production constraints.
 
-حداقل این دستور را اجرا کن:
+## 3. Recheck the complete acceptance criteria
+
+After these changes, perform a focused code-level check of the original package requirements:
+
+- Writer identity and envelope validation.
+- Correction snapshot completeness.
+- Replay equivalence and conflict handling.
+- Supersession lineage integrity.
+- Transaction rollback and state consistency.
+- PIT cutoff and publication-time behavior.
+- Provenance consistency.
+- Company/report scope isolation.
+- No fallback to facts from older versions.
+- No schema or migration changes.
+
+Only report a criterion as PASS when the code and tests provide evidence for it.
+
+Do not introduce speculative requirements or unrelated refactoring.
+
+## 4. Tests
+
+Run:
 
 `python -m pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_queries.py`
 
-اگر تغییرات به ماژول‌های دیگری وابسته بود، تست‌های مرتبط آن ماژول‌ها را نیز اجرا کن.
+Also run additional directly affected tests if necessary.
 
-اگر تستی شکست خورد:
+Do not delete, weaken, or bypass existing tests to obtain a passing result.
 
-- علت را از روی خروجی واقعی پیدا کن.
-- اگر regression ناشی از تغییر خودت است، اصلاح کن.
-- تست را حذف یا ضعیف نکن تا صرفاً سبز شود.
-- شکست‌های از قبل موجود را از regressionهای جدید تفکیک کن.
+## 5. Scope restrictions
 
-هیچ نتیجه تستی را بدون اجرای واقعی گزارش نکن.
+- No schema changes.
+- No migrations.
+- No production database access.
+- No real-data changes.
+- No tombstone or withdrawal mechanism.
+- No unrelated file cleanup.
+- Do not modify `temp.md` or `zErrors.md` unless a real active error requires it.
+- Do not overwrite unrelated project instructions or historical records.
 
----
+## 6. Handoff
 
-## 6. محدودیت‌های غیرقابل مذاکره
+Leave all code and test changes in the working tree for owner review.
 
-این بسته صرفاً برای تثبیت کد و تست است.
+Do not create commits. Do not amend, rebase, or otherwise alter Git history.
 
-موارد زیر خارج از مجوز این کار هستند:
+Report:
 
-- اجرای migration
-- تغییر schema دیتابیس
-- تغییر داده‌های واقعی
-- اتصال یا عملیات روی production database
-- تغییر production configuration
-- اجرای backfill
-- حذف یا اصلاح رکوردهای واقعی
-- ایجاد tombstone یا مکانیزم حذف fact
-- تغییر قراردادهای تجاری بدون شواهد
-- تغییر رفتارهای نامرتبط سایر بسته‌های کاری
+1. Exact implementation changes.
+2. Files modified.
+3. New regression tests.
+4. Actual test commands and results.
+5. Any remaining FAIL or BLOCKED acceptance criteria.
+6. Current Git working-tree status.
 
-برای تست از test database و fixtureهای پروژه استفاده کن.
-
-اگر برای تکمیل یک الزام واقعاً تغییر schema یا تصمیم مالک لازم است، آن بخش را متوقف کن؛ سایر بخش‌های مستقل را ادامه بده.
-
----
-
-## 7. معیارهای پذیرش نهایی
-
-این بسته فقط وقتی کامل است که همه موارد زیر برقرار باشند:
-
-1. Writer هویت report، version، source، revision و company را به‌درستی اعتبارسنجی کند.
-2. correction ناقص نتواند نسخه جدید ایجاد کند.
-3. حذف ضمنی fact امکان‌پذیر نباشد.
-4. correction معتبر بتواند مقدار fact موجود را اصلاح و fact جدید اضافه کند.
-5. predecessor ناموجود یا متعلق به scope دیگر پذیرفته نشود.
-6. fork و cycle در lineage پذیرفته نشوند.
-7. lineage خراب با cutoff تاریخی از PIT پنهان نشود.
-8. replay فقط برای نسخه واقعاً یکسان idempotent باشد.
-9. replay متعارض نتواند نسخه یا fact اضافی ایجاد کند.
-10. شکست عملیات باعث باقی ماندن state ناقص یا ناسازگار نشود.
-11. PIT فقط facts متعلق به نسخه انتخاب‌شده را برگرداند.
-12. PIT به facts نسخه قدیمی‌تر fallback نکند.
-13. publication time و cutoff رفتار قطعی و قابل تست داشته باشند.
-14. تست‌های رگرسیون موارد فوق را پوشش دهند.
-15. تست‌های مرتبط بدون regression جدید موفق باشند.
-16. تمام تغییرات این بسته در Git قابل ردیابی باشند.
-
----
-
-## 8. تعریف Done و گزارش نهایی
-
-پس از اتمام کار، گزارش نهایی باید کوتاه، دقیق و مبتنی بر شواهد باشد.
-
-این موارد را ارائه کن:
-
-### Implementation
-- هر نقص واقعی که پیدا شد
-- اصلاح انجام‌شده
-- فایل‌های تغییرکرده
-- رفتار قبل و بعد
-
-### Tests
-- تست‌های جدید
-- تست‌های اصلاح‌شده
-- دستورهای واقعاً اجراشده
-- نتیجه واقعی هر اجرا
-- هر تست اجرا نشده و دلیل آن
-
-### Git
-- branch نهایی
-- commit SHAهای ایجادشده
-- پیام هر commit
-- وضعیت working tree
-
-### Acceptance checklist
-برای هر یک از ۱۶ معیار پذیرش، یکی از وضعیت‌های زیر را ثبت کن:
-
-- PASS
-- FAIL
-- BLOCKED
-
-برای هر مورد FAIL یا BLOCKED، دلیل دقیق و فایل/مسیر مرتبط را ذکر کن.
-
-### Remaining blockers
-فقط موانع واقعی و ضروری را بنویس؛ نه ریسک‌های نظری یا پیشنهادهای غیرضروری.
-
-**تکمیل این بسته به معنی تثبیت فنی چرخه عمر نسخه Canonical در محدوده کد و تست است؛ نه تأیید آمادگی production، نه تأیید داده‌های واقعی و نه مجوز اجرای عملیات دیتابیس.**
-
----
-
-## 9. دستور نهایی اجرا
-
-کار را شروع کن و تا رسیدن به Definition of Done ادامه بده.
-
-در ابتدای کار صرفاً گزارش بررسی تحویل نده. بررسی باید بلافاصله به اصلاح و تست منجر شود.
-
-برای تصمیم‌های فنی مستقل عمل کن. برای کارهای کوچک و قابل انجام، منتظر تأیید مالک نمان.
-
-اگر بخشی مسدود شد، بخش‌های مستقل را ادامه بده.
-
-در پایان، یک بسته کامل، قابل بررسی، دارای تست رگرسیون و commitهای مشخص تحویل بده؛ نه صرفاً یک فهرست از مشکلات یا برنامه پیشنهادی.
+Do not stop after a review report. Implement the fixes and validate them.

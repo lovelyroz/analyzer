@@ -1344,6 +1344,68 @@ def test_writer_rejects_blank_supersession_identity_without_creating_version(db)
         assert session.query(CanonicalFinancialFact).count() == 0
 
 
+def test_writer_rejects_second_root_for_existing_report(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+
+    with pytest.raises(
+        CanonicalWriteError,
+        match="CANONICAL_SUPERSESSION_LINEAGE_DISCONNECTED",
+    ):
+        write_canonical_plan(
+            _plan(version="version-2", source_revision="revision-2", amount=15),
+            _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc)),
+            factory,
+        )
+
+    with factory() as session:
+        assert session.query(CanonicalReportVersion).count() == 1
+        assert session.query(CanonicalFinancialFact).count() == 1
+
+
+@pytest.mark.parametrize("identity_kind", ("period", "dimension_set"))
+def test_writer_rejects_correction_when_predecessor_identity_row_is_missing(
+    db, identity_kind,
+):
+    engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    with factory() as session:
+        fact = session.scalar(select(CanonicalFinancialFact))
+        identity_id = (fact.period_id if identity_kind == "period"
+                       else fact.dimension_set_id)
+
+    table_name = ("canonical_financial_periods" if identity_kind == "period"
+                  else "canonical_dimension_sets")
+    column_name = "period_id" if identity_kind == "period" else "dimension_set_id"
+    # Simulate direct-SQL corruption in this isolated database while leaving
+    # production foreign-key constraints untouched.
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        try:
+            connection.execute(
+                text(f"DELETE FROM {table_name} WHERE {column_name} = :identity_id"),
+                {"identity_id": identity_id},
+            )
+            connection.commit()
+        finally:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+
+    expected_error = (
+        "CANONICAL_FACT_SCOPE_INVALID" if identity_kind == "period"
+        else "CORRECTION_SNAPSHOT_IDENTITY_UNRESOLVED"
+    )
+    with pytest.raises(CanonicalWriteError, match=expected_error):
+        write_canonical_plan(
+            _plan(version="version-2", source_revision="revision-2", amount=15,
+                  supersedes="version-1"),
+            _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+            factory,
+        )
+
+    with factory() as session:
+        assert session.query(CanonicalReportVersion).count() == 1
+
+
 @pytest.mark.parametrize(
     ("corruption", "error_code"),
     (("fork", "CANONICAL_SUPERSESSION_LINEAGE_FORKED"),
@@ -1420,6 +1482,30 @@ def test_pit_reader_rejects_forked_supersession_lineage_from_direct_sql_state(db
     with factory() as session:
         with pytest.raises(CanonicalQueryError, match="CANONICAL_SUPERSESSION_LINEAGE_FORKED"):
             load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 8, 1))
+
+
+def test_pit_reader_rejects_persisted_report_with_two_roots(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    write_canonical_plan(
+        _plan(version="version-2", source_revision="revision-2", amount=15,
+              supersedes="version-1"),
+        _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+        factory,
+    )
+
+    with factory.begin() as session:
+        second = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-2",
+        ))
+        second.supersedes_version_id = None
+
+    with factory() as session:
+        with pytest.raises(
+            CanonicalQueryError,
+            match="CANONICAL_SUPERSESSION_LINEAGE_DISCONNECTED",
+        ):
+            load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 7, 1))
 
 
 
@@ -1738,6 +1824,10 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
             version = CanonicalReportVersion(
                 canonical_report_id=report.canonical_report_id,
                 external_version_id="forecast-integration-" + external_id,
+                supersedes_version_id=(
+                    versions.get(f"version-{number - 1}")
+                    if number > 1 else None
+                ),
                 version_number=number, publication_datetime=publication,
                 is_audited=audited, is_restated=restated,
                 scenario_approval_ref="approval-scenario-actual",
@@ -1899,6 +1989,49 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
         run_service(selected_company_id=other_company_id,
                     selected_period_id=other_forecast_period_id)
 
+    def copy_snapshot(session, source_version_id, target_version, *, zero_fallback=False):
+        source_facts = session.scalars(select(CanonicalFinancialFact).where(
+            CanonicalFinancialFact.report_version_id == source_version_id,
+        ).order_by(CanonicalFinancialFact.fact_id)).all()
+        for index, source_fact in enumerate(source_facts):
+            source_provenance = session.scalar(select(CanonicalFactProvenance).where(
+                CanonicalFactProvenance.fact_id == source_fact.fact_id,
+            ))
+            assert source_provenance is not None
+            use_zero_fallback = zero_fallback and index == 0
+            copied_fact = CanonicalFinancialFact(
+                report_version_id=target_version.canonical_report_version_id,
+                period_id=source_fact.period_id, metric_id=source_fact.metric_id,
+                dimension_set_id=source_fact.dimension_set_id,
+                temporal_type=source_fact.temporal_type,
+                duration_basis=source_fact.duration_basis,
+                value_integer=0 if use_zero_fallback else source_fact.value_integer,
+                value_conversion_policy=source_fact.value_conversion_policy,
+                value_state="ZERO_FALLBACK" if use_zero_fallback else source_fact.value_state,
+                value_origin="ZERO_FALLBACK" if use_zero_fallback else source_fact.value_origin,
+                source_unit=source_fact.source_unit,
+                source_currency=source_fact.source_currency,
+                source_scale=source_fact.source_scale, scenario=source_fact.scenario,
+            )
+            session.add(copied_fact)
+            session.flush()
+            session.add(CanonicalFactProvenance(
+                fact_id=copied_fact.fact_id,
+                source_identity=target_version.source_identity,
+                revision_identity=target_version.revision_identity,
+                source_artifact_sha256=target_version.source_artifact_sha256,
+                worksheet_ordinal=source_provenance.worksheet_ordinal,
+                worksheet_name=source_provenance.worksheet_name,
+                source_coordinate=source_provenance.source_coordinate,
+                source_value_kind=("BLANK" if use_zero_fallback
+                                   else source_provenance.source_value_kind),
+                extraction_owner=source_provenance.extraction_owner,
+                source_decimal_text=("0" if use_zero_fallback
+                                     else source_provenance.source_decimal_text),
+                source_token=(None if use_zero_fallback else source_provenance.source_token),
+                approval_references_json=source_provenance.approval_references_json,
+            ))
+
     # The same service path fails closed when two rows tie on every approved
     # business-priority field; the database ID cannot select a winner.
     with factory.begin() as session:
@@ -1906,7 +2039,8 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
             canonical_report_id=session.scalar(select(CanonicalReport.canonical_report_id).where(
                 CanonicalReport.external_report_id == "forecast-integration-report")),
             external_version_id="forecast-integration-tie-version", version_number=4,
-            publication_datetime=datetime(2025, 4, 1), is_audited=True, is_restated=True,
+            supersedes_version_id=versions["version-3"],
+            publication_datetime=datetime(2025, 5, 1), is_audited=True, is_restated=True,
             scenario_approval_ref="approval-scenario-actual",
             source_identity="forecast-integration-tie-source",
             revision_identity="forecast-integration-tie-revision",
@@ -1918,44 +2052,29 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
         )
         session.add(tie_version)
         session.flush()
-        tie_fact = CanonicalFinancialFact(
-            report_version_id=tie_version.canonical_report_version_id,
-            period_id=q1_duration_period_id, metric_id=metrics["REVENUE"],
-            dimension_set_id=dimension_set_id, temporal_type="DURATION",
-            duration_basis="YTD", value_integer=777_000_000,
-            value_conversion_policy="BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1",
-            value_state="REPORTED_VALUE",
-            value_origin="SOURCE_REPORTED", source_unit="unit-rial",
-            source_currency="currency-irr", source_scale="scale-unit", scenario="ACTUAL",
-        )
-        session.add(tie_fact)
-        session.flush()
-        session.add(CanonicalFactProvenance(
-            fact_id=tie_fact.fact_id, source_identity=tie_version.source_identity,
-            revision_identity=tie_version.revision_identity,
-            source_artifact_sha256=tie_version.source_artifact_sha256,
-            worksheet_ordinal=1, worksheet_name="Annual", source_coordinate="REVENUE:TIE",
-            source_value_kind="PRESENT_TEXT", extraction_owner="integration-test",
-            source_decimal_text="777", source_token="777", approval_references_json="[]",
-        ))
+        copy_snapshot(session, versions["version-3"], tie_version)
+    cutoff = datetime(2025, 5, 15, tzinfo=timezone.utc)
     with pytest.raises(CanonicalQueryError, match="CANONICAL_VERSION_AMBIGUOUS"):
         run_service()
 
     with factory.begin() as session:
+        removed_version_ids = (versions["version-3"], tie_version.canonical_report_version_id)
         session.query(CanonicalFactProvenance).filter(
-            CanonicalFactProvenance.source_identity == "tie-workbook.xlsx",
+            CanonicalFactProvenance.fact_id.in_(select(CanonicalFinancialFact.fact_id).where(
+                CanonicalFinancialFact.report_version_id.in_(removed_version_ids),
+            )),
         ).delete(synchronize_session=False)
         session.query(CanonicalFinancialFact).filter(
-            CanonicalFinancialFact.report_version_id == tie_version.canonical_report_version_id,
+            CanonicalFinancialFact.report_version_id.in_(removed_version_ids),
         ).delete(synchronize_session=False)
         session.query(CanonicalReportVersion).filter(
-            CanonicalReportVersion.canonical_report_version_id
-            == tie_version.canonical_report_version_id,
+            CanonicalReportVersion.canonical_report_version_id.in_(removed_version_ids),
         ).delete(synchronize_session=False)
         fallback_version = CanonicalReportVersion(
             canonical_report_id=session.scalar(select(CanonicalReport.canonical_report_id).where(
                 CanonicalReport.external_report_id == "forecast-integration-report")),
             external_version_id="forecast-integration-fallback-version", version_number=5,
+            supersedes_version_id=versions["version-2"],
             publication_datetime=datetime(2025, 4, 10), is_audited=True, is_restated=True,
             scenario_approval_ref="approval-scenario-actual",
             source_identity="forecast-integration-fallback-source",
@@ -1968,26 +2087,9 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
         )
         session.add(fallback_version)
         session.flush()
-        fallback_fact = CanonicalFinancialFact(
-            report_version_id=fallback_version.canonical_report_version_id,
-            period_id=q1_duration_period_id, metric_id=metrics["REVENUE"],
-            dimension_set_id=dimension_set_id, temporal_type="DURATION",
-            duration_basis="YTD", value_integer=0,
-            value_conversion_policy="BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1",
-            value_state="ZERO_FALLBACK",
-            value_origin="ZERO_FALLBACK", source_unit="unit-rial",
-            source_currency="currency-irr", source_scale="scale-unit", scenario="ACTUAL",
+        copy_snapshot(
+            session, versions["version-2"], fallback_version, zero_fallback=True,
         )
-        session.add(fallback_fact)
-        session.flush()
-        session.add(CanonicalFactProvenance(
-            fact_id=fallback_fact.fact_id, source_identity=fallback_version.source_identity,
-            revision_identity=fallback_version.revision_identity,
-            source_artifact_sha256=fallback_version.source_artifact_sha256,
-            worksheet_ordinal=1, worksheet_name="Annual", source_coordinate="REVENUE:ZERO",
-            source_value_kind="BLANK", extraction_owner="integration-test",
-            source_decimal_text="0", source_token=None, approval_references_json="[]",
-        ))
     with pytest.raises(CanonicalReadError, match="CANONICAL_ZERO_FALLBACK_UNSUPPORTED"):
         run_service()
 
