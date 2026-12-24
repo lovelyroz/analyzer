@@ -57,15 +57,11 @@
 | Real CODAL import | The owner-confirmed monthly/quarterly sample standardization is accepted for W2; no real workbook import is claimed or required by the close-out. |
 | Production data/schema | No migration, table removal, legacy backfill, Raw/Normalized/Derived disposition, or operational database action is authorized by this audit Wave. |
 
-## Consolidated owner verification request
+## Consolidated owner verification — CLOSED
 
-Current full one-shot command (26 modules), from the repository root in PowerShell after syncing `master`. The three partitions below are the preferred execution grouping if local fixture/resource isolation has been checked:
+The earlier 19/25/26-module commands and the 323-pass/1-failure or 324-pass partition results are historical evidence only. They are superseded for W2 close-out by the owner's final 34-module regression run on 2026-12-23: **449 passed, 0 failed, 0 pytest warnings**, executed with `pytest -q -W error`. The owner also reported successful compileall and the UI boundary guard. The assistant did not execute this run.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w2 src\tests\test_task017_model_constraints.py src\tests\test_stage1_database_integrity.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_migration_12_constraints.py src\tests\test_schema_integrity_parity.py src\tests\test_migration_2_foreign_key_retrofit.py src\tests\test_stage1_database_architecture.py src\tests\test_industry_seed.py src\tests\test_stage1_rules.py src\tests\test_company_registration_ui.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_company_fiscal_calendar.py src\tests\test_company_fiscal_year.py src\tests\test_company_fiscal_calendar_ui.py src\tests\test_canonical_writer.py src\tests\test_canonical_share_history.py src\tests\test_share_history_ui.py src\tests\test_excel_adapter.py src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_canonical_input.py src\tests\test_excel_source_reader.py src\tests\test_excel_template_catalog.py src\tests\test_excel_template_matching.py src\tests\test_canonical_ingestion_admission.py src\tests\test_template_catalog_repository.py
-```
-
-The earlier W1 result of 179 passed remains historical reuse evidence only. The owner previously ran the three original W2 partitions successfully: 116 + 84 + 124 = 324 passed, 0 failed, across 19 modules. This is historical owner evidence for that exact revision. It does not cover the later Company symbol metadata parity assertion or src/tests/test_industry_seed.py; the updated Part 1 and current 25-module suite below await owner verification. These results do not supply owner-only catalog/data or representative workbook/revision evidence. The assistant did not run pytest.
+**No further W2 test command is requested.** The 449-pass run is bounded regression evidence for the current API/UI and synthetic CODAL pipeline; it does not claim that a real workbook was imported or that a production database was accessed. The final W2 gate dispositions are recorded in the 2026-12-23 close-out below.
 
 ## Evidence and changed files
 - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` §§4.3–4.5, Phase A Task 001/003/027 entries, §§9.223–9.228 and §9.86 (the §9.86 Task 027 reference is Canonical Forecast work and is not conflated with DB-AUD-006).
