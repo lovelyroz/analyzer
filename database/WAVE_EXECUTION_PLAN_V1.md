@@ -51,7 +51,7 @@ Default delivery order: **N1 → N2 → N3**.
 - Reconcile candidate Metric/Dimension identities, units, sign, temporal basis, mapping and approval behavior; do not silently approve candidates or overwrite protected JSON.
 - Complete MarketDaily/FX/Share/CorporateAction input contracts, source identity, publication/availability, revision/correction and provenance boundaries.
 - Close actionable Market/FX atomic-ingestion gaps and canonical ShareHistory/UI integration where a real host exists.
-- Obtain owner-only evidence for independent BANK period workbooks, corrected hash/geometry, authenticated source identity, FREE_MARKET sample/provenance, and Share/CorporateAction policy.
+- Record exact owner-only evidence requirements for independent BANK period workbooks, corrected hash/geometry, authenticated source identity and FREE_MARKET sample/provenance. The Share/CorporateAction V1 policy is already settled as manual company-total history with no V1 CorporateAction feed/table.
 - **Hard boundary:** no Feed activation, no semantic mapping approval by inference, no synthetic evidence represented as real-source acceptance, and no production data changes.
 
 **Exit:** Existing standards and mapping contracts are reconciled; every candidate/approved distinction is explicit; implementation/test gaps in Market/FX/Share are closed; real-source and owner-approval blockers are evidenced without inventing values or approvals.
@@ -81,7 +81,7 @@ Default delivery order: **N1 → N2 → N3**.
 
 ## Active Wave evidence
 
-There are no separate Wave report files. The Master Working Packet is the single location for current Wave dispositions, source/test evidence and owner gates. N1: DELIVERY CLOSED — OWNER GATES REMAIN; formal acceptance NOT BASELINED / OPEN. N2 and N3: NOT BASELINED. Do not recreate per-Wave report files.
+There are no separate Wave report files. The Master Working Packet is the single location for current Wave dispositions, source/test evidence and owner gates. N1: DELIVERY CLOSED — OWNER GATES REMAIN; formal acceptance NOT BASELINED / OPEN. N2: DELIVERY CLOSED — OWNER GATES REMAIN; formal acceptance NOT BASELINED / OPEN (§9.380). N3: NOT BASELINED. Do not recreate per-Wave report files.
 
 ## 5. ساختار مستندات و گزارش‌های موج
 

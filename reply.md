@@ -1,148 +1,175 @@
-# تحویل N1 — 2026-12-24
+# Agent Report
+# N2 — تحویل فنی و گیت‌های مالک (2026-12-24)
 
-هر هفت Task موج N1 بررسی و در گزارش با source، قرارداد، شواهد موجود و مانع باقی‌مانده crosswalk شدند. یک نقص اجرایی در lineage map ابزار موجودی read-only اصلاح شد. یک regression test اضافه و دو fixture lineage به‌روز شدند. ۰ تست اجرا شد، مطابق درخواست مالک. Taskها PARTIAL و Wave برابر NOT BASELINED باقی ماندند؛ هیچ AC یا وضعیت رسمی ارتقا داده نشد.
+## 1. Delivery disposition
 
-منابع تغییرکرده در این کار:
+- **N2 delivery:** `N2 DELIVERY CLOSED — OWNER GATES REMAIN`؛ تمام شکاف‌های قابل‌اقدام در این بازبینی رفع یا با دلیل به گیت دقیق مالک تبدیل شدند.
+- **Formal acceptance:** `NOT BASELINED / OPEN`. مخرج رسمی کامل AC برای این موج احراز نشده و هیچ Task یا Candidate به DONE/Approved ارتقا نیافته است.
+- **Source revision بررسی‌شده:** `9636bf5a147d2413ead61f7f132618a389cc0280` (HEAD هنگام شروع بررسی؛ تغییرات prompt/reply محلی خارج از این revision بودند).
+- تغییرات بدون commit باقی مانده‌اند.
 
-- [گزارش N1](database/reports/waves/WAVE_N1_REPORT.md)
-- [Master Packet](database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md)، بخش §9.372
-- [reply.md](reply.md)
+## 2. Task-by-task matrix
 
-تغییر source: بله. `src/scripts/inspect_database_migration_state.py` برای شناسایی clean v1–v28 و historical-v9 v1–v29 و بررسی prefix تأییدشده اصلاح شد؛ یک regression test اضافه شد، دو fixture lineage به‌روز شدند و comment قدیمی در `src/scripts/rehearse_sqlite_migration_candidate.py` اصلاح شد. Schema/migration source تغییر نکرد. دیتابیس عملیاتی باز شد: **NO**. Migration روی دیتابیس واقعی اجرا شد: **NO**. تغییرها commit نشده‌اند. `prompt.md` پیش از این کار تغییر محلی داشت و دست‌نخورده باقی ماند.
+| Task | Outcome | Source reviewed | Changes made | Tests added/updated | Remaining owner gates | Delivery status |
+|---|---|---|---|---|---|---|
+| 007 | DB-DES-002، هویت Metric/Dimension و Mapping | مدل‌های `normalized.py` و `canonical.py`، Excel catalog mapping، approval/admission/writer و مصرف‌کنندهٔ Stage 5 | اصلاح مستقل ندارد؛ قرارداد فعلی fail-closed است و هیچ هویت معنایی حدس زده نشد | هیچ‌کدام؛ تست‌های موجود در بستهٔ مالک | N2-007-01 | آمادهٔ تحویل با گیت مالک |
+| 009 | DB-DES-004، قرارداد Market/FX/Share | مدل‌ها، adapter/validator/query/correction، API/UI و Migration source | اصلاح قرارداد کدی لازم نبود | هیچ‌کدام | N2-FEED-01، N2-FEED-02 | آمادهٔ تحویل با گیت مالک |
+| 021 | DB-STD-001، انواع ورودی | مسیر API/UI، profile resolution، adapterها، سرویس‌ها و مدل‌ها | هیچ ورودی بدون profile جدیدی فعال نشد | هیچ‌کدام | N2-FEED-01، N2-FEED-02 | آمادهٔ تحویل با گیت مالک |
+| 022 | DB-STD-002، گزارش فعالیت ماهانه BANK | قرارداد ماهانه و مسیرهای پذیرش معنایی/تست‌های موجود | هیچ Metric/Dimension کاندیدی Approved نشد | هیچ‌کدام | N2-022-01 و N2-007-01 | آمادهٔ تحویل با گیت مالک |
+| 023 | DB-STD-003، گزارش مالی دوره‌ای BANK | دیکشنری ساختاری §9.379، Template/Matcher و مسیرهای canonical | تفکیک 17 Header ساختاری از Metric حفظ شد | هیچ‌کدام | N2-023-01، N2-023-02، N2-023-03، N2-007-01 | آمادهٔ تحویل با گیت مالک |
+| 025 | DB-STD-005، Feedهای غیرصورت‌مالی | Feed Profile lifecycle/fingerprint، ingestion، audit و callerهای API/UI | هیچ feed واقعی فعال نشد | هیچ‌کدام | N2-FEED-01، N2-FEED-02 | آمادهٔ تحویل با گیت مالک |
+| 035 | DB-ING-008، atomic Market/FX ingestion | shared atomic helpers، Market/FX services، مدل‌ها، Migration source و تست‌های focused | هیچ نقص agent-actionable تازه‌ای پیدا نشد؛ schema/migration تغییر نکرد | هیچ‌کدام | N2-035-01 | آمادهٔ تحویل با گیت مالک |
+| 037 | DB-IMPL-003، canonical ShareHistory و Stage 5 | مدل/service/PIT/weighted query، Stage 5، shares API، client و application shell | توضیح نادرست دربارهٔ نبودن application shell در docstring اصلاح شد | هیچ‌کدام | تست مالک این اجرای N2 هنوز اجرا نشده؛ پذیرش Task 019 همچنان در N3 است | آمادهٔ تحویل؛ پذیرش N3 مستقل است |
 
-Revision پایهٔ source review: `4fb80edbe725a2fd1fef02ccfb66e4ab16ee179a`; نسخهٔ جاری شامل تغییرهای uncommitted در ابزار و تست آن است. هیچ تستی روی این working tree اجرا نشده است.
+## 3. Actual code changes
 
-موانع مالک: شواهد واقعی چنددوره‌ای برای 002/008؛ هویت و تاریخ انتشار/اصلاح/replay نسخه‌های واقعی برای 004؛ هر محیط تازه یا اثبات هویت اتصال زنده برای 005 (موجودی همان هدف ثبت‌شده دوباره درخواست نشده)؛ تعیین caller/مرز تراکنش CorporateAction یا تأیید نبود مسیر فعال برای 010؛ preservation disposition هدف و گیت‌های آمادگی/مجوز مستقل migration برای 011؛ و تمرین disposable هر دو lineage روی source دقیق برای 012. منبع تاریخی v1–v8 قبلاً پیدا و تأیید شده و دوباره درخواست نمی‌شود.
+- `src/ui/share_history.py`: docstring اکنون می‌گوید application shell واقعی صفحه را در منوی مدیریت ثبت می‌کند. پیش از تغییر، توضیح stale ادعا می‌کرد shell یا navigation host وجود ندارد؛ `src/ui/application.py` اکنون `register_share_history_menu_action` را برای مدیر ثبت می‌کند. رفتار runtime تغییر نکرده و callerهای موجود دست‌نخورده‌اند.
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`: §9.380 افزوده شد تا source crosswalk، وضعیت Candidate/Approved، owner gates و N2 disposition جاری را ثبت کند. وضعیت رسمی Taskها و AC تغییر نکرد.
+- `database/WAVE_EXECUTION_PLAN_V1.md`: وضعیت N2 به‌صورت Delivery بسته با گیت‌های مالک ثبت شد؛ Formal acceptance جدا و NOT BASELINED / OPEN باقی است.
+- `database/DB_WORK_LOG.md`: DB-WL-283 اقدامات واقعی این اجرا را ثبت می‌کند.
+- `reply.md`: همین handoff.
 
-منبع فعلی migration: clean v1–v28 و historical-v9 v10–v29. شواهد مالک از نصب تاریخی-v9 v28 است؛ این شواهد v29 یا مجوز اجرای migration را ثابت نمی‌کند. Architecture §15 و بخش‌های قدیمی plan، snapshotهای تاریخ‌دارند و عددهای فعلی source را نشان نمی‌دهند.
+قبل/بعد: UI ShareHistory قبلاً عملاً از shell منوی مدیر قابل‌دسترسی بود اما docstring خلاف آن را می‌گفت؛ اکنون توضیح با caller واقعی برابر است. هیچ مسیر ingestion، داده، schema یا migration تغییر نکرد.
 
-فرمان واحد برای اجرای تست‌های owner-run (اجرا نشده):
+## 4. Contract reconciliation
+
+- **Metric/Dimension:** Raw Header، Standard Header، Label/Category، Metric، Dimension و Mapping/Approval هویت‌های جدا دارند. مسیر canonical از انتخاب صریح و approvalهای scoped استفاده می‌کند و ambiguous/missing mapping را می‌بندد. هیچ Metric ID یا Mapping تولیدی ساخته نشد.
+- **BANK Monthly:** 18 Metric و 7 Dimension دفتر Candidate باقی می‌مانند. Taxonomy ماهانه به periodic تعمیم داده نشد. موارد A28/A29، طبقه‌بندی هزینه مالی، علامت سود/زیان، FX/NOP، Net Change/Gross Turnover، implicit adjustment و coverage منتظر مدرک/تصمیم مالک‌اند.
+- **BANK Periodic:** 17 عنوان §9.379 فقط Standard Header ساختاری‌اند. Parsian نسخه‌های 1–3 یک lineage workbook محسوب می‌شوند؛ به‌تنهایی نمونه‌های مستقل 3/9/12ماهه نیستند. هیچ Canonical Metric ID از روی Header یا Geometry ساخته نشد.
+- **MarketDaily:** profile جاری allowlist و company/ticker binding را سمت سرور resolve می‌کند؛ `Value` مستقل از `Close × Volume` می‌ماند. Publication/availability و business revision/correction واقعی هنوز کامل نیستند.
+- **FXRate:** V1 profile فقط `EXCHANGE_CENTER` با Rial و ضریب 1، و `FREE_MARKET` با Toman و تبدیل دقیق ×10 به Rial را می‌پذیرد. generic DTO persistence انواع legacy را برای سازگاری نگه می‌دارد؛ مسیر V1 بدون profile معتبر وارد نمی‌شود.
+- **Feed Profiles:** نسخه و fingerprint پیکربندی، source identity و اتصال IngestionRun به نسخهٔ profile در مسیر جاری وجود دارد. Hash فایل به‌جای business revision استفاده نشده است.
+- **ShareHistory:** مقدار کل سهام دستی، شرکت‌محور، تاریخ مؤثر جلالی و append-only است؛ correction به مشاهدهٔ قبلی پیوند می‌خورد. CorporateAction legacy به معنی feed فعال V1 نیست.
+- **Atomic ingestion:** source مسیر پایدار STARTED/FAILED، رد کل batch در خطای سخت، rollback داده، جلوگیری از overwrite در conflict، و قیود unique جلالی را نشان می‌دهد. نصب migration روی هدف واقعی از source قابل‌استنتاج نیست.
+- **Stage 5:** Canonical mode ورودی‌های مالی و سهام canonical می‌خواند و Legacy fallback ندارد؛ weighted share مقدار runtime با پوشش کل بازه و provenance است. Legacy mode مسیر قدیمی را حفظ می‌کند. پذیرش نهایی Task 019 خارج از N2 است.
+
+## 5. Test evidence
+
+هیچ تستی در این اجرا اجرا نشد و هیچ تستی اضافه یا ویرایش نشد؛ بنابراین نتیجهٔ این بسته `UNKNOWN / NOT RUN` است. خروجی قدیمی 636 تست N1 به این تغییرات N2 نسبت داده نمی‌شود.
+
+Test map و دلیل شمول:
+
+| Task / Contract | Source path | Existing test modules | Missing regression | Owner command |
+|---|---|---|---|---|
+| 007، 022، 023: هویت و پذیرش معنایی/ساختاری | `src/ingestion/excel/*`, `src/ingestion/canonical_*`, `src/ingestion/canonical_writer.py`, `src/models/canonical.py` | `test_approval_catalog.py`, `test_approval_gate.py`, `test_canonical_ingestion_admission.py`, `test_canonical_writer.py`, `test_excel_catalog_mapping.py`, `test_excel_canonical_input.py`, `test_excel_canonical_ingestion_integration.py`, `test_excel_template_matching.py`, `test_excel_template_catalog.py`, `test_template_catalog_repository.py`, `test_canonical_stage5_adapter.py` | هیچ regression اجرایی جدیدی از source بازبینی‌شده ثابت نشد؛ مدرک واقعی و تصمیم معنایی همچنان owner gate است | فرمان پایین |
+| 009، 021، 025، 035: Market/FX/Profile/atomic | `src/ingestion/market/*`, `src/ingestion/fx/*`, `src/ingestion/common/*`, `src/api/routes/ingestion.py`, `src/models/market.py`, `src/models/fx.py`, `src/models/feed_profile.py`, `src/migrations/runner.py` | `test_feed_profile_contract.py`, `test_feed_profile_repository.py`, `test_feed_profile_migration.py`, `test_feed_profile_market_ingestion.py`, `test_feed_profile_fx_ingestion.py`, `test_market_fx_adapters.py`, `test_market_fx_preflight.py`, `test_market_fx_atomic_ingestion.py`, `test_market_daily_correction.py`, `test_market_history_query.py`, `test_market_fx_jalali_query.py`, `test_ingestion_ohlc.py`, `test_ingestion_fx.py` | هیچ شکاف agent-actionable جدیدی ثابت نشد؛ برای 035 شواهد installed-target لازم است | فرمان پایین |
+| 009، 025، 037: ShareHistory و Stage 5 | `src/ingestion/share_history.py`, `src/forecast/canonical_queries.py`, `src/forecast/canonical_adapter.py`, `src/forecast/service.py`, `src/api/routes/shares.py`, `src/ui/share_history.py`, `src/ui/application.py` | `test_canonical_share_history.py`, `test_canonical_stage5_adapter.py`, `test_stage5_forecast.py`, `test_api_users_shares.py`, `test_share_history_ui.py`, `test_application_shell.py` | هیچ regression جدیدی ثابت نشد؛ اجرای مالک برای این pass هنوز انجام نشده | فرمان پایین |
+
+فرمان واحد Serial برای مالک (PowerShell؛ اجرا نشده):
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q `
-  src\tests\test_period_assignment.py `
-  src\tests\test_stage5_forecast.py `
-  src\tests\test_canonical_queries.py `
-
+  src\tests\test_approval_catalog.py `
+  src\tests\test_approval_gate.py `
+  src\tests\test_canonical_ingestion_admission.py `
   src\tests\test_canonical_writer.py `
-  src\tests\test_canonical_stage5_adapter.py `
-  src\tests\test_stage6_evaluation.py `
+  src\tests\test_excel_catalog_mapping.py `
+  src\tests\test_excel_canonical_input.py `
 .\.venv\Scripts\python.exe -m pytest -q `
   src\tests\test_excel_canonical_ingestion_integration.py `
-  src\tests\test_codal_extraction.py `
+  src\tests\test_excel_template_matching.py `
+  src\tests\test_excel_template_catalog.py `
+  src\tests\test_template_catalog_repository.py `
+  src\tests\test_canonical_stage5_adapter.py `
+  src\tests\test_feed_profile_contract.py `
+.\.venv\Scripts\python.exe -m pytest -q `
+  src\tests\test_feed_profile_repository.py `
+  src\tests\test_feed_profile_migration.py `
+  src\tests\test_feed_profile_market_ingestion.py `
+  src\tests\test_feed_profile_fx_ingestion.py `
+  src\tests\test_market_fx_adapters.py `
+  src\tests\test_market_fx_preflight.py `
   src\tests\test_market_fx_atomic_ingestion.py `
 .\.venv\Scripts\python.exe -m pytest -q `
+  src\tests\test_market_daily_correction.py `
+  src\tests\test_market_history_query.py `
+  src\tests\test_market_fx_jalali_query.py `
   src\tests\test_ingestion_ohlc.py `
   src\tests\test_ingestion_fx.py `
+.\.venv\Scripts\python.exe -m pytest -q `
   src\tests\test_canonical_share_history.py `
-.\.venv\Scripts\python.exe -m pytest -q `
-  src\tests\test_inspect_database_migration_state.py `
-  src\tests\test_migration_connection_transactions.py `
-  src\tests\test_migration_2_foreign_key_retrofit.py `
-.\.venv\Scripts\python.exe -m pytest -q `
-  src\tests\test_migration_12_constraints.py `
-  src\tests\test_stage1_database_integrity.py `
-  src\tests\test_template_catalog_repository.py `
-.\.venv\Scripts\python.exe -m pytest -q `
-  src\tests\test_historical_v9_recovery_lineage.py `
-  src\tests\test_rehearse_sqlite_migration_candidate.py `
-  src\tests\test_sqlite_migration_safety.py
+  src\tests\test_stage5_forecast.py `
+  src\tests\test_api_users_shares.py `
+  src\tests\test_share_history_ui.py `
+  src\tests\test_application_shell.py
 ```
 
+این مجموعه قراردادهای approval/admission و مسیرهای Excel مرتبط با 007/022/023، پروفایل و ورودی Market/FX و atomicity مربوط به 009/021/025/035، و ثبت دستی/PIT/weighted Stage 5/UI/API مربوط به 009/025/037 را می‌پوشاند. تست‌ها اثبات‌کنندهٔ تصمیم‌های واقعی بانک، نمونهٔ FREE_MARKET یا نصب schema روی هدف مالک نیستند.
+
+## 6. Owner gates
+
+| Gate ID | Task | Exact missing evidence/decision | Why owner-only | What action is required | What remains blocked |
+|---|---|---|---|---|---|
+| N2-007-01 | 007 | هویت‌های پایدار Metric/Dimension و قواعد row/column/context به‌همراه معنا، temporal basis، unit/currency/scale/sign و approval scope برای candidateها | معنای حسابداری و approval تولیدی از عنوان/شباهت یا geometry قابل حدس نیست | دفتر معنایی را با artifactهای منبع بازبینی و هویت‌ها و mappingهای دقیق را تأیید کنید | semantic mapping تولیدی و پذیرش معنایی Taskهای 016/033 |
+| N2-022-01 | 022 | تصمیم/مدرک برای A28/A29، هزینه مالی عملیاتی/غیرعملیاتی، Sign/dual nature، FX در برابر NOP/rate date، net change/gross turnover، implicit adjustments و پوشش نمونه | تفسیر اقتصادی و قواعد گزارش به تصمیم و شواهد صاحب داده نیاز دارد | ردیف/Workbookهای لازم و تصمیم صریح هر مورد را فراهم و candidate register را reconcile کنید | استاندارد ماهانهٔ Approved و mapping وابسته |
+| N2-023-01 | 023 | Workbook مستقل دوره‌های 3، 9 و 12 ماهه | چند revision از Parsian یک نمونهٔ مستقل دوره‌ای نیست | artifactهای مستقل و issuer/period/revision دقیق را بدهید | پذیرش خانوادهٔ دوره‌ها و drift validation |
+| N2-023-02 | 023 | geometry/hash اصلاح‌شدهٔ Parsian، restatement bridge، supplementary/multi-level evidence و artifact لازم برای بازتولید defect صورت سود جامع | توصیف یا Candidate تاریخی، ساختار source جاری و defect را اثبات نمی‌کند | artifact/revision اصلی و مدرک اصلاح/بازبینی را فراهم کنید | geometry/ساختار حل‌شده و disposition defect |
+| N2-023-03 | 023 | هویت authenticated منبع Postbank | مدرک رسمی issuer/source در evidence جاری موجود نیست | cover یا منبع رسمی معادل را فراهم کنید | شمول Postbank در استاندارد periodic |
+| N2-FEED-01 | 009/021/025 | publication/availability و business revision/correction MarketDaily به‌علاوهٔ هویت artifact/source واقعی Saman | CSV hash و مقدار feed به‌تنهایی زمان انتشار یا revision تجاری را تعیین نمی‌کنند | artifact/provenance و قرارداد availability/correction را ارائه و انتخاب کنید | Market PIT/revision/correction acceptance |
+| N2-FEED-02 | 009/021/025 | source/calendar/provenance authenticated برای Exchange Center و نمونهٔ واقعی FREE_MARKET با sell-side unit/scale/date | تست synthetic، منبع واقعی را اثبات نمی‌کند | artifact رسمی، تاریخ/انتشار و نمونهٔ FREE_MARKET را فراهم و mapping provenance را تأیید کنید | پذیرش منبع واقعی و فعال‌سازی FX feed |
+| N2-035-01 | 035 | read-only inventory از lineage/قیود نصب‌شده روی هر target مقصود | migration source فقط تعریف lineage را ثابت می‌کند، نه وضعیت نصب هر target | مالک inspector فقط‌خواندنی موجود را برای هر target اجرا و خروجی sanitised ارائه کند؛ اجرای migration لازم نیست | ادعای نصب constraint و پذیرش target-specific |
+
+## 7. N3 handoff
+
+N3 می‌تواند از قرارداد server-side Feed Profile version، allowlist Market/FX V1، audit binding به profile نسخه‌دار، قرارداد دستی canonical ShareHistory، خواندن PIT و weighted-share runtime با provenance استفاده کند. برای Stage 5، canonical path و تست‌های موجود نشان می‌دهند در canonical mode fallback legacy انجام نمی‌شود؛ پذیرش Task 019 همچنان باید جداگانه انجام شود. N3 مجاز نیست 17 Header را Metric یا candidate mappingها را Approved فرض کند. پذیرش معنایی N3 تا رفع N2-007-01 و evidence دوره‌ای مربوط به 023 مسدود می‌ماند.
+
+## 8. Safety and scope confirmation
+
+- هیچ operational، backup، recovery database، WAL یا SHM باز نشد.
+- هیچ migration اجرا نشد و schema/migration source تغییر نکرد.
+- هیچ دادهٔ واقعی، Feed، Metric/Dimension mapping یا Approval تولیدی تغییر نکرد.
+- هیچ commit ساخته نشد.
+- تغییر کد تنها اصلاح docstring داخل Task 037 بود؛ اسناد فقط در سه فایل مجاز `database/` و در `reply.md` به‌روزرسانی شدند. فایل محلی `prompt.md` حفظ شد.
+- تغییرات محلی پیشین حفظ شدند؛ فایل `reply.md` که پیش از اجرا خالی بود با handoff مورد درخواست پر شد.
+
+============================================
+# User Report
 
 (analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q `
->>   src\tests\test_period_assignment.py `
->>   src\tests\test_stage5_forecast.py `
->>   src\tests\test_canonical_queries.py
-................................................................................................................ [ 33%]
-................................................................................................................ [ 67%]
-...........................................................................................................      [100%]
-331 passed in 4.90s
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q `   src\tests\test_canonical_writer.py `
->>   src\tests\test_canonical_stage5_adapter.py `
->>   src\tests\test_stage6_evaluation.py
-.......................................................................................                          [100%]
-87 passed in 17.43s
+>>   src\tests\test_approval_catalog.py `
+>>   src\tests\test_approval_gate.py `
+>>   src\tests\test_canonical_ingestion_admission.py `
+>>   src\tests\test_canonical_writer.py `
+>>   src\tests\test_excel_catalog_mapping.py `
+>>   src\tests\test_excel_canonical_input.py
+................................................................................................................ [ 77%]
+.................................                                                                                [100%]
+145 passed in 19.47s
 (analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q `
 >>   src\tests\test_excel_canonical_ingestion_integration.py `
->>   src\tests\test_codal_extraction.py `
+>>   src\tests\test_excel_template_matching.py `
+>>   src\tests\test_excel_template_catalog.py `
+>>   src\tests\test_template_catalog_repository.py `
+>>   src\tests\test_canonical_stage5_adapter.py `
+>>   src\tests\test_feed_profile_contract.py
+.....................................................................................                            [100%]
+85 passed in 7.82s
+(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q `
+>>   src\tests\test_feed_profile_repository.py `
+>>   src\tests\test_feed_profile_migration.py `
+>>   src\tests\test_feed_profile_market_ingestion.py `
+>>   src\tests\test_feed_profile_fx_ingestion.py `
+>>   src\tests\test_market_fx_adapters.py `
+>>   src\tests\test_market_fx_preflight.py `
 >>   src\tests\test_market_fx_atomic_ingestion.py
-.................................................                                                                [100%]
-49 passed in 17.45s
+...................................................................                                              [100%]
+67 passed in 28.12s
 (analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q `
+>>   src\tests\test_market_daily_correction.py `
+>>   src\tests\test_market_history_query.py `
+>>   src\tests\test_market_fx_jalali_query.py `
 >>   src\tests\test_ingestion_ohlc.py `
->>   src\tests\test_ingestion_fx.py `
->>   src\tests\test_canonical_share_history.py
-....................................................                                                             [100%]
-52 passed in 4.75s
+>>   src\tests\test_ingestion_fx.py
+........................................................................                                         [100%]
+72 passed in 3.64s
 (analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q `
->>   src\tests\test_migration_12_constraints.py `
->>   src\tests\test_stage1_database_integrity.py `
->>   src\tests\test_template_catalog_repository.py
-...............................................................................                                  [100%]
-79 passed in 14.89s
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q `
->>   src\tests\test_historical_v9_recovery_lineage.py `
->>   src\tests\test_rehearse_sqlite_migration_candidate.py `
->>   src\tests\test_sqlite_migration_safety.py
-....................                                                                                             [100%]
-20 passed in 2.86s
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q src\tests\test_inspect_database_migration_state.py src\tests\test_migration_connection_transactions.py src\tests\test_migration_2_foreign_key_retrofit.py
->>
-..................                                                                                               [100%]
-18 passed in 1.21s
-
-# N1 final delivery handoff - 2026-12-24
-
-# N1 delivery handoff - 2026-12-24
-
-Current source revision inspected: `f16773ce27ef191fcc58370a3497184cd82b084c` (`master`). No source or test code changed in this delivery pass. The requested migration plan was absent from current files and Git history showed it was removed on 2026-12-21 (`ca35812525f6784ee349ebadd5702cd7fb096f33`) because it had been absorbed into W4. It has been restored at the requested canonical path and reconciled to current runner/test source.
-
-## Files changed
-
-- `database/WAVE_EXECUTION_PLAN_V1.md`: defines delivery closure separately from formal Wave acceptance in ?10-11 and the consolidated closure rule at ?296; clarifies missing AC denominator vs unresolved actionable design work.
-- `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`: restored and fully reconciled current clean and historical-v9 migration plan.
-- `database/reports/waves/WAVE_N1_REPORT.md`: current source crosswalk, owner evidence, dependency and owner-gate disposition.
-- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`: updated the seven Task summary rows and N1 dashboard disposition; appended ?9.375 as current N1 reconciliation. Formal statuses and AC denominators remain unchanged.
-- `database/DB_WORK_LOG.md`: added DB-WL-281.
-- `reply.md`: this handoff.
-
-Pre-existing worktree changes in `prompt.md` and `zErrors.md` were left untouched.
-
-## Source and migration findings
-
-- Legacy Report keeps one required `financial_period_id`; per-Fact legacy inputs can carry explicit period IDs and are company-validated. Canonical Facts retain evidence-backed Jalali period identity. Legacy chronological selection uses actual period end date and ID only as a tie-breaker.
-- PIT readers apply publication cutoff before selection and fail closed on relevant ambiguity. Stage 6 first-known actual selection remains a separate evaluation contract. Canonical supersession and correction validation are checked in writer and reader paths.
-- Read-only migration inspector matches current runner lineage names and will not create/open a missing SQLite target for write. Runtime connection identity remains distinct from static source configuration.
-- CODAL and canonical Excel use durable STARTED runs and transactional business writes; Market/FX use the shared STARTED/failure helpers and batch transaction. Manual ShareHistory keeps its settled caller-owned transaction policy. No active in-repository CorporateAction writer, repository, service or API caller was found; the forecast path is read-only.
-- No new agent-actionable code/test defect was found. Migration 12 already enforces Jalali validity/order at SQLite level. No schema or migration code was changed.
-
-## Test evidence
-
-The owner supplied **636 passed, zero failures reported** after fixing the migration-inspector fixture (`row_factory = sqlite3.Row`). The post-fix output supersedes the earlier 17-pass/1-fail result. Its tested working-tree SHA was not supplied and remains unknown. The unchanged suite was not rerun.
-
-No test was added or modified in this pass, so no owner test command is required for these documentation-only edits. Tests were not run by the assistant. Existing owner-run migration groups include clean v1-v28 initialization, historical-v9 v1-v8/v9/v10-v29, candidate-only rehearsal and source immutability, the template rebuild and Forecast-drop boundaries, migration transaction safety and SQLite recovery fixtures. Their assertions are described in the N1 report and migration plan; no operational database state is claimed.
-
-## Task-by-Task disposition
-
-| Task | Formal status | Delivery finding | Remaining owner evidence |
-|---|---|---|---|
-| 002 / DB-AUD-002 | PARTIAL / NOT BASELINED | Period caller/ordering and legacy/canonical behavior reconciled; no invented primary period. | Owner-approved redacted multi-period source and explicit temporal groups. |
-| 004 / DB-AUD-004 | PARTIAL / NOT BASELINED | PIT caller paths and Stage 6 selector distinction reconciled. | Sanitized real Report/ReportVersion identity, publication, audit/restatement, correction/replay and supersession evidence. |
-| 005 / DB-AUD-005 | PARTIAL / NOT BASELINED | Static URL, inspector read-only behavior and exact current lineage maps reconciled. | Only changed/additional environment inventory or live process identity output; same-target inventory is not requested again. |
-| 008 / DB-DES-003 | PARTIAL / NOT BASELINED | Logical/physical contract and application-vs-DB enforcement reconciled; Migration 12 direct-SQL Jalali guards already exist. | Approved company-calendar/source mapping and same multi-period evidence as Task 002. |
-| 010 / DB-DES-005 | PARTIAL / NOT BASELINED | Active ingestion transactions and caller inventory reconciled; no CorporateAction writer found in source. | Only identify transaction boundary if an external/deployed writer exists. |
-| 011 / DB-MIG-001 | PARTIAL / NOT BASELINED | Current complete forward plan now covers exact clean v1-v28 and historical-v9 v1-v8 + v9 + v10-v29. | Target-specific preservation/disposition, capability/recovery evidence and explicit migration authorization. |
-| 012 / DB-MIG-002 | PARTIAL / NOT BASELINED | Disposable test-source coverage reconciled for both heads and preservation boundaries; owner results accepted with SHA unknown. | No repeated unchanged test run. Any later code/test change requires only affected focused owner tests. |
-
-## Cross-task and migration disposition
-
-002/008 preserve Report compatibility metadata vs per-Fact canonical period identity. 002/004 separate financial period from publication visibility. 004/010 separate ReportVersion lifecycle from IngestionRun lifecycle. 008/010 assign/validate periods before persistence within the owning transaction. 005/011 separate installed target evidence from source lineage. 011/012 connect plan boundaries to disposable tests without inferring target state. The historical v1-v8 provenance gate is closed.
-
-Clean source head is v28. Historical-v9 source head is v29; the reported installed local target is v28 and is not proof of v29. Clean v17 / historical v18 rebuilds shared template scope. Clean v18 / historical v19 drops `forecast_input_refs` and `forecast_versions`. The source checks dependencies for the final drop, but no populated table is presumed safe to delete. Any real migration still requires target-specific evidence and explicit owner authorization.
-
-## Final disposition and safety
-
-**N1 DELIVERY CLOSED - OWNER GATES REMAIN.** Formal Wave acceptance stays **NOT BASELINED / OPEN** because the complete authoritative numbered AC denominator is unavailable and owner gates remain. All seven Tasks stay PARTIAL. No acceptance percentage is invented. No operational/application database, backup, recovery artifact, WAL or SHM was accessed, and no real migration ran.
-
-All changes remain uncommitted. No commit was created.
+>>   src\tests\test_canonical_share_history.py `
+>>   src\tests\test_stage5_forecast.py `
+>>   src\tests\test_api_users_shares.py `
+>>   src\tests\test_share_history_ui.py `
+>>   src\tests\test_application_shell.py
+................................................................................................................ [ 31%]
+................................................................................................................ [ 63%]
+................................................................................................................ [ 95%]
+................                                                                                                 [100%]
+352 passed in 14.30s

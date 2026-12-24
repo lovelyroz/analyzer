@@ -11,9 +11,9 @@ def register_share_history_menu_action(
 ) -> None:
     """Attach this screen to an existing application's Tk menu.
 
-    The repository has no application shell or navigation builder yet. Hosts
-    that own a menu can register the feature through this small integration
-    point without creating another Tk root or event loop.
+    The application shell registers this screen in its authenticated
+    management menu. Other hosts can reuse the same integration point without
+    creating another Tk root or event loop.
     """
     menu.add_command(
         label="تاریخچه تعداد سهام",

@@ -1,513 +1,1098 @@
 
 
-# N1 FINAL CLOSURE — EXECUTION PROMPT
+# N2 — Semantic Standards and Market/FX/Share Feeds
+## Comprehensive Implementation, Verification and Delivery Prompt
 
-Repository: `lovelyroz/analyzer`  
-Branch: `master`  
-Local workspace: `D:\winprojects\analyzer`  
-Wave: N1 — Period, PIT and Migration Safety Foundation  
-Tasks: **002, 004, 005, 008, 010, 011, 012**
+**Repository:** `lovelyroz/analyzer`  
+**Branch:** `master`  
+**Local workspace:** `D:\winprojects\analyzer`  
+**Wave:** N2  
+**Tasks:** 007, 009, 021, 022, 023, 025, 035, 037  
+**Execution mode:** One comprehensive delivery pass  
+**Commit policy:** Do not commit. Leave all changes uncommitted for the repository owner.
 
-## 1. Mission
+---
 
-Complete N1 in one comprehensive execution pass.
+# 1. Mission
 
-This is an implementation-and-closure assignment, not another documentation-only audit.
+N2 را به‌صورت یک بستهٔ فنی یکپارچه تکمیل کن؛ نه یک بازبینی مستندات و نه مجموعه‌ای از گزارش‌های توصیفی.
 
-You must:
+باید کد جاری، مدل‌ها، سرویس‌ها، Adapterها، Writerها، APIها، UI، Migration source، تست‌ها و قراردادهای معماری را مستقیماً بررسی کنی؛ سپس تمام نقص‌های قابل‌رفع در محدودهٔ هشت Task را اصلاح و تست‌های regression لازم را اضافه یا اصلاح کنی.
 
-1. Reconcile all seven Tasks against their original Task Outcomes, Acceptance Criteria, Architecture and current Wave Plan.
-2. Inspect the actual current source, tests, migration runner, migration scripts and relevant documentation.
-3. Identify and fix every remaining agent-actionable defect within the approved scope.
-4. Add missing regression coverage where existing coverage is insufficient.
-5. Complete the forward migration plan and migration-rehearsal evidence to the maximum extent possible without touching any real database.
-6. Reconcile all cross-Task dependencies and caller inventories.
-7. Update the existing N1 report, Master Packet and work log with evidence-backed results.
-8. Produce a final N1 delivery disposition with no vague, repeated or already-resolved blockers.
+هدف نهایی:
 
-Do not stop after discovering issues. Fix what can safely be fixed.
+1. تعیین هویت و معنای Metric و Dimension برای داده‌های مالی BANK بدون حدس یا اختلاط با Headerهای ساختاری.
+2. تکمیل قراردادهای گزارش فعالیت ماهانه و گزارش مالی دوره‌ای BANK.
+3. تکمیل قراردادهای ورودی MarketDaily، FXRate، ShareHistory و CorporateAction.
+4. رفع نقص‌های قابل‌رفع مسیر atomic ingestion بازار و ارز.
+5. تکمیل پیاده‌سازی canonical تاریخچهٔ تعداد سهام و اتصال صحیح آن به Stage 5.
+6. تعیین تکلیف دقیق تمام وابستگی‌های بین Taskهای N2 و N3.
+7. تحویل یک وضعیت فنی منسجم با تست‌های قابل‌اجرای مالک و فهرست دقیق گیت‌های باقی‌مانده.
 
-Do not ask the owner to repeat information already present in the repository or this prompt.
+**صرفاً خواندن و خلاصه‌کردن اسناد، ارائهٔ پیشنهاد، یا ثبت یک نقص در گزارش، تکمیل Task محسوب نمی‌شود.** هر نقصی که با کد و تست و بدون عبور از مرزهای مالک قابل‌رفع است باید در همین اجرا اصلاح شود.
 
-## 2. Authoritative documents and precedence
+---
 
-Read the latest versions from the current repository before editing:
+# 2. Authoritative documents and scope
 
-- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
-- `database/WAVE_EXECUTION_PLAN_V1.md`
-- `database/reports/waves/WAVE_N1_REPORT.md`
-- `database/DB_WORK_LOG.md`
-- `12_Database_Architecture_V1.1.md`
-- `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`
-- Relevant existing migration, period, PIT, ingestion and integrity reports.
+قبل از تغییر کد، این اسناد را از آخرین نسخهٔ `master` بخوان:
 
-Authority order:
+1. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+2. `database/WAVE_EXECUTION_PLAN_V1.md`
+3. `database/DB_WORK_LOG.md`
+4. `12_Database_Architecture_V1.1.md`
 
-1. Master Packet: formal Task identity, Outcome, ACs and status.
-2. Architecture: normative logical and physical contracts.
-3. Wave Execution Plan: execution scope, dependencies and exit rules.
-4. Existing Task reports and N1 report: implementation evidence and historical decisions.
-5. Source and tests: actual implementation evidence.
+ترتیب اعتبار:
 
-Do not promote narrative criteria into formal Task ACs. Do not invent missing ACs or denominators.
+- Master Packet: مرجع رسمی Task ID، Outcome، AC، تصمیم‌های مالک، وضعیت رسمی و شواهد.
+- Architecture: قرارداد فنی و معنایی.
+- Wave Execution Plan: ترتیب، وابستگی و قواعد تحویل N1–N3.
+- DB Work Log: تاریخچهٔ اقدامات و نتایج واقعی؛ نه مرجع مستقل پذیرش.
 
-If a Task has no complete authoritative numbered AC inventory, preserve `NOT BASELINED`. Do not manufacture an acceptance percentage.
+فقط همین سه فایل در پوشهٔ `database/` مجازند. **هیچ گزارش موج، فایل Prompt، Checklist، فایل Migration مستقل، JSON کمکی، یا سند جدیدی نساز.**
 
-## 3. Mandatory owner-run test evidence
+اطلاعات مفید جدید باید در همین سه سند جذب شود.
 
-The owner has personally executed the following tests after correcting the migration-inspector regression fixture.
+محتوای قدیمی گزارش‌های حذف‌شده را فقط در صورت نیاز و با بررسی Git history بازیابی کن. وجود یک گزارش قدیمی به‌تنهایی دلیل صحت آن نیست. کد و تست جاری بر روایت گزارش‌ها تقدم دارند.
 
-**This is authoritative test evidence. Use it. Do not disregard it because an earlier agent narrative says zero tests were run.**
+## محدودهٔ دقیق
 
-| Test group | Owner result |
-|---|---:|
-| Period assignment, Stage 5 forecast, canonical queries | 331 passed |
-| Canonical writer, Stage 5 adapter, Stage 6 evaluation | 87 passed |
-| Excel canonical integration, CODAL extraction, Market-FX atomic ingestion | 49 passed |
-| OHLC, FX, canonical ShareHistory | 52 passed |
-| Migration 12 constraints, database integrity, template catalog | 79 passed |
-| Historical-v9 recovery lineage, migration rehearsal, SQLite migration safety | 20 passed |
-| Migration inspector, migration transactions, Migration 2 FK retrofit | 18 passed |
-| **Total** | **636 passed, zero failures reported** |
+| Task | شناسه | موضوع |
+|---|---|---|
+| 007 | DB-DES-002 | هویت Metric/Dimension و Mapping |
+| 009 | DB-DES-004 | قرارداد Market/FX/Share |
+| 021 | DB-STD-001 | استاندارد انواع ورودی دیتابیس |
+| 022 | DB-STD-002 | استاندارد گزارش فعالیت ماهانه BANK |
+| 023 | DB-STD-003 | استاندارد گزارش مالی دوره‌ای BANK |
+| 025 | DB-STD-005 | استاندارد Feedهای غیرصورت‌مالی |
+| 035 | DB-ING-008 | Atomic Market/FX ingestion |
+| 037 | DB-IMPL-003 | Canonical ShareHistory و اتصال Stage 5 |
 
-The last group includes the previously failing inspector regression test. Its fixture now sets:
+هیچ Task دیگری را به N2 اضافه نکن. اگر نقصی در N1 یا N3 مشاهده شد، فقط وابستگی آن را مشخص کن و خارج از محدودهٔ N2 تغییر نده؛ مگر آنکه اصلاح کوچک و ضروری برای یکپارچگی مستقیم یکی از هشت Task باشد و تغییر مستقل دیگری ایجاد نکند.
 
-`connection.row_factory = sqlite3.Row`
+---
 
-The final 18-pass result is the post-fix owner result and supersedes the earlier 17-pass/1-fail result.
+# 3. Execution rules
 
-The tested local working-tree SHA was not supplied. Record it as unknown. Do not invent a SHA and do not demand another identical test run merely to obtain one.
+## 3.1 یک اجرای جامع
 
-**Do not rerun this unchanged 636-test bundle.** If you modify tested code or tests, identify the affected tests and provide only the necessary focused owner-run command.
+کار را به چند Prompt کوچک تقسیم نکن. تمام بررسی‌ها و اصلاحات مستقل و مرتبط را در همین اجرای جامع انجام بده.
 
-The owner controls test execution where owner-run verification is reserved. Do not claim tests passed unless actual output exists.
+ترتیب کار:
 
-## 4. Working-tree and change-control rules
+1. Discovery و استخراج دقیق Outcome/ACهای موجود.
+2. بررسی مستقیم Source و Test.
+3. تطبیق قراردادها و تصمیم‌های مالک.
+4. طراحی نهایی تغییرات موردنیاز.
+5. اجرای همهٔ اصلاحات مجاز در یک بسته.
+6. افزودن یا اصلاح Regression Tests.
+7. بررسی کامل Diff و وابستگی‌ها.
+8. آماده‌سازی یک بستهٔ تست برای اجرای مالک.
+9. به‌روزرسانی سه سند مجاز.
+10. ثبت handoff نهایی در `reply.md`.
 
-- Inspect the actual local working tree before changing anything.
-- Preserve all existing uncommitted owner changes.
-- Do not reset, clean, discard, overwrite or silently revert unrelated changes.
-- The owner is the sole repository owner and controls all commits.
-- Do not create commits, branches, pull requests or commit-message requirements.
-- Do not require a commit as a condition of acceptance.
-- Do not change files outside N1 scope unless a direct dependency is demonstrated.
-- Do not create additional audit reports, checklists or temporary documentation files.
-- Use the existing N1 report and existing migration plan.
-- Preserve `prompt.md` and other pre-existing local changes unless directly authorized.
+در میانهٔ کار برای هر نقص کوچک Prompt جداگانه تولید نکن.
 
-## 5. Absolute safety boundaries
+## 3.2 Source-first
 
-No access to:
+برای هر ادعا ابتدا کد جاری را پیدا کن و بخوان.
 
-- Operational application databases.
-- Production databases.
-- Backup, recovery, snapshot, WAL or SHM files.
-- Any real configured database target for inspection or migration.
+حداقل موارد زیر باید بررسی شوند:
 
-No:
+- تمام مدل‌های مرتبط و روابط/FKها.
+- تمام سرویس‌ها و repositoryها.
+- تمام Adapterها و parserها.
+- تمام Writerها و transaction boundaryها.
+- تمام Queryها و مصرف‌کنندگان Stage 5/6.
+- API routeها و validationهای ورودی.
+- UI و مسیرهای واقعی دسترسی به قابلیت‌ها.
+- Migration source و migration testها.
+- تمام callerها، importها، dependency injection و مسیرهای اجرایی مرتبط.
+- تست‌های موجود، fixtureها و assertionها.
 
-- Real-target migration execution.
-- Schema deployment.
-- Data rewrite, deletion, backfill, tombstone or destructive cleanup.
-- Migration-history rewriting.
-- Unapproved nullability or constraint changes.
-- Inferred data disposition for tables scheduled for removal.
+با جست‌وجوی چند نام فایل یا خواندن گزارش‌ها، بررسی را تمام‌شده فرض نکن. برای هر مسیر ورودی و خروجی، caller و مصرف‌کنندهٔ واقعی را تا انتها دنبال کن.
 
-You may inspect source code, ORM definitions, migration source, fixtures and tests.
+هر یافتهٔ قدیمی را با source جاری دوباره اعتبارسنجی کن. اگر یک نقص قبلاً رفع شده، آن را دوباره پیاده‌سازی نکن.
 
-You may add or improve isolated disposable-database fixtures and test code when required by an existing approved Task Outcome.
+## 3.3 تصمیم‌گیری فنی
 
-Do not turn a test fixture into evidence that an operational database has the same state.
+تصمیم‌های فنی داخل دامنه را خودت اتخاذ کن. برای مواردی که قرارداد و شواهد کافی دارند، منتظر تأیید مجدد مالک نمان.
 
-If a code/schema/migration change would require a new owner decision, stop that specific change and document the exact decision required.
+اما هیچ مقدار، هویت، منبع، Mapping، Approval، تقویم یا رفتار تجاری را حدس نزن.
 
-## 6. Task 002 — DB-AUD-002: FinancialPeriod and Report/Period audit
+اگر تکمیل یک معیار واقعاً به تصمیم یا مدرک مالک نیاز دارد:
 
-Perform a complete repository-wide audit.
+- کار مستقل و قابل‌انجام را ادامه بده.
+- دقیقاً مشخص کن چه تصمیم یا مدرکی کم است.
+- اثر نبود آن بر رفتار سیستم را تعیین کن.
+- از پیاده‌سازی حدسی یا فعال‌سازی ناقص جلوگیری کن.
+- آن مورد را به‌عنوان Owner Gate ثبت کن.
 
-### Required work
+---
 
-1. Inventory all reads and writes involving:
-   - `FinancialPeriod`
-   - `Report.financial_period_id`
-   - `RawFinancialFact.period_id`
-   - `NormalizedFinancialFact.period_id`
-   - `CanonicalFinancialPeriod`
-   - `CanonicalFinancialFact.period_id`
-   - Fiscal-calendar models and services.
-2. Search every query, repository, service, API, DTO, adapter and forecast consumer that uses period identity or ordering.
-3. Trace the full call path for each consumer. Do not provide a list of filenames without explaining the behavior.
-4. Verify that chronological selection is based on actual temporal evidence, not database IDs.
-5. Check Gregorian and Jalali date usage separately.
-6. Check YTD versus STANDALONE semantics, INSTANT versus DURATION and comparative periods.
-7. Check whether a Report can contain multiple independently dated values and how legacy versus canonical paths represent that.
-8. Check period ownership validation and company fiscal-calendar behavior.
-9. Identify any remaining caller that assumes one period per Report or worksheet.
-10. Add tests for any reproducible agent-actionable ordering, ownership or assignment defect.
+# 4. Global safety and ownership boundaries
 
-### Constraints
+این موارد غیرقابل‌مذاکره‌اند:
 
-The legacy `Report.financial_period_id` is required. Do not silently remove or reinterpret it.
+1. هیچ اتصال یا دسترسی به دیتابیس عملیاتی، پشتیبان، Recovery، Snapshot، WAL یا SHM انجام نده.
+2. هیچ migration را اجرا نکن؛ نه روی دیتابیس واقعی و نه روی فایل‌های موجود کاربر.
+3. هیچ دادهٔ واقعی را درج، حذف، اصلاح، Backfill یا بازنویسی نکن.
+4. هیچ Migration history یا ledger واقعی را تغییر نده.
+5. هیچ Feed واقعی را فعال نکن.
+6. هیچ Metric، Dimension، Mapping یا Approval تولیدی را صرفاً بر اساس برداشت خودت تأیید نکن.
+7. هیچ فایل ورودی اصلی مالک را تغییر نده.
+8. هیچ دادهٔ synthetic را به‌عنوان شاهد واقعی معرفی نکن.
+9. از `git reset --hard`، `git clean`، حذف تغییرات محلی یا overwrite کردن فایل‌های موجود خودداری کن.
+10. تغییرات موجود و uncommitted مالک را حفظ کن.
 
-Canonical facts already support evidence-backed per-Fact Jalali period assignment. Preserve that contract.
+### Schema و Migration
 
-Do not invent a primary-period rule or infer periods from column order, publication date, arithmetic coincidence or report title.
+اصلاح کد، تست و قراردادهای موجود در محدودهٔ N2 مجاز است.
 
-No schema migration or nullability change without explicit authorization.
+اما ایجاد تغییر جدید در ORM Schema، Migration، DDL یا قرارداد فیزیکی دیتابیس که قبلاً به‌طور مشخص مجاز نشده، بدون تأیید مالک ممنوع است.
 
-### Closure evidence
+اگر یک نقص فقط با تغییر Schema یا Migration قابل‌رفع است:
 
-Provide a complete caller inventory, exact source references, tests and a clear separation between:
+- آن را دقیقاً اثبات کن.
+- علت ناکافی‌بودن راهکار application-level را توضیح بده.
+- Migration موردنیاز را صرفاً به‌عنوان پیشنهاد فنی ثبت کن.
+- هیچ Migration جدیدی را بدون مجوز صریح ایجاد یا اجرا نکن.
+- سایر اصلاحات مستقل N2 را متوقف نکن.
 
-- Correct current behavior.
-- Legacy compatibility limitations.
-- Genuine defects.
-- Evidence that only the owner can supply.
+### Git
 
-Do not request another copy of the same installed-target inventory.
+- هیچ Commit نساز.
+- هیچ PR یا Review Approval مطالبه نکن.
+- هیچ Commit Message تولید نکن.
+- تغییرات را برای بازبینی و Commit توسط مالک باقی بگذار.
 
-## 7. Task 004 — DB-AUD-004: ReportVersion and Point-in-Time behavior
+---
 
-Audit every ReportVersion selector and every PIT-dependent consumer.
+# 5. Task 007 — DB-DES-002
+## Financial Metric, Dimension and Mapping Identity
 
-### Required work
+### هدف
 
-Inspect and trace:
+هویت معنایی Metric و Dimension باید مستقل، دقیق، نسخه‌دار و قابل‌استفاده در Canonical ingestion باشد.
 
-- Publication cutoff.
-- Version ranking.
-- Audit and restatement ordering.
-- Current-version flags.
-- Correction and replay behavior.
-- Supersession links.
-- Duplicate publication timestamps.
-- Invalid or unknown audit/restatement states.
-- Late-arriving reports.
-- Historical PIT queries.
-- Forecast actual selection.
-- Stage 5 canonical readers.
-- Stage 6 evaluation selectors.
+تفکیک زیر الزامی است:
 
-Explicitly distinguish analytical PIT selection from Stage 6 first-known actual selection. Do not change one contract to imitate the other.
+`Raw Source Header → Standard Header → Label/Category → FinancialMetric → MappingRule`
 
-Search repository-wide for selectors and callers outside the already reviewed helpers.
+همچنین Dimension، Dimension Member، Binding، Mapping Decision و Approval باید هویت مستقل داشته باشند.
 
-Verify that cutoff filtering happens before ranking wherever required.
+### بررسی و تکمیل
 
-Verify that ambiguous or invalid ordering fails closed.
+1. قرارداد Architecture §7.2 و §7.3 را با مدل‌های جاری تطبیق بده.
+2. مدل‌های `FinancialMetric`، `MappingRule`، `MappingDecision`، `CanonicalDimensionSet`، `CanonicalDimensionMember`، Binding و scoped Approval را بررسی کن.
+3. مسیر واقعی Resolution از Excel Adapter تا Admission و Writer را دنبال کن.
+4. بررسی کن که Mapping معنایی فقط از هویت‌های معتبر و Approvalهای لازم استفاده می‌کند.
+5. هویت Metric نباید از نام Header یا شباهت متنی به‌صورت خودکار استنتاج شود.
+6. یک Standard Header می‌تواند شامل چند Metric باشد.
+7. یک Metric می‌تواند در چند ساختار منبع با Labelهای متفاوت ظاهر شود.
+8. Summary، Detail، Total، Subtotal، Adjustment و Control row نباید موجب Double Counting شوند.
+9. واحد، Currency، Scale، Sign، TemporalType، Duration Basis و Dimension باید بخشی از قرارداد معنایی باشند.
+10. Mapping باید versioned و قابل audit باشد.
+11. Approval باید به Scope و هویت واقعی Mapping/Metric متصل باشد.
+12. Ambiguity، Mapping conflict، Dimension mismatch یا Approval نامعتبر باید fail-closed شود.
+13. Candidate نباید به‌صورت خودکار به Approved تبدیل شود.
 
-Add missing regression tests for demonstrable defects.
+### مرز مهم
 
-Do not introduce a persistent `UNKNOWN` field or change schema merely because a real-source example is unavailable.
+دیکشنری ۱۷ عنوان BANK periodic در Master Packet §9.379 یک دیکشنری ساختاری است؛ این عناوین ۱۷ Metric نیستند.
 
-### Owner evidence boundary
+۱۸ Metric و ۷ Dimension گزارش فعالیت ماهانه و گروه‌بندی‌های periodic نیز صرفاً Candidate هستند تا زمانی که شواهد و قواعد معنایی هر مورد کامل شوند.
 
-Real, sanitized and owner-approved Report/ReportVersion evidence remains a separate requirement if no such evidence exists in the repository.
+### خروجی لازم
 
-Do not use synthetic rows as proof of real-source acceptance.
+- هویت‌های معنایی موجود و کمبودهای واقعی آن‌ها.
+- تطبیق Candidate و Approved بدون اختلاط.
+- قواعد دقیق Row/Column/Context mapping.
+- Mapping و Approval lifecycle قابل‌اجرا.
+- تست‌های جلوگیری از fuzzy mapping، ambiguity، duplicate identity و double counting.
+- تعیین دقیق آنچه برای N3 قابل‌مصرف است و آنچه هنوز owner-approved نیست.
 
-Do not ask the owner to repeat the existing installed inventory.
+هیچ Metric ID یا Dimension ID تولیدی را بدون مبنای معتبر ایجاد یا تأیید نکن.
 
-The final report must specify exactly which identity, publication, correction, replay and supersession fields are missing from the available real-source evidence.
+---
 
-## 8. Task 005 — DB-AUD-005: Installed database and environment inventory
+# 6. Task 022 — DB-STD-002
+## BANK Monthly Activity Report Standard
 
-Inspect the complete source configuration and migration-state inspector.
+### دامنهٔ مصوب
 
-### Required work
+این Task فقط استاندارد گزارش فعالیت ماهانهٔ BANK را تکمیل می‌کند. Taxonomy شش‌دسته‌ای مادر قبلاً توسط مالک تأیید شده است.
 
-1. Trace how `DATABASE_URL` is defined and resolved.
-2. Identify all environment-specific overrides and application startup paths.
-3. Identify how the actual application connection is created.
-4. Determine whether the read-only inspector accurately describes the declared target.
-5. Verify the clean and historical-v9 migration maps against the current migration runner.
-6. Verify all known prefix names, not merely the migration suffix.
-7. Check duplicate, missing, unexpected and ambiguous ledger entries.
-8. Verify that unknown lineages fail closed.
-9. Check that the inspector remains read-only and cannot create a missing database.
-10. Add tests for any remaining inspector defects.
+نمونه‌های سامان، ملت و صادرات بررسی شده‌اند. دفتر ۱۸ Metric و ۷ Dimension موجود، Candidate است و نباید Approved فرض شود.
 
-The current source migration heads are:
+### بررسی کامل معنایی
 
-- Clean lineage: v1–v28.
-- Historical-v9 lineage: v1–v8 verified historical prefix, then v9–v29.
+تمام موارد زیر را بررسی و تعیین تکلیف کن:
 
-The owner-reported installed target is historical-v9 v28. This is not proof that v29 is installed.
+1. هویت اقتصادی هر Metric.
+2. تفکیک Metricهای هم‌نام با معنای اقتصادی متفاوت.
+3. تفکیک ردیف‌های جزئیات، جمع، کنترل و Adjustment.
+4. انتخاب مقدار صحیح بین نسخه‌های اصلاحی و مقادیر تکراری.
+5. حفظ Sign و معنای سود/زیان.
+6. تفاوت NULL، Blank، Explicit Zero و Missing.
+7. تشخیص ردیف بی‌برچسب یا چندمعنا.
+8. جلوگیری از Double Counting.
+9. تفاوت مقدار ماهانهٔ Standalone و مقدار تجمعی YTD.
+10. تفکیک INSTANT و DURATION.
+11. تشخیص Temporal Basis فقط بر اساس شواهد منبع.
+12. تطبیق دوره و سال مالی شرکت.
+13. مقادیر مقایسه‌ای و نسخه‌های اصلاحی.
+14. واحد و Scale و Currency هر Metric.
 
-The previously supplied inventory for the same declared local target is already recorded in the Master Packet. Do not repeat it or ask for it again.
+### موارد باز که باید مشخصاً رسیدگی شوند
 
-Do not open the actual database.
+- A28 و A29.
+- تفکیک هزینه مالی عملیاتی و غیرعملیاتی.
+- Sign و Dual Nature سود/زیان.
+- FX income در برابر Net Open Position و Rate Date.
+- Net Change در برابر Gross Turnover.
+- Implicit Adjustments.
+- Coverage نمونه‌های موجود.
+- Reconciliation نهایی Metric و Dimension.
 
-If live application-connection identity cannot be established from source alone, identify the minimum owner-only evidence needed. Do not pretend that static source inspection proves a live process connection.
+این موارد را صرفاً به‌دلیل قدیمی‌بودن گزارش باز فرض نکن؛ ابتدا شواهد و تصمیم‌های جدیدتر را پیدا کن.
 
-## 9. Task 008 — DB-DES-003: Report/Period physical and logical contract
+### محدودیت‌ها
 
-Reconcile the Architecture contract with the current ORM, database constraints, services, queries and canonical writer.
+- Taxonomy گزارش ماهانه را به گزارش مالی دوره‌ای تعمیم نده.
+- هیچ Metric یا Dimension را بر اساس انتظار حسابداری یا نام ستون حدس نزن.
+- دادهٔ خام نامشخص را به صفر تبدیل نکن.
+- مقادیر مشتق‌شده را به‌عنوان دادهٔ منبع ذخیره نکن.
+- اگر منبع برای تشخیص Sign یا Temporal Basis کافی نیست، آن را unresolved نگه دار.
 
-### Required work
+### خروجی لازم
 
-Inspect:
+یک قرارداد معنایی قابل‌اجرا برای تمام Metricهای واقعاً قابل‌تأیید، Candidateهای دارای دلیل و موارد unresolved با دلیل دقیق.
 
-- Jalali financial-period identity.
-- Fiscal-calendar ownership.
-- INSTANT/DURATION.
-- YTD/STANDALONE.
-- Per-Fact temporal basis.
-- Comparative and restated periods.
-- Report-level primary-period metadata.
-- Canonical per-Fact period association.
-- Legacy period compatibility.
-- Direct-SQL date validity.
-- Leap-year and invalid-day enforcement.
-- Period selectors and consumers.
-- Period assignment in Excel and CODAL paths.
+هر Mapping قابل‌تأیید باید با تست و مسیر واقعی مصرف‌کننده تطبیق داشته باشد.
 
-Produce a complete logical-to-physical crosswalk.
+---
 
-Identify which guarantees are enforced by:
+# 7. Task 023 — DB-STD-003
+## BANK Periodic Financial Report Standard
 
-- Application validation.
-- ORM constraints.
-- Database constraints.
-- Query/consumer logic.
-- Owner-approved source evidence.
+### دامنهٔ مصوب
 
-Do not claim a database constraint exists merely because the application validates the same rule.
+استاندارد گزارش‌های دوره‌ای BANK شامل خانواده‌های ۳، ۶، ۹ و ۱۲ماهه است.
 
-Do not change schema or migrations without authorization.
+دیکشنری BANK periodic نسخهٔ 1.1 شامل ۱۷ Standard Header ساختاری است. این ۱۷ عنوان Metric نیستند.
 
-If a direct-SQL enforcement gap requires a schema decision, produce a concrete technical proposal with the exact constraint, affected migrations, compatibility implications and regression cases. Do not implement an unapproved migration.
+گزارش‌های Parsian نسخه‌های ۱، ۲ و ۳، سه Workbook مستقل محسوب نمی‌شوند؛ آن‌ها نسخه‌های بازبینی یک Workbook هستند.
 
-The owner-approved multi-period evidence must not be invented or replaced with synthetic evidence.
+### بررسی ساختار و معنا
 
-## 10. Task 010 — DB-DES-005: IngestionRun and transaction atomicity
+1. تمام ۱۷ Standard Header و Raw Headerهای متناظر را بررسی کن.
+2. Headerهای ساختاری را از Metricهای معنایی جدا نگه دار.
+3. جدول‌ها، زیرجدول‌ها، Row/Column، Measure، Qualifier و Context را تفکیک کن.
+4. هندسهٔ Workbook و Hashهای فعلی را از خود Artifact بررسی کن، اگر Artifact در مخزن موجود است.
+5. هیچ مختصات یا Geometry تاریخی را بدون اعتبارسنجی جاری قطعی فرض نکن.
+6. دوره‌های ۳/۶/۹/۱۲ماهه را از نظر معنای YTD، Standalone، INSTANT و DURATION بررسی کن.
+7. مقادیر مقایسه‌ای، نسخه‌های اصلاحی و Restatement را از هم تفکیک کن.
+8. ساختار Supplementary و Multi-level را بررسی کن.
+9. Summary/Detail/Total و رابطهٔ بین جدول‌ها را بررسی کن.
+10. قرارداد Value، Unit، Currency، Sign و Scale را بررسی کن.
+11. خروجی Comprehensive Income و defect گزارش‌شده را در صورت وجود شواهد بازتولید کن.
+12. هویت منبع Postbank را بررسی کن و در نبود مدرک authenticated آن را unresolved نگه دار.
 
-Perform a repository-wide audit of ingestion entry points and transaction ownership.
+### Candidate matrix
 
-Inspect at minimum:
+ماتریس DB-ING-010 دارای ۴۵۹ سلول مالکیت‌یافته است:
 
-- Legacy CODAL ingestion.
-- Canonical Excel ingestion and writer.
-- MarketDaily ingestion.
-- FX ingestion.
-- Manual ShareHistory.
-- Any CorporateAction writer, repository, service or caller.
-- API and service entry points.
-- Retry and replay paths.
-- Failure and rollback paths.
-- IngestionRun creation and state transitions.
-- Record counts and failure-code handling.
+- ۲۲۷ سلول قبلاً در سطح Measure/Row/Temporal طبقه‌بندی شده‌اند.
+- ۲۳۲ سلول Candidate یا Unresolved هستند.
+- تعداد Canonical Metric IDهای ثبت‌شده در آن صفر بوده است.
 
-For every active path, establish:
+این اعداد را به‌عنوان baseline تاریخی بررسی کن، نه اینکه بدون مقایسه با نسخهٔ فعلی فایل‌ها دوباره همان اعداد را تأیید کنی.
 
-1. Who opens the transaction.
-2. Whether STARTED is durable when required.
-3. Whether business writes are atomic.
-4. Whether a failure rolls back business data.
-5. Whether the same Run transitions to FAILED.
-6. Whether successful runs record consistent counts and state.
-7. Whether retries or replays can create duplicate business records.
-8. Whether concurrent calls can violate identity or lifecycle invariants.
+DB-ING-011/012، شواهد زمانی و JSONهای Candidate را با هم تطبیق بده.
 
-Do not confuse an audit transaction with the business transaction.
+موارد مشخص:
 
-The settled manual ShareHistory policy is not open for reconsideration.
+- ۹ Temporal Classification که قبلاً در گزارش توصیف شده اما در JSON اصلی persist نشده‌اند.
+- D211 که در JSON مقدار `RATE_OR_RATIO` داشته ولی گزارش بازبینی آن را `AMOUNT` تشخیص داده است.
+- Geometry و Hash اصلاح‌شدهٔ Parsian.
+- Restatement Bridge.
+- ساختار Supplementary/Multi-level.
+- Comprehensive Income output defect.
+- Postbank identity.
 
-The current source review found no active CorporateAction writer/caller. Verify this with a repository-wide search, including imports, API routes, service registration and tests.
+### کنترل فایل‌های Candidate
 
-If no active path exists, document that fact with search evidence. Do not invent a writer merely to fill the gap.
+- فایل Candidate را بدون شواهد و مجوز overwrite نکن.
+- اختلاف گزارش و JSON را به‌عنوان اختلاف واقعی ثبت کن.
+- هر تغییر Candidate باید قابل ردیابی و دارای دلیل باشد.
+- هیچ Candidate را صرفاً برای افزایش درصد تکمیل، Approved نکن.
 
-If a path exists, fix demonstrable defects within the approved contract and add focused tests.
+### استقلال نمونه‌ها
 
-Separate in-repository facts from possible external deployment callers. Ask the owner only about the latter if source cannot resolve them.
+برای پذیرش ساختار یک دوره، نمونهٔ مستقل همان دوره لازم است. چند نسخه از یک Workbook، نمونهٔ مستقل محسوب نمی‌شوند.
 
-Do not promote DB-DES-005 §11 into formal Task ACs unless the Master Packet explicitly authorizes that.
+اگر Workbookهای مستقل ۳/۹/۱۲ماهه یا شواهد دیگر در دسترس نیستند، دقیقاً مشخص کن چه موردی از طریق کد و تست قابل‌تکمیل است و چه موردی فقط به مالک وابسته است.
 
-## 11. Task 011 — DB-MIG-001: Forward-only migration and data compatibility plan
+### خروجی لازم
 
-This Task requires substantive reconciliation, not merely repeating that migrations are dangerous.
+یک Standard ساختاری و معنایی تفکیک‌شده، ماتریس دقیق Candidate/Resolved/Approved، و شواهد سازگار با Template/Adapterهای N3.
 
-Inspect the actual current migration runner and every relevant migration source.
+---
 
-### Required work
+# 8. Task 009 — DB-DES-004
+## Market / FX / Share / CorporateAction Contract
 
-1. Reconcile both lineages and their complete version/name histories.
-2. Verify the recovered historical-v9 v1–v8 prefix.
-3. Verify current source heads: clean v28 and historical-v9 v29.
-4. Reconcile the detailed migration plan with actual source. Correct obsolete version counts and outdated migration references.
-5. Build a forward-only migration matrix covering every remaining migration in each lineage.
-6. For every migration, identify:
-   - Preconditions.
-   - Schema changes.
-   - Data transformations.
-   - Destructive operations.
-   - Foreign-key and index implications.
-   - Rollback or interruption behavior.
-   - Idempotency behavior.
-   - Preservation requirements.
-   - Required owner decision, if any.
-7. Give special treatment to:
-   - Clean migration 17 / historical migration 18: specialized `company_table_template` rebuild.
-   - Clean migration 18 / historical migration 19: removal of `forecast_versions` and `forecast_input_refs`.
-8. Inspect all indexes, triggers, foreign keys, views and external dependencies that might be affected.
-9. Build a preservation matrix for populated and empty cases.
-10. Separate source-defined migration behavior from installed-target evidence.
+این Task قرارداد منطقی همهٔ ورودی‌های غیرصورت‌مالی را تکمیل می‌کند.
 
-The owner-reported target does not contain the Forecast tables. Do not generalize that fact to every possible target.
+### MarketDaily
 
-Do not infer that missing tables are safe to delete or that an owner has approved data disposition.
+قرارداد مصوب نمونهٔ سامان:
 
-The historical prefix evidence gate is already closed. Do not ask for it again.
+| Field | Meaning | Unit |
+|---|---|---|
+| J-Date | تاریخ جلالی | YYYY-MM-DD |
+| Ticker | نماد | هویت شرکت |
+| Close | آخرین قیمت بازار | ریال/سهم |
+| Volume | حجم معاملات | سهم |
+| No | تعداد معاملات | تعداد |
+| Value | ارزش کل معاملات | ریال |
 
-### Deliverable
+قواعد:
 
-Update the existing file:
+- `Value` مستقل از `Volume × Close` است.
+- `Final`، `Market` و فیلدهای خارج از allowlist وارد V1 نمی‌شوند.
+- `Open/High/Low` نیز نباید بدون تصمیم مصوب به دادهٔ canonical اضافه شوند.
+- Ticker باید با Company identity معتبر تطبیق داشته باشد.
+- J-Date جلالی است.
+- قیمت‌ها و حجم و ارزش نباید در ingestion تعدیل یا از هم مشتق شوند.
 
-`database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`
+### موارد لازم برای Market
 
-The plan must be consistent with current source, both lineages and the actual migration implementations.
+- هویت Company/Ticker/Market.
+- Calendar و تاریخ اقتصادی.
+- Source و artifact provenance.
+- Publication/Availability در صورت وجود.
+- Revision/Correction semantics.
+- Exact duplicate و conflicting payload.
+- Late arrival و correction.
+- Idempotency و concurrency.
+- PIT visibility.
+- مرز فایل ورودی و Feed Profile.
 
-Do not create a new parallel migration-plan document.
+فایل استاندارد مالک `saman_price_history.csv` است. فایل XLSX اصلی نباید دستکاری شود.
 
-## 12. Task 012 — DB-MIG-002: Isolated migration implementation and rehearsal
+### FXRate
 
-Assess actual existing tests and migration rehearsal helpers against the current source revision and both lineages.
+فقط دو نوع V1 معتبرند:
 
-### Required coverage
+1. `EXCHANGE_CENTER`
+2. `FREE_MARKET`
 
-- Clean lineage from its supported baseline through v28.
-- Historical-v9 lineage from its verified prefix through v29.
-- Correct migration order and exact migration names.
-- Empty and populated schema states.
-- Migration 17/18 template-table rebuild preservation.
-- Migration 18/19 Forecast-table removal boundary.
-- Empty and populated Forecast tables.
-- Linked references and external dependencies.
-- Custom indexes and triggers.
-- Foreign-key integrity.
-- SQLite integrity.
-- Ledger correctness.
-- Failure/interruption behavior.
-- Idempotency.
-- Source database immutability during candidate rehearsal.
-- Exact source revision and lineage recorded in evidence.
+قواعد قطعی:
 
-Existing owner-run results include:
+- `EXCHANGE_CENTER`: نرخ فروش ریالی؛ تبدیل ندارد.
+- `FREE_MARKET`: نرخ ورودی تومان؛ تبدیل دقیق ×۱۰ به ریال.
+- فقط نرخ فروش استفاده می‌شود.
+- نرخ خرید وارد قرارداد canonical نمی‌شود.
+- Currency Pair، Rate Type، Unit، Scale، J-Date و Source identity باید صریح باشند.
+- نرخ ثبت‌شده در واحد canonical ریال است.
+- هیچ تبدیل دوباره‌ای روی نرخ Exchange Center انجام نشود.
+- هیچ نوع اضافی یا legacy بدون profile معتبر وارد V1 نشود.
 
-- 79 passed for Migration 12 constraints, database integrity and template catalog.
-- 20 passed for historical-v9 recovery lineage, migration rehearsal and SQLite safety.
+### ShareCountHistory و CorporateAction
 
-Do not rerun these unchanged tests solely to reproduce the same results.
+قرارداد عمومی را با تصمیم نهایی canonical manual ShareHistory تطبیق بده.
 
-However, passing tests is not enough if the test implementation does not actually exercise a required lineage or preservation boundary.
+تصمیم مصوب V1:
 
-If a genuine coverage gap exists:
+- فقط Total Shares کل شرکت نگهداری می‌شود.
+- کاربر تعداد سهام جدید را دستی ثبت می‌کند.
+- Effective Date جلالی است.
+- ثبت‌های قبلی حفظ می‌شوند.
+- هیچ Share Class breakdown وجود ندارد.
+- هیچ CorporateAction feed/table در V1 ایجاد نمی‌شود.
+- تعداد سهام از گزارش CODAL Excel/CSV استخراج نمی‌شود.
+- هیچ تاریخچه‌ای پیش از شروع استفادهٔ شرکت از نرم‌افزار Backfill نمی‌شود.
+- تغییر تعداد سهام با ثبت مقدار Total جدید انجام می‌شود.
+- Correction باید صریح و قابل‌ردیابی باشد.
 
-1. Add the missing disposable-fixture test.
-2. Never use an operational or backup database.
-3. Never claim a test exercised a path that it did not exercise.
-4. Do not execute a real migration.
-5. Provide the exact focused owner-run command for newly added or changed tests.
+CorporateAction در قرارداد عمومی DB-DES-004 باید با تصمیم فوق سازگار بماند؛ وجود مدل یا Reader قدیمی دلیل فعال‌کردن Feed نیست.
 
-Do not claim a full-head rehearsal for both lineages unless the actual test evidence proves it.
+### FXConversionRule
 
-## 13. Cross-Task integration
+قواعد تبدیل FX باید مستقل از ورودی‌های Market و Share باشند.
 
-Resolve these dependencies as one coherent contract:
+- نرخ منبع و نرخ canonical را اشتباه نگیر.
+- تبدیل ×۱۰ فقط مربوط به FREE_MARKET است.
+- تبدیل ارز برای مقادیر مالی گزارش‌شدهٔ صورت‌های مالی را با تبدیل نرخ FX مخلوط نکن.
+- نرخ تاریخی باید با تاریخ اقتصادی و PIT صحیح انتخاب شود.
 
-- 002 ↔ 008: Report period metadata versus per-Fact period identity.
-- 002 ↔ 004: Financial period versus publication-time visibility.
-- 004 ↔ 010: ReportVersion lifecycle versus ingestion audit lifecycle.
-- 008 ↔ 010: Period assignment before persistence and transaction ownership.
-- 005 ↔ 011: Installed-target evidence versus source-defined migration lineage.
-- 011 ↔ 012: Migration plan and preservation requirements versus disposable rehearsal.
-- Runtime ↔ migration runner: declared application target versus current source head.
+### خروجی لازم
 
-Do not document the same unresolved issue independently in several places. Define it once, link the relevant Tasks and state the actual dependency.
+قراردادهای منطقی و اجرایی سازگار، با تفکیک روشن:
 
-## 14. Test strategy
+- Economic Date
+- Publication/Availability Time
+- Recorded At
+- Source Revision
+- Artifact Identity
+- Correction/Supersession
+- PIT Visibility
+- Unit/Scale/Conversion
+- Company/Feed Scope
 
-The owner-run 636-pass result is accepted evidence for the supplied local working tree.
+---
 
-Do not repeat the entire bundle.
+# 9. Task 021 — DB-STD-001
+## Database Input Type Standard
 
-If code changes are made:
+فهرست انواع ورودی و اطلاعات پایهٔ مشترک را با ورودی‌های واقعی سیستم تطبیق بده.
 
-- Identify the exact affected tests.
-- Add regression coverage where necessary.
-- Do not claim success without actual output.
-- Prepare one consolidated PowerShell command for the new/changed test scope.
-- Do not request unrelated test reruns.
+### دامنه
 
-Do not claim that a test passed because it passed on an earlier source revision if you have changed the relevant code afterward.
+- اطلاعات پایهٔ مشترک شرکت‌ها.
+- دو ReportType مشترک CODAL:
+  - گزارش فعالیت ماهانه.
+  - گزارش مالی دوره‌ای.
+- MarketDaily.
+- FXRate.
+- ShareCountHistory.
+- CorporateAction.
 
-## 15. Documentation update requirements
+قرارداد DB-STD-004 مربوط به انتخاب نوع ورودی و Admission تکمیل شده است؛ آن را دوباره طراحی نکن مگر نقص واقعی در اتصال یا implementation پیدا شود.
 
-Update only existing documents:
+### موارد باز
 
-1. `database/reports/waves/WAVE_N1_REPORT.md`
-2. `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`
-3. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
-4. `database/DB_WORK_LOG.md`
+- Publication/Availability و Revision/Correction برای MarketDaily.
+- Calendar و Provenance برای FX.
+- نمونه و شواهد FREE_MARKET.
+- روش ورود ShareCountHistory.
+- مرز CorporateAction و تصمیم نهایی manual share count.
+- اتصال Feed identity به Company/Ticker/Market.
 
-Reconcile any obsolete statements that are contradicted by current source or the owner's 636-pass test output.
+### کارهای لازم
 
-Preserve historical notes when needed for auditability, but explicitly mark them superseded.
+1. فهرست انواع ورودی را با تمام APIها، Adapterها، UI و سرویس‌های جاری تطبیق بده.
+2. انواع ورودی پشتیبانی‌نشده یا بدون profile را پیدا کن.
+3. مسیر انتخاب ورودی و server-side validation را بررسی کن.
+4. هیچ Feed فاقد قرارداد معتبر را قابل‌ارسال نکن.
+5. نوع ورودی، منبع و Scope را از دادهٔ ارسالی client به‌صورت کورکورانه نپذیر.
+6. هیچ نوع جدیدی را صرفاً به دلیل وجود مدل یا تابع عمومی وارد V1 نکن.
 
-Do not leave the N1 report saying the owner has not run tests.
+---
 
-Do not claim the tested SHA is known.
+# 10. Task 025 — DB-STD-005
+## Non-Financial Feed Input Standard
 
-Do not change formal Task status or invent an AC denominator.
+این Task مکمل Taskهای 009 و 021 است؛ نه نسخهٔ تکراری آن‌ها.
 
-Do not create a second N1 report.
+### بررسی‌های اجباری
 
-## 16. N1 closure criteria
+- MarketDaily Feed profile و allowlist.
+- FX Feed profile و rate type.
+- ShareHistory input و lifecycle.
+- CorporateAction legacy boundary.
+- Source identity و artifact provenance.
+- Revision/Correction policy.
+- Publication/Availability timestamp.
+- Calendar و timezone.
+- Company/Ticker binding.
+- Unit/Scale/Conversion.
+- Duplicate/Conflict.
+- Idempotency و concurrency.
+- Server-side Admission.
 
-The Wave Execution Plan explicitly permits a Wave to finish its delivery while individual Tasks remain PARTIAL, provided:
+### Feed Profile
 
-- Every agent-actionable gap has been addressed.
-- Every Task is reconciled against its existing Outcome/AC.
-- Remaining owner-only evidence is exact, necessary and genuinely unavailable to the agent.
-- Migration planning and rehearsal evidence are tied to the correct lineage and source.
-- No operational migration or unsupported acceptance is claimed.
+در قرارداد طراحی قبلی، پیشنهاد شده بود که FeedProfile و FeedProfileVersion از الگوی immutable Template Catalog استفاده کنند و IngestionRun به نسخهٔ دقیق Profile متصل شود.
 
-Therefore, the target disposition is:
+این موضوع هنوز نباید به‌عنوان قابلیت پیاده‌سازی‌شده فرض شود.
 
-**N1 DELIVERY CLOSED — OWNER GATES REMAIN**, if and only if all agent-actionable work is actually complete.
+بررسی کن:
 
-The formal acceptance state may remain `NOT BASELINED`, and individual Tasks may remain `PARTIAL`. Do not falsify formal acceptance to make the Wave look closed.
+1. آیا Feed Profile در source فعلی واقعاً وجود دارد؟
+2. آیا catalog و lifecycle آن کامل است؟
+3. آیا IngestionRun هویت و نسخهٔ Profile را نگهداری می‌کند؟
+4. آیا API و service از profile معتبر server-side استفاده می‌کنند؟
+5. آیا client می‌تواند با ارسال Type/Unit/Company/Conversion نامعتبر قرارداد را دور بزند؟
+6. آیا تغییر Profile باعث تغییر تفسیر دادهٔ قبلی می‌شود؟
+7. آیا artifact hash با business revision اشتباه گرفته شده است؟
 
-Do not leave N1 open merely because an owner-only item cannot be supplied by a local agent.
+اگر پیاده‌سازی نیازمند انتخاب مالک برای catalog scope، زمان انتشار یا correction policy است، آن را Owner Gate کن؛ ولی نقص‌های قابل‌رفع در validation و مرزهای موجود را اصلاح کن.
 
-Conversely, do not call N1 delivery closed if a source-level defect, incomplete caller inventory, missing disposable test, obsolete migration plan or other agent-actionable gap remains.
+### تصمیم‌های مالک که نباید دوباره پرسیده شوند
 
-## 17. Final handoff
+- منبع Market نمونهٔ سامان CODAL است.
+- روش دریافت آن اسکریپت اختصاصی مالک است.
+- `J-Date` جلالی با قالب `YYYY-MM-DD` است.
+- `Close` آخرین قیمت بازار است.
+- `Final` و `Market` وارد V1 نمی‌شوند.
+- چهار فیلد `Close`، `Volume`، `No` و `Value` معنا و واحد مصوب دارند.
+- `Value` مستقل از `Volume × Close` است.
+- Exchange Center فقط نرخ فروش ریالی دارد.
+- Free Market نرخ تومان دارد و ×۱۰ به ریال تبدیل می‌شود.
+- هیچ XLSX اصلی نباید تبدیل یا بازنویسی شود؛ مسیر اپلیکیشن از CSV استاندارد استفاده می‌کند.
 
-Write the final handoff in `reply.md`.
+### خروجی لازم
 
-The handoff must contain:
+یک Feed contract دقیق و قابل‌اجرا برای هر نوع ورودی، همراه با مرز روشن قابلیت‌های پیاده‌سازی‌شده، Candidate و Owner Gate.
 
-1. Exact current source revision inspected.
-2. All changed files.
-3. Every source-code change and its technical reason.
-4. Every test added or modified.
-5. The existing owner-run 636-pass evidence, clearly attributed to the owner.
-6. Any new tests requiring owner execution, with one consolidated PowerShell command.
-7. A Task-by-Task closure matrix for 002, 004, 005, 008, 010, 011 and 012.
-8. Cross-Task dependency disposition.
-9. Exact owner-only evidence still required, with no duplicate requests.
-10. Migration lineage and preservation disposition.
-11. Explicit statement that no operational DB or real migration was accessed.
-12. Recommended N1 Wave disposition: DELIVERY CLOSED or still OPEN, with evidence-based reasons.
-13. Formal Task/Wave acceptance status, without invented AC percentages.
-14. Explicit confirmation that all changes remain uncommitted.
+---
 
-Do not create a commit.
+# 11. Task 035 — DB-ING-008
+## Atomic Market / FX Ingestion
 
-Do not clear or delete `reply.md`.
+این Task باید با Taskهای 009، 021 و 025 به‌صورت یکپارچه بررسی و اصلاح شود.
 
-Do not stop at a list of recommendations. Complete all safe, agent-actionable work before handoff.
+### مسیرهای واقعی را دنبال کن
 
-**Final quality rule:** Before submitting, review your own proposed closure against every original Task Outcome/AC, every N1 exit condition and every remaining owner gate. If any agent-actionable gap remains, fix it before writing the final handoff.
+حداقل:
+
+- `src/ingestion/market/adapter.py`
+- `src/ingestion/market/ingestion.py`
+- `src/ingestion/service.py`
+- `src/ingestion/common/atomic.py`
+- FX Adapter و parserهای جاری
+- Market/FX models
+- API routes و callerها
+- Migration source مربوط به Market/FX
+- تمام تست‌های atomic ingestion، adapter و preflight
+
+مسیرهای واقعی را با جست‌وجوی repository پیدا کن؛ فهرست بالا محدودکننده نیست.
+
+### Atomicity
+
+برای هر واحد ورودی:
+
+1. یک IngestionRun پایدار با وضعیت STARTED ثبت شود.
+2. کل batch پیش از persistence اعتبارسنجی شود.
+3. هیچ بخشی از batch در صورت وجود خطای hard پذیرفته نشود.
+4. تمام business writes و وضعیت COMPLETED در یک transaction باشند.
+5. در شکست، تمام business writes rollback شوند.
+6. همان Run به FAILED تبدیل شود؛ failure audit باید در transaction جداگانه پایدار بماند.
+7. اطلاعات حساس یا raw payload غیرضروری در error log ذخیره نشود.
+8. تعداد duplicate/invalid/accepted باید دقیق و قابل‌ردیابی باشد.
+9. exact replay نباید دادهٔ تکراری ایجاد کند.
+10. conflicting payload نباید دادهٔ موجود را overwrite کند.
+11. رفتار concurrent ingestion باید با constraint واقعی یا تضمین قابل‌اثبات محافظت شود؛ preflight application-only برای ادعای concurrency safety کافی نیست.
+
+### MarketDaily
+
+- هویت کلید طبیعی را بررسی کن.
+- Jalali key uniqueness را با مدل و migration source تطبیق بده.
+- NULL/incomplete date tupleها را بررسی کن.
+- duplicate و correction را از هم تفکیک کن.
+- Close/Volume/No/Value را مستقل نگه دار.
+- هیچ field خارج از allowlist را persist نکن.
+- company/ticker mismatch باید fail-closed باشد.
+
+### FXRate
+
+- `EXCHANGE_CENTER` و `FREE_MARKET` باید در model، validator، adapter و migration contract سازگار باشند.
+- نرخ Exchange Center نباید ×۱۰ شود.
+- نرخ Free Market دقیقاً یک‌بار ×۱۰ شود.
+- generic `ingest_fx_rates` را بررسی کن؛ اگر انواع legacy نظیر OPERATIONAL/OFFICIAL/ESTIMATED/MANUAL_OPERATOR را می‌پذیرد، این موضوع را با مرز V1 و مسیرهای سازگاری موجود تطبیق بده.
+- برای جلوگیری از شکستن callerهای legacy، تابع generic را بی‌دلیل حذف یا محدود نکن.
+- یک V1 facade یا admission guard باید ورودی‌های جدید را به دو نوع مجاز محدود کند.
+- تغییر schema برای پشتیبانی Exchange Center را دوباره انجام نده اگر Migration 10/11 جاری آن را پوشش می‌دهد.
+
+### Migration boundary
+
+Clean Migration 10 و Historical-v9 Migration 11 طبق مستندات جاری، EXCHANGE_CENTER و Jalali unique partial indexes را پوشش می‌دهند.
+
+این موضوع فقط Source lineage است؛ نصب‌شدن آن روی تمام دیتابیس‌ها را فرض نکن.
+
+هیچ migration اجرا نکن و هیچ schema جدیدی بدون مجوز نساز.
+
+### Regression Tests
+
+حداقل رفتارهای زیر باید پوشش داده شوند:
+
+- موفقیت کامل batch.
+- STARTED پایدار پیش از persistence.
+- شکست validation کل batch.
+- rollback کامل در شکست persistence.
+- FAILED audit در transaction مستقل.
+- exact replay.
+- conflicting replay.
+- duplicate درون یک فایل.
+- duplicate بین دو Session.
+- concurrency و unique-key race.
+- Jalali date identity.
+- incomplete date tuple.
+- Exchange Center Rial.
+- Free Market Toman ×10.
+- جلوگیری از conversion دوباره.
+- جلوگیری از پذیرش نوع غیرمجاز در V1.
+- عدم overwrite دادهٔ قبلی.
+- گزارش دقیق شمارنده‌ها.
+- عدم افشای raw payload در error audit.
+- سازگاری callerهای legacy که خارج از V1 باقی می‌مانند.
+
+اگر concurrency safety یا بخشی از contract بدون تغییر Schema قابل تضمین نیست، آن را دقیقاً به‌عنوان Schema Owner Gate مشخص کن و ادعای تضمین نکن.
+
+---
+
+# 12. Task 037 — DB-IMPL-003
+## Canonical Manual Share History and Stage 5 Integration
+
+این Task باید با کد جاری بررسی شود؛ گزارش تاریخی 2026-11-29 به‌تنهایی وضعیت فعلی را اثبات نمی‌کند.
+
+### قرارداد مصوب V1
+
+- فقط Total Shares کل شرکت.
+- ثبت دستی توسط کاربر.
+- Effective Date جلالی.
+- Recorded At تولیدشده توسط سرور و UTC.
+- حفظ تمام Observationهای قبلی.
+- Correction با Supersession صریح.
+- Scope کل شرکت.
+- عدم Backfill پیش از شروع استفادهٔ نرم‌افزار.
+- عدم استخراج از CODAL.
+- عدم Share Class breakdown.
+- عدم CorporateAction feed/table.
+- Weighted Average فقط runtime.
+- استفاده از Jalali elapsed-day weighting.
+- پوشش کامل بازه برای محاسبهٔ معتبر.
+- عدم projection اولین Observation به گذشته.
+- Stage 5 canonical نباید به ShareCountHistory یا CorporateAction legacy fallback کند.
+
+### بررسی مدل و Migration source
+
+بررسی کن:
+
+- `CanonicalShareObservation`
+- `CompanySoftwareLifecycle`
+- Append-only constraints/triggers
+- Supersession constraints
+- Jalali effective-date validity
+- Recorded-at PIT
+- Company ownership
+- Correction chain validation
+- Migration lineage
+- Foreign keys و indexes
+- Direct SQL protection
+
+Migration 11 در clean lineage و Migration 12 در historical-v9 lineage قبلاً برای canonical share history ثبت شده‌اند. این lineage را دوباره اختراع نکن و migration اجرا نکن.
+
+### Service و transaction
+
+مسیر ثبت دستی را از UI/API تا service دنبال کن.
+
+بررسی کن:
+
+- transaction owner مشخص باشد.
+- Service ناخواسته transaction caller را commit/rollback نکند.
+- pre-existing pending SQLAlchemy state باعث flush ناخواسته نشود.
+- savepoint و nested transaction درست استفاده شوند.
+- خطا در correction chain باعث persistence ناقص نشود.
+- ثبت Observation جدید و Supersession به‌صورت سازگار انجام شود.
+- callerهای API/UI رفتار transaction یکسان و قابل‌پیش‌بینی داشته باشند.
+
+### PIT Query
+
+`load_canonical_share_history()` را از نظر موارد زیر بررسی کن:
+
+- cutoff زمانی.
+- `recorded_at`.
+- Effective Jalali date.
+- timezone `Asia/Tehran`.
+- Correction visibility.
+- Supersession chain.
+- invalid chain و ambiguity.
+- Company isolation.
+- آینده‌نگری ممنوع.
+- عدم projection به قبل از اولین Observation.
+
+### Weighted Average
+
+`load_canonical_weighted_shares()` و مسیر مصرف Stage 5 را بررسی کن.
+
+باید:
+
+1. بازهٔ هدف صریح باشد.
+2. محاسبه بر اساس روزهای جلالی و بازهٔ half-open باشد.
+3. ابتدای بازه پوشش داده شده باشد.
+4. Observationها برای تمام بازه معتبر باشند.
+5. Missing و invalid history با Zero اشتباه نشوند.
+6. صفر واقعی قابل‌قبول باقی بماند.
+7. نتیجه صرفاً runtime باشد.
+8. provenance محاسبه شامل Observation IDها و زمان‌های لازم باشد.
+9. هیچ Legacy fallback در Canonical mode وجود نداشته باشد.
+10. رفتار Legacy mode بدون تغییر حفظ شود.
+
+### UI و Application host
+
+در تاریخچهٔ قبلی، `register_share_history_menu_action()` به‌عنوان integration موقت ثبت شده و host واقعی در آن زمان پیدا نشده بود.
+
+این فرض را بدون بررسی دوباره تکرار نکن.
+
+با توجه به تغییرات بعدی UI/API، repository-wide بررسی کن:
+
+- آیا application shell یا navigation host اکنون وجود دارد؟
+- آیا مسیر ثبت دستی واقعاً از UI قابل‌دسترسی است؟
+- آیا API route مناسب وجود دارد؟
+- آیا Company scope از session معتبر به دست می‌آید؟
+- آیا کاربر می‌تواند شرکت دیگری را با دستکاری request انتخاب کند؟
+- آیا validation ورودی و نمایش تاریخ جلالی درست است؟
+- آیا Correction flow قابل‌استفاده است؟
+- آیا وضعیت Observationهای قبلی قابل‌مشاهده است؟
+
+اگر host واقعی وجود دارد، integration واقعی را تکمیل کن.
+
+اگر host وجود ندارد، فقط دقیقاً همان محدودیت را ثبت کن؛ یک event loop یا UI مستقل و غیرقابل‌دسترسی نساز.
+
+### Stage 5
+
+تمام مسیرهای Stage 5 را بررسی کن:
+
+- canonical adapter.
+- weighted-share loader.
+- forecast service.
+- EPS calculation.
+- provenance/audit.
+- canonical mode.
+- Legacy mode.
+
+اثبات کن که در Canonical mode فقط CanonicalShareObservation استفاده می‌شود و در Legacy mode رفتار قبلی حفظ شده است.
+
+این Task باید قبل از پذیرش weighted-share behavior در N3 / Task 019 تعیین تکلیف شود.
+
+### Regression Tests
+
+موارد زیر باید پوشش داده شوند:
+
+- ثبت Observation دستی.
+- Company isolation.
+- Effective Date معتبر و نامعتبر.
+- Recorded At و PIT cutoff.
+- Observation جدید.
+- Correction و Supersession.
+- correction chain معتبر و نامعتبر.
+- append-only behavior.
+- عدم Backfill.
+- lifecycle boundary.
+- Jalali day weighting.
+- complete-period coverage.
+- incomplete beginning coverage.
+- pre-use-start window.
+- zero واقعی در برابر missing.
+- invalid history.
+- عدم fallback به legacy در Canonical mode.
+- حفظ رفتار Legacy mode.
+- عدم persistence مقدار weighted average.
+- Stage 5 provenance.
+- API/UI integration در صورت وجود host.
+- caller-owned transaction و pending-state flush isolation.
+
+نتیجهٔ قبلی 405 passed در 2026-11-29 فقط baseline تاریخی است. هر تغییری که پس از آن در این مسیر انجام شده باید با تست متمرکز مربوط به خودش پوشش داده شود.
+
+---
+
+# 13. Cross-Task integration — mandatory
+
+این بخش شرط اصلی تحویل N2 است. هشت Task را جداگانه ببندی ولی قراردادهایشان ناسازگار بماند، N2 کامل نیست.
+
+## 13.1 Semantic chain
+
+`Task 007 ↔ Task 022 ↔ Task 023`
+
+- هویت Metric و Dimension باید برای هر دو استاندارد ماهانه و دوره‌ای یکسان و مستقل از ساختار Header باشد.
+- قواعد ماهانه نباید به periodic تعمیم داده شوند.
+- Metricهای مشترک فقط در صورت اثبات معنای اقتصادی یکسان، هویت مشترک بگیرند.
+- Temporal semantics و unit/sign rules باید قابل‌تطبیق باشند.
+- Template ساختاری نباید به‌جای Semantic Mapping استفاده شود.
+
+## 13.2 Feed contract chain
+
+`Task 009 ↔ Task 021 ↔ Task 025`
+
+- نوع ورودی، profile، source identity، Company/Ticker binding، Unit و Calendar باید یک قرارداد سازگار داشته باشند.
+- دو نوع FX مجاز V1 در تمام مسیرها یکسان باشند.
+- ShareHistory manual policy بر قرارداد عمومی Share/CorporateAction مقدم است.
+- ورودی بدون profile معتبر نباید وارد persistence شود.
+
+## 13.3 Atomic ingestion
+
+`Task 009 ↔ Task 025 ↔ Task 035`
+
+- Adapter، preflight، admission، service، transaction و audit باید یک رفتار واحد داشته باشند.
+- Revision/correction و duplicate/conflict نباید متناقض تعریف شوند.
+- هیچ correctionی نباید به شکل overwrite پنهان انجام شود.
+- Feed provenance و IngestionRun باید با ورودی واقعی سازگار باشند.
+
+## 13.4 Canonical ShareHistory
+
+`Task 009 ↔ Task 025 ↔ Task 037`
+
+- قرارداد دستی ShareHistory باید از legacy CorporateAction جدا باشد.
+- PIT، timezone، Effective Date و Recorded At باید یکسان تفسیر شوند.
+- Stage 5 نباید Legacy fallback داشته باشد.
+- Weighted average نباید در DB persist شود.
+
+## 13.5 N1 dependency
+
+N1 delivery قبلاً بسته شده، اما owner gates و formal acceptance آن همچنان وجود دارند.
+
+- migration lineage را از نصب‌شدن Migration جدا نگه دار.
+- از تست‌های owner-run N1 که بدون تغییر معتبرند دوباره استفاده کن.
+- دیتابیس عملیاتی را برای رفع نقص N2 باز نکن.
+- هیچ owner gate مربوط به N1 را به‌صورت خودکار بسته فرض نکن.
+
+## 13.6 N3 dependency
+
+خروجی N2 باید برای N3 قابل‌مصرف باشد:
+
+- Task 016 و 033 به قراردادهای 007/022/023 وابسته‌اند.
+- Task 019 برای weighted shares به Task 037 وابسته است.
+- Task 026 به Semantic Mapping و Feed/period contract وابستگی دارد.
+- Task 020 در پایان N3 ارزیابی می‌شود و نباید در N2 بسته شود.
+
+هر API یا قرارداد مصرفی که N3 نیاز دارد باید دقیق، مستند و قابل‌آزمون باشد؛ اما N2 نباید پیاده‌سازی مستقل N3 را شروع کند.
+
+---
+
+# 14. Test policy and owner verification
+
+مالک تست‌های نهایی را اجرا می‌کند.
+
+بنابراین:
+
+- تست‌های owner-reserved را اجرا نکن.
+- هیچ خروجی تستی را جعل یا از روی کد استنتاج نکن.
+- نتایج قدیمی را بدون بررسی scope و revision به تغییر جدید نسبت نده.
+- نتیجهٔ 636 تست N1 را تکرار نکن؛ آن مجموعه برای N2 معیار بازاجرای خودکار نیست.
+- اگر کد یا تست N2 تغییر کرد، فقط تست‌های مرتبط با همان تغییر را در بستهٔ نهایی قرار بده.
+
+### بررسی پوشش تست
+
+برای هر Task یک Test Map تهیه کن:
+
+`Task / Contract → Source Path → Existing Test → Missing Regression → Owner Command`
+
+تمام تست‌های لازم را به‌صورت یک بستهٔ منسجم فهرست کن.
+
+اگر تعداد تست‌ها زیاد است:
+
+- ابتدا وابستگی fixtureها، DBها، فایل‌ها و environment را بررسی کن.
+- فقط اگر استقلال ثابت شد، حداکثر سه Partition غیرهم‌پوشان بساز.
+- هر Partition باید `--basetemp` مستقل داشته باشد.
+- اجتماع Partitionها باید دقیقاً تمام تست‌های موردنیاز N2 باشد؛ نه بیشتر و نه کمتر.
+- در غیر این صورت یک فرمان Serial ارائه کن.
+
+### خروجی تست
+
+برای هر فرمان دقیقاً مشخص کن:
+
+- PowerShell command.
+- مسیر Interpreter پروژه.
+- Test modules.
+- دلیل شمول هر ماژول.
+- نتیجهٔ موردانتظار.
+- ارتباط با Task و تغییرات انجام‌شده.
+
+فرمان‌ها باید در PowerShell ویندوز قابل‌اجرا باشند.
+
+هیچ تست تکراری صرفاً برای تولید SHA مطالبه نکن. اگر SHA در خروجی مالک نیست، همان را `UNKNOWN` ثبت کن.
+
+---
+
+# 15. Documentation reconciliation
+
+فقط سه فایل زیر را به‌روزرسانی کن:
+
+## A. Master Working Packet
+
+`database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+
+- وضعیت فنی جاری هر هشت Task را با شواهد Source و Test تطبیق بده.
+- Outcome و ACهای موجود را عیناً حفظ کن.
+- اگر AC رسمی ناقص است، `NOT BASELINED` بماند.
+- هیچ denominator یا درصدی اختراع نکن.
+- تصمیم‌های قدیمی superseded را صریحاً مشخص کن.
+- وضعیت Candidate/Approved/Owner Gate را جدا کن.
+- خروجی واقعی owner test را فقط پس از دریافت ثبت کن.
+- N2 delivery disposition را ثبت کن.
+- هیچ Task را بدون شواهد کافی DONE نکن.
+
+## B. Wave Execution Plan
+
+`database/WAVE_EXECUTION_PLAN_V1.md`
+
+فقط در صورت نیاز به رفع تناقض واقعی، قواعد یا وضعیت N2 را به‌روزرسانی کن.
+
+- ترتیب N1 → N2 → N3 حفظ شود.
+- وابستگی‌های N2 به N3 دقیق بمانند.
+- N2 را به‌عنوان یک بستهٔ تحویل یکپارچه نگه دار.
+- هیچ گزارش مستقل Wave نساز.
+
+## C. DB Work Log
+
+`database/DB_WORK_LOG.md`
+
+یک ثبت فشرده و واحد از اقدامات واقعی N2 اضافه کن:
+
+- source changes.
+- test changes.
+- migration/schema status.
+- owner test evidence.
+- unresolved owner gates.
+- delivery disposition.
+
+Work Log نباید به گزارش فنی تکراری تبدیل شود.
+
+---
+
+# 16. Required final review
+
+قبل از تحویل، خودت یک بار تمام تغییرات را از ابتدا تا انتها کنترل کن.
+
+### Source review
+
+- آیا تمام مسیرهای واقعی هر هشت Task بررسی شده‌اند؟
+- آیا callerهای قدیمی و جدید بررسی شده‌اند؟
+- آیا مسیرهای UI/API واقعی بررسی شده‌اند؟
+- آیا هیچ کد مرده یا adapter disconnected به‌عنوان قابلیت فعال معرفی نشده است؟
+- آیا رفتار Legacy ناخواسته شکسته نشده است؟
+- آیا هیچ mapping یا approval حدسی ایجاد نشده است؟
+- آیا هیچ migration یا DB واقعی اجرا نشده است؟
+
+### Contract review
+
+- آیا ۱۷ Header ساختاری از Metric جدا هستند؟
+- آیا Monthly و Periodic taxonomy مستقل مانده‌اند؟
+- آیا Metric/Dimension هویت پایدار دارند؟
+- آیا FX تبدیل دقیق و یک‌باره دارد؟
+- آیا Market Value مستقل است؟
+- آیا Feed identity و provenance قابل‌ردیابی‌اند؟
+- آیا correction و replay از هم جدا هستند؟
+- آیا ShareHistory کاملاً canonical و append-only است؟
+- آیا Stage 5 در Canonical mode هیچ Legacy fallback ندارد؟
+
+### Test review
+
+- آیا هر تغییر تست regression دارد؟
+- آیا تست‌های قدیمی مرتبط با تغییر جدید همچنان معتبرند؟
+- آیا تست‌های جدید رفتار واقعی را می‌سنجند، نه صرفاً implementation detail را؟
+- آیا فرمان‌های مالک کامل و بدون omission هستند؟
+- آیا نتیجهٔ اجراشده و اجرا‌نشده تفکیک شده‌اند؟
+
+### Scope review
+
+- آیا هیچ Task خارج از N2 بی‌دلیل تغییر کرده است؟
+- آیا هیچ سند چهارمی داخل `database/` ایجاد شده است؟
+- آیا هیچ Commit ساخته شده است؟
+- آیا تمام تغییرات مالک حفظ شده‌اند؟
+
+هر موردی که پاسخ آن منفی است باید قبل از تحویل اصلاح شود یا با دلیل فنی دقیق به Owner Gate تبدیل شود.
+
+---
+
+# 17. N2 closure criteria
+
+N2 از نظر Delivery فقط زمانی بسته می‌شود که:
+
+1. تمام هشت Task در برابر Outcome و ACهای موجود بررسی شده باشند.
+2. تمام نقص‌های قابل‌رفع و داخل اختیار Agent اصلاح شده باشند.
+3. تست‌های regression لازم نوشته یا اصلاح شده باشند.
+4. قراردادهای بین Taskها سازگار باشند.
+5. وابستگی‌های N1 و N3 دقیقاً رعایت شده باشند.
+6. Candidateها به‌جای Approved جا زده نشده باشند.
+7. Owner Gateها دقیق، محدود و قابل‌اقدام باشند.
+8. هیچ تغییر خارج از مجوز یا دسترسی به دیتابیس واقعی رخ نداده باشد.
+9. تغییرات Source/Test و اسناد موجود یکپارچه و قابل‌بازبینی باشند.
+10. فرمان نهایی تست مالک آماده باشد.
+
+### وضعیت تحویل
+
+اگر همهٔ کارهای قابل‌انجام Agent تمام شده و فقط گیت‌های واقعی مالک باقی مانده باشند:
+
+`N2 DELIVERY CLOSED — OWNER GATES REMAIN`
+
+اگر نقص قابل‌رفع داخل دامنه باقی مانده باشد، N2 را باز اعلام کن و دقیقاً همان نقص‌ها را اصلاح کن؛ صرفاً با برچسب PARTIAL آن‌ها را رها نکن.
+
+**Formal Task Status و Formal Wave Acceptance مستقل‌اند.** اگر AC denominator رسمی کامل نیست:
+
+`N2 FORMAL ACCEPTANCE: NOT BASELINED`
+
+و Taskهای PARTIAL را بدون شواهد لازم DONE نکن.
+
+---
+
+# 18. Final handoff — reply.md
+
+خروجی نهایی را در `reply.md` بنویس. فایل دیگری نساز.
+
+گزارش نهایی باید دقیقاً این ساختار را داشته باشد:
+
+## 1. Delivery disposition
+- N2 delivery status.
+- Formal acceptance status.
+- Source revision بررسی‌شده.
+- تأیید uncommitted بودن تغییرات.
+
+## 2. Task-by-task matrix
+
+برای هر هشت Task:
+
+| Task | Outcome | Source reviewed | Changes made | Tests added/updated | Remaining owner gates | Delivery status |
+|---|---|---|---|---|---|---|
+
+## 3. Actual code changes
+- فایل‌های تغییرکرده.
+- تغییر فنی هر فایل.
+- دلیل هر تغییر.
+- رفتار قبل و بعد.
+- تأثیر بر callerها و مصرف‌کنندگان.
+
+## 4. Contract reconciliation
+- Metric/Dimension.
+- BANK Monthly.
+- BANK Periodic.
+- MarketDaily.
+- FXRate.
+- Feed Profiles.
+- ShareHistory.
+- Atomic ingestion.
+- Stage 5.
+
+## 5. Test evidence
+- تست‌های موجود که دوباره استفاده شده‌اند.
+- تست‌های جدید.
+- تست‌هایی که Agent اجرا نکرده است.
+- فرمان‌های نهایی PowerShell برای مالک.
+- هیچ نتیجهٔ اجرا‌نشده‌ای را PASS اعلام نکن.
+
+## 6. Owner gates
+هر مورد با این قالب:
+
+`Gate ID | Task | Exact missing evidence/decision | Why owner-only | What action is required | What remains blocked`
+
+گیت مبهمی مثل «نیاز به بررسی مالک» قابل‌قبول نیست.
+
+## 7. N3 handoff
+فقط قراردادها و قابلیت‌های واقعاً آمادهٔ مصرف N3 را معرفی کن؛ Candidate یا Approval ناقص را آماده معرفی نکن.
+
+## 8. Safety and scope confirmation
+صریحاً تأیید کن:
+
+- هیچ operational DB باز نشده است.
+- هیچ migration اجرا نشده است.
+- هیچ دادهٔ واقعی تغییر نکرده است.
+- هیچ Commit ساخته نشده است.
+- هیچ تغییر خارج از Scope اعمال نشده است.
+- تغییرات محلی مالک حفظ شده‌اند.
+
+---
+
+# Final instruction
+
+کار را با بررسی مستقیم کد و تست آغاز کن، نه با تولید گزارش جدید.
+
+تا جای ممکن همهٔ اصلاحات مستقل N2 را در همین یک اجرای جامع انجام بده.
+
+هر نقص قابل‌رفع را اصلاح کن؛ هر نقص وابسته به مالک را دقیق و محدود تعریف کن؛ هیچ کار انجام‌نشده‌ای را تکمیل‌شده معرفی نکن.
+
+**معیار موفقیت، کد و تست و قرارداد سازگار است؛ نه حجم گزارش یا تعداد فایل‌های مستندات.**
 
