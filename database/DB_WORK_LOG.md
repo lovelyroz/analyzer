@@ -5129,3 +5129,11 @@ The local working-tree SHA was not included in the terminal output; do not attri
 - Accepted the owner-supplied **636 passed / zero failures reported** post-inspector-fixture result. The tested local SHA remains unknown. Did not rerun the unchanged bundle. No tests were added or modified; no owner command is required for this documentation-only change.
 - Final N1 disposition: **DELIVERY CLOSED - OWNER GATES REMAIN**; formal Wave acceptance remains **NOT BASELINED / OPEN**; all seven Tasks remain PARTIAL. Exact owner gates are recorded in the N1 report and Master Packet ?9.375.
 - No operational/application database, backup, recovery artifact, WAL or SHM was opened; no real migration ran; no schema or data changed. All changes remain uncommitted.
+
+
+## DB-WL-282 — Consolidation to three authoritative Database documents (2026-12-24)
+
+- Retired separate W0–W8 and N1–N3 report files, W6 source-artifact report bundles, standalone DB-MIG-001 report, company research prompt, static header-dictionary artifact and review screenshots after absorbing current decisions needed for future work into the Master Packet and Wave Plan.
+- The only files retained under `database/` are `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`, `WAVE_EXECUTION_PLAN_V1.md` and `DB_WORK_LOG.md`. The normative architecture document remains outside `database/` and is not a report.
+- Current technical evidence is based on repository source/tests and owner-supplied terminal output. Owner's 636-pass/zero-failure reported run is retained as valid evidence with tested SHA unknown; it is not rerun merely to obtain a SHA. Narrative report claims do not override source or terminal output.
+- No application code, tests, schema, migration implementation or database content changed. This operation changes documentation only; no operational database was accessed and no migration was run.
