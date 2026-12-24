@@ -13,7 +13,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import sessionmaker
 
@@ -59,6 +59,12 @@ def provision_production_database(
         URL.create("sqlite", database=str(temporary_path)),
         connect_args={"check_same_thread": False},
     )
+
+    @event.listens_for(temporary_engine, "connect")
+    def _enable_foreign_keys(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
     try:
         # Apply the same ordered, forward-only schema history as the application.
         final_version = MigrationRunner(temporary_engine).upgrade()
@@ -90,6 +96,9 @@ def provision_production_database(
             integrity = connection.exec_driver_sql("PRAGMA integrity_check").scalar_one()
             if integrity != "ok":
                 raise RuntimeError("PRODUCTION_DATABASE_INTEGRITY_CHECK_FAILED")
+            foreign_key_errors = connection.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+            if foreign_key_errors:
+                raise RuntimeError("PRODUCTION_DATABASE_FOREIGN_KEY_CHECK_FAILED")
             versions = connection.execute(
                 text("SELECT MAX(version) FROM schema_migrations")
             ).scalar_one()
