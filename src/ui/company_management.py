@@ -206,11 +206,14 @@ class CompanyManagementWindow:
 
         total = len(self._companies)
         if visible_count:
+            category = "غیرفعال" if self._show_inactive else "فعال"
             self.status_var.set(
-                f"{visible_count} شرکت از {total} شرکت فعال نمایش داده می‌شود."
+                f"{visible_count} شرکت از {total} شرکت {category} نمایش داده می‌شود."
             )
         elif query:
             self.status_var.set("شرکتی با این مشخصات پیدا نشد.")
+        elif self._show_inactive:
+            self.status_var.set("شرکت غیرفعالی ثبت نشده است.")
         else:
             self.status_var.set("هنوز شرکت فعالی ثبت نشده است.")
 
