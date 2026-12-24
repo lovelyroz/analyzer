@@ -1007,6 +1007,20 @@ def test_identical_version_replay_is_duplicate_and_changed_payload_conflicts(db)
         assert (replay_audit.records_accepted, replay_audit.records_duplicate, replay_audit.records_rejected) == (0, 1, 0)
 
 
+def test_identical_version_replay_rejects_unresolved_supersession_target(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+
+    conflicting_replay = _plan(supersedes="missing-version")
+    with pytest.raises(CanonicalWriteError, match="REPORT_VERSION_CONFLICT"):
+        write_canonical_plan(conflicting_replay, _metadata(), factory)
+
+    with factory() as session:
+        versions = session.scalars(select(CanonicalReportVersion)).all()
+        assert len(versions) == 1
+        assert versions[0].supersedes_version_id is None
+
+
 def test_correction_appends_a_report_version_and_pit_uses_publication_time(db):
     _engine, factory = db
     write_canonical_plan(_plan(), _metadata(), factory)
