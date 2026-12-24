@@ -5082,3 +5082,15 @@ Identified and fixed an application-level gap in `src/ingestion/canonical_writer
 Added `test_writer_rejects_forked_report_version_supersession` to `src/tests/test_canonical_writer.py`; it verifies the second branch is rejected and only the original plus first correction remain. Commits: writer `02ead2c02f0c7158961edfb52ada7a8e789c2f91`; test `41d1185bbcd85938b477064aa1249d3ccf2b5047`.
 
 This is not a database-level concurrency guarantee: no unique index or migration was added, so concurrent competing writers may still require serialized transaction behavior or a future authorized DB constraint. The assistant did not run tests. No operational DB, schema, migration or data was accessed or changed. No Task AC/status or W3 status changed.
+
+
+## DB-WL-278 — Canonical ReportVersion lifecycle gap closure (2026-12-24)
+
+Reconciled the final `reply.md` handoff and current source for the canonical version-lifecycle package (Task 036 / DB-IMPL-001; W8).
+
+- Writer now enforces exactly one supersession root per non-empty report and rejects disconnected/multiple-root lineage. PIT applies the same fail-closed rule across all persisted versions in scope, including future versions outside the cutoff.
+- Correction snapshot validation now uses outer joins for predecessor period and dimension-set identity; unresolved/missing identities and cross-company periods are rejected instead of being silently omitted. PIT snapshot validation also outer-joins period/provenance and rejects incomplete scope/provenance.
+- Regression coverage is in `src/tests/test_canonical_writer.py` and `src/tests/test_canonical_queries.py`. No schema, migration, operational database or real data changed.
+- Agent-reported final focused result: **70 passed in 19.60s** for `python -m pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_queries.py`. The earlier 66-pass result in the same reply is superseded by the later 70-pass report. Assistant did not run pytest.
+- Master Packet §9.369 and W8 report updated. Task 036 remains PARTIAL and W8 remains OPEN / NOT BASELINED because this engineering closure does not satisfy the separate historical Migration 9, installed-target, production approval/workbook and remaining W8 exit gates. No formal Task status, AC denominator or Wave status changed.
+- `reply.md` cleared after its durable implementation and test evidence were reconciled into the Master Packet, W8 report and this work log.
