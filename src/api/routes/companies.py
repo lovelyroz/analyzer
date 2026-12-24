@@ -46,7 +46,8 @@ def _company_response(session: Session, company: Company) -> CompanyResponse:
 
 def _raise_company_error(exc: CompanyConfigurationError) -> None:
     conflicts = {"COMPANY_IDENTITY_ALREADY_BOUND", "COMPANY_NOT_FOUND",
-                 "COMPANY_IDENTITY_BINDING_MISSING", "COMPANY_IDENTITY_BINDING_AMBIGUOUS"}
+                 "COMPANY_ALREADY_INACTIVE", "COMPANY_IDENTITY_BINDING_MISSING",
+                 "COMPANY_IDENTITY_BINDING_AMBIGUOUS"}
     raise HTTPException(
         status_code=409 if exc.code in conflicts else 422, detail=exc.code
     ) from exc
