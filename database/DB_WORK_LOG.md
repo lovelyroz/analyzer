@@ -5062,3 +5062,14 @@ This supersedes the earlier Task 041 note that C14 correction verification was p
 - Task 004 remains PARTIAL / NOT BASELINED; W3 remains OPEN — OWNER BLOCKED / NOT BASELINED. No formal Task AC/status or Wave status changed.
 - No local database was accessed, no tests were run by the assistant, and no schema, migration or data was changed.
 - W3 report update commit: `a5a1bc459bd6093538293c4872431a2e950de4b9`.
+
+
+## DB-WL-276 — W3 temporal and audit-field boundary review (2026-12-24)
+
+Read-only review of current master source across Tasks 002/004/008/010, recorded in `database/reports/waves/WAVE_W3_REPORT.md`:
+
+- Period assignment requires explicit evidence-backed groups covering the exact owned coordinate set; no header inference or fallback is performed. Company fiscal-calendar updates require an active identity binding and approval, and changing the start month after canonical periods exist is rejected because the current model has no effective-dated calendar history.
+- Report/ReportVersion currently expose CODAL tracking identity, publication datetime, version/current/restatement and supersession fields, but the inspected Report model has no dedicated source fingerprint column. Model fields do not replace sanitized real-source publication/replay evidence.
+- Canonical manual ShareHistory does have an effective Jalali date and `recorded_at`, along with operator/reason and supersession lineage. Existing canonical Stage5 tests cover recorded-time cutoff and correction visibility. This narrows, rather than removes, the W3 temporal gap: legacy ShareCountHistory and feed-wide audit/count/retry parity remain unproven.
+
+No source/test changes, tests, schema/migration operations, operational DB access or data changes were performed. No formal Task AC denominator or status was inferred; W3 remains OPEN — OWNER BLOCKED / NOT BASELINED. W3 report commit: 6cd0c5aa3bc028c0c215ea43167c8be313410842.
