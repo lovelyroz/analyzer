@@ -15,8 +15,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-24 — W1 Task 013/017 final acceptance reconciled from §9.257; the formal register is now 17 DONE / 24 PARTIAL / 0 OPEN across 41 Tasks. Owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The historical W0–W8 allocation is superseded by the three-wave plan recorded in §1.1; the old reports remain evidence only. Formal acceptance for N1-N3 remains NOT BASELINED until each member Task AC inventory is reconciled; delivery disposition is tracked separately and does not promote Task status. The owner reported the final corrected W1 eight-module run on 2026-12-17: 198 passed in 1037.62s, zero failures, with a separate rollback-interruption test (1 passed); final Task/Wave closure is recorded in §9.257. The tested local SHA was not supplied. For W3, the latest owner-reported partition evidence is 655 passed / 0 reported failures across 20 modules in 892.55s, recorded in §9.364 and the W3 report. The owner supplied only a post-run HEAD (`60845726ff7fbc0ca3bf9e54b7a19117cb90de56`), not a pre-run SHA, so the result is not attributed to one proven unchanged revision. It supersedes the earlier 644-pass aggregate; the raw transcript and exact pre-run revision remain unavailable. W3 remains OPEN / NOT BASELINED under the Wave Plan's explicit rule while any member Task remains PARTIAL/OPEN. No test result is attributed to a source revision without evidence.
-
+Latest review: 2026-12-24. The formal Task register is 17 DONE / 24 PARTIAL / 0 OPEN across 41 Tasks. Active delivery is organized only as N1–N3. N1 delivery is CLOSED — OWNER GATES REMAIN; formal acceptance remains NOT BASELINED / OPEN and its seven Tasks remain PARTIAL. N2 and N3 remain NOT BASELINED and are governed by the current Wave Execution Plan. The owner's corrected seven-group verification result is 636 passed with zero failures reported; tested local SHA was not supplied and is not inferred. This owner terminal output is valid evidence and is not to be discounted or rerun solely to obtain a SHA. Source code and actual test output take precedence over narrative reports. Old W0–W8 reports and standalone artifacts have been consolidated where useful and retired; they are not active authorities.
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
@@ -79,17 +78,17 @@ Latest review: 2026-12-24 — W1 Task 013/017 final acceptance reconciled from �
 
 
 
-## 1.2 ساختار قطعی مستندات و مرجع‌ها
+## 1.2 ساختار قطعی و تنها سه سند Database
 
-در پوشهٔ database/ فقط سه سند کنترلی مستقل نگهداری می‌شود:
+در مسیر `database/` فقط همین سه فایل نگهداری می‌شوند:
 
-1. DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md — تنها مرجع رسمی قراردادهای اجرایی، Task ID، Outcome، AC، وابستگی، تصمیم‌ها و وضعیت رسمی.
-2. WAVE_EXECUTION_PLAN_V1.md — تخصیص، ترتیب، گیت‌ها و قواعد اجرای سه موج تجمیعی N1–N3؛ تخصیص قدیمی W0–W8 در آن بازنشسته شده است.
-3. DB_WORK_LOG.md — تاریخچهٔ فشردهٔ عملیات و شواهد؛ بدون اختیار تغییر وضعیت رسمی.
+1. `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` — مرجع رسمی Task ID، Outcome، AC، وضعیت، تصمیم‌های مالک، شواهد فنی و گیت‌های باقی‌مانده.
+2. `WAVE_EXECUTION_PLAN_V1.md` — تخصیص، ترتیب، وابستگی و قواعد تحویل N1–N3؛ بدون گزارش جداگانه برای هر موج.
+3. `DB_WORK_LOG.md` — تاریخچهٔ فشردهٔ تغییرات واقعی و نتایج تست مالک؛ فاقد اختیار تغییر وضعیت رسمی.
 
-برای موج‌های فعال فقط سه گزارش WAVE_N1_REPORT.md، WAVE_N2_REPORT.md و WAVE_N3_REPORT.md در reports/waves/ نگهداری می‌شود. گزارش‌های W0–W8 حفظ می‌شوند، اما صرفاً historical evidence هستند و نباید برای تخصیص کار جدید یا تعیین وضعیت جاری استفاده شوند. چک‌لیست‌ها و وضعیت رسمی Taskها همچنان در Master Packet authority دارند؛ گزارش موج فقط کنترل عملیاتی و شواهد همان موج را ثبت می‌کند.
+هیچ فایل گزارش موج، گزارش Migration مستقل، prompt، checklist، screenshot یا آرشیو گزارش در `database/` نگهداری نمی‌شود. اطلاعات معتبر و لازم از این موارد در همین سه سند جذب شده است. گزارش جدید یا فایل توضیحی جدید نساز؛ وضعیت هر سه موج و شواهد آن‌ها در Master Packet و قواعد اجرایی در Wave Plan ثبت می‌شود.
 
-چک‌لیست‌های Task در گزارش موج مربوط نگهداری می‌شوند؛ Taskهای 001/003/027 که وضعیت رسمی PARTIAL دارند اما اقدام باز W2 ندارند، در جدول carryover همین Master Packet باقی می‌مانند و به موج جدید تخصیص داده نمی‌شوند. قرارداد معماری مصوب همچنان در ../12_Database_Architecture_V1.1.md باقی می‌ماند و خارج از این سه سند کنترلی است.
+مرجع معماری مصوب خارج از این پوشه و در `../12_Database_Architecture_V1.1.md` باقی می‌ماند. این سند قرارداد معماری است، نه گزارش موج. دیکشنری Header و قواعد ثبت گروهی شرکت‌ها نیز در بخش‌های §9.379 و §9.110/Task 023 خلاصه شده‌اند؛ فایل‌های کمکی مستقل بازنشسته شده‌اند.
 
 ## 1.3 خلاصهٔ عملیاتی جاری — جذب‌شده از Current State
 
@@ -12170,3 +12169,213 @@ The owner-supplied result remains **636 passed; zero failures reported** after t
 **Delivery disposition:** N1 is **DELIVERY CLOSED - OWNER GATES REMAIN** under Wave Plan ??10-11. **Formal acceptance:** NOT BASELINED/open because no complete authoritative numbered AC denominator exists for all seven Tasks and owner-only evidence remains. Tasks 002, 004, 005, 008, 010, 011 and 012 remain formally PARTIAL. No AC percentage is invented and no Task status is promoted.
 
 Exact remaining owner gates: approved real multi-period source/group evidence (002/008); sanitized real Report/ReportVersion identity and publication/correction/replay/supersession evidence (004); only any changed/additional environment or live process identity (005, without repeating the same-target inventory); external CorporateAction caller/boundary evidence only if such a deployed writer exists (010); target-specific row/schema/dependency preservation disposition, runtime/recovery capability evidence and explicit migration authorization (011); tested revision identity remains unknown and is not sought through an unchanged rerun (012). No operational database, backup, recovery artifact, WAL or SHM was opened, and no real migration ran.
+
+
+## §9.377 — Current forward-migration and compatibility contract absorbed from retired standalone plan (2026-12-24)
+
+The standalone `DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md` is retired. Its current source-derived migration lineage and safety matrix are consolidated below. This is a technical plan only, not authorization to inspect or migrate an operational target.
+
+# DB-MIG-001 — Forward Migration and Data Compatibility Plan
+
+**Reconciled:** 2026-12-24 against current source revision `f16773ce27ef191fcc58370a3497184cd82b084c` (`master`).
+**Scope:** source-defined SQLite migration lineages, data compatibility, disposable rehearsal and owner gates. This plan is not authorization to run migrations.
+
+## Lineage and target boundary
+
+The current source in `src/migrations/runner.py` has two lineages:
+
+- **Clean:** v1 through v28, with the exact names listed in the matrix below.
+- **Historical-v9:** the verified common v1–v8 prefix, v9 `codal_excel_source_metadata`, then the distinct v10–v29 continuation below.
+
+The historical v1–v8 prefix is supported by the recovered historical Runner/schema artifact and provenance recorded in Master Packet Addendum 13. That evidence gate is closed. Lineage identity depends on the complete contiguous version/name history, not the last version alone. The owner-reported installed local target is historical-v9 v28. This plan neither accesses that target nor proves that v29 is installed.
+
+`src/core/database.py` declares `sqlite:///./tehran_stock.db`; SQLAlchemy resolves the relative path from the application process working directory. Source inspection does not establish the identity of a live process connection. The same local-target inventory already supplied by the owner remains the evidence for that declared target; it is not requested again.
+
+## Runner behavior applying to each migration
+
+The runner validates that the ledger is an exact prefix for one recognized lineage before applying a later migration. Duplicate versions/names, missing versions, wrong names, gaps and unknown lineage fail closed. Each connection-native migration starts SQLite `BEGIN IMMEDIATE`, applies its callback and writes the exact ledger row in the same transaction. A pre-commit failure rolls back both schema/data effects and the ledger row. If commit raises after the commit attempt, the outcome is unknown: the connection is invalidated and the ledger must be inspected before retry. Migrations marked `sqlite_foreign_keys_off` disable the pragma outside the transaction, then restore and verify its original value; failure to restore invalidates the connection. A runner no-op after a recorded migration is idempotent; this does not make a manually half-applied schema safe to rerun.
+
+No current callback authorizes deleting unrelated rows, repairing invalid data, rewriting migration history, inferring missing dates or period identity, or importing legacy share history into canonical history. Preflight errors are stop conditions. A failed disposable rehearsal does not establish that an operational target has the same shape.
+
+## Complete migration/name map and source-defined effects
+
+Each paired row below gives the exact clean and historical-v9 version/name, callback preconditions and effects, data/destructive behavior, dependency implications and required stop/preservation decision. –No rewrite– means no business-value backfill is implemented by that migration.
+
+| Clean | Historical-v9 | Preconditions and source-defined effect | Data, destructive, dependency and owner disposition |
+|---|---|---|---|
+| **1 `baseline_schema`** | **1 `baseline_schema`** | Supported empty baseline or recognized legacy-baseline path; creates the base schema and migration ledger. | No business data rewrite is specified. Existing untracked/populated schemas are not assumed empty; first identify the exact schema and lineage. DDL and ledger are transactional. |
+| **2 `mapping_and_derived_schema`** | **2 `mapping_and_derived_schema`** | Baseline financial tables; adds mapping and derived-fact structures/columns. | Additive schema operation. Preserve raw/normalized facts and their links. No owner may infer that an untracked column or table is disposable. |
+| **3 `normalized_fact_multi_source_provenance`** | **3 `normalized_fact_multi_source_provenance`** | Normalized/raw/mapping schema exists; adds normalized fact input/provenance relations and their foreign keys. | No fact rewrite. Preserve existing facts and source relationships; inspect FK/integrity results. |
+| **4 `one_current_report_version`** | **4 `one_current_report_version`** | `report_versions` exists; preflights one-current-version invariant and creates a partial unique index. | Duplicate current rows stop the migration. It selects no winner and deletes no versions. Owner must supply a data disposition if the preflight fails. |
+| **5 `market_daily_jalali_components`** | **5 `market_daily_jalali_components`** | `market_daily` exists; adds Jalali components. | Existing Gregorian `trade_date` and rows are retained; source-less Jalali values are not inferred. Check added-column/index parity. |
+| **6 `fx_rates_jalali_components`** | **6 `fx_rates_jalali_components`** | `fx_rates` exists; adds Jalali components. | Retains `rate_date` and rows; no Gregorian-to-Jalali backfill. Verify unique indexes and all existing FX data. |
+| **7 `forecast_version_repository`** | **7 `forecast_version_repository`** | Baseline schema; creates `forecast_versions` and `forecast_input_refs`. | These may later contain user-visible Forecast outputs and linked rows. Inventory populated and empty cases before either removal boundary. |
+| **8 `remove_forecast_output_persistence`** | **8 `remove_forecast_output_persistence`** | Forecast output tables may exist; drops the earlier persisted-output schema. | Destructive to Forecast output rows. Preserve unrelated financial/report/market/share tables. Do not infer that historical empty fixtures establish target emptiness. A rollback after commit requires restore/recovery, not recreation of empty tables. |
+| **9 `canonical_jalali_excel_writer`** | **9 `codal_excel_source_metadata`** | **Lineage fork.** Clean creates canonical Excel/Jalali structures; historical v9 is the legacy metadata migration adding source worksheet/header identity. | Preserve historical-v9 source metadata and all rows. Never relabel a v9 ledger row or infer the lineage from suffix alone. Clean and historical v9 names are not interchangeable. |
+| **10 `market_fx_approval_scope_schema`** | **10 `canonical_jalali_excel_writer_after_legacy_v9`** | Clean requires canonical schema; historical requires the verified v9 metadata schema. Clean adds Market/FX approval-scope schema; historical creates canonical Excel schema. | Additive except any callback-managed table rebuild. No legacy fact backfill. Compare exact schema and row preservation on a disposable candidate. |
+| **11 `canonical_share_history`** | **11 `market_fx_approval_scope_schema_after_legacy_v9`** | Clean creates canonical company lifecycle/share-observation structures; historical applies Market/FX approval scope. | Canonical share observations remain separate from `share_count_history` and `corporate_actions`; no automatic import or merge. Check FK actions and append-only triggers. |
+| **12 `valid_jalali_and_derived_input_guards`** | **12 `canonical_share_history_after_legacy_v9`** | Clean checks required canonical/Market/FX/share tables, valid complete Jalali tuples, date ordering and derived-input identity, then adds uniqueness indexes and direct-SQL guards. Historical creates canonical share history. | Clean invalid dates, partial tuples, duplicate input-role identity, or incompatible schema stop with no inferred repair. Existing rows are not rewritten. Verify exact index/trigger names and FK/integrity checks. |
+| **13 `company_report_template_catalog`** | **13 `valid_jalali_and_derived_input_guards_after_legacy_v9`** | Clean creates normalized company/report template catalog with supported seeds and guards; historical installs Migration 12 protections. | Catalog setup preflights legacy report-type values; unsupported values stop rather than being reclassified. Existing canonical facts remain unchanged. |
+| **14 `template_catalog_guard_hardening`** | **14 `company_report_template_catalog_after_legacy_v9`** | Clean catalog tables must exist; hardens version/layout/binding guards. Historical creates the catalog. | Trigger/index name collisions or incompatible existing DDL require stop. Catalog identities and data must be retained; no report type or template approval is inferred. |
+| **15 `template_catalog_mutation_hardening`** | **15 `template_catalog_guard_hardening_after_legacy_v9`** | Catalog layout/range/binding/span tables must exist; adds mutation and cross-node extraction-span protections. Historical applies v14 behavior. | Trigger-only guard changes; no backfill. Validate pre-existing custom triggers and names. Existing extraction spans and ownership must remain. |
+| **16 `canonical_value_conversion_policy`** | **16 `template_catalog_mutation_hardening_after_legacy_v9`** | Requires canonical facts and financial metrics; adds conversion policy and insert/update guards. Historical applies v15 behavior. | Existing canonical rows intentionally retain NULL policy; no inferred backfill. New writes must satisfy Metric-specific policy. Reader compatibility is unchanged by filling historical values (no such fill occurs). |
+| **17 `shared_bank_template_scope`** | **17 `canonical_value_conversion_policy_after_legacy_v9`** | Clean rebuilds `company_table_template` for shared BANK/industry scope; historical adds conversion policy. Rebuild uses SQLite FK-off mode, restores the prior setting and verifies FK state. | Specialized table rebuild: preserve template rows, IDs, FKs, supported indexes/triggers and dependent references. Custom trigger restoration failure or incompatible dependency must roll back. Rehearse empty and populated tables plus custom objects; owner must decide target-specific object preservation. |
+| **18 `forecast_output_persistence_removed_final`** | **18 `shared_bank_template_scope_after_legacy_v9`** | Clean final Forecast removal; historical performs the specialized template rebuild described for clean v17. | Drops `forecast_input_refs` and `forecast_versions`; destructive to rows in both tables. Checks linked external FKs, views and triggers and fails closed on dependencies. Absent/empty tables are safe only after target-specific inventory; populated rows require explicit owner disposition. |
+| **19 `nullable_check_integrity_guards`** | **19 `forecast_output_persistence_removed_final_after_legacy_v9`** | Clean requires nullable canonical/template tables, preflights six existing NULL-related integrity violations and creates INSERT/UPDATE guards. Historical final Forecast removal as above. | Existing invalid values stop; no cleanup or fill is performed. Verify trigger SQL and all existing rows. Historical Forecast drop is destructive and requires the same populated/empty/dependency decision as v18 clean. |
+| **20 `migration_2_foreign_key_retrofit`** | **20 `nullable_check_integrity_guards_after_legacy_v9`** | Clean rebuilds selected tables to install Migration-2 foreign keys, validates references/views and FK integrity; historical adds nullable integrity guards. | Orphans, unsupported schema objects or invalid dependent views stop and roll back. No orphan deletion. Foreign keys are temporarily disabled/restored around the transaction; compare table data, indexes, triggers, views and `foreign_key_check`. |
+| **21 `industry_catalog_seed_history`** | **21 `migration_2_foreign_key_retrofit_after_legacy_v9`** | Clean creates append-only industry seed history plus immutable/monotonic triggers; historical applies FK retrofit. | Adds only history schema; it does not invent historical seed events. Retain owner-maintained Industry rows. Check trigger-name collisions and FK/integrity state. |
+| **22 `manual_share_observation_audit`** | **22 `industry_catalog_seed_history_after_legacy_v9`** | Clean adds actor/reason columns and a required-audit trigger to canonical share observations; historical creates seed-history structures. | Existing observations are not given a fabricated actor/reason; new writes are guarded. Owner must not infer historical attribution. |
+| **23 `versioned_feed_profile_catalog`** | **23 `manual_share_observation_audit_after_legacy_v9`** | Clean creates versioned Feed profile structures and relations to feed domain/ingestion lifecycle; historical adds manual share audit. | Additive catalog. No profile is auto-approved and no source identity is inferred. Check all FK/index definitions and preserve existing ingestion runs. |
+| **24 `market_csv_source_columns`** | **24 `versioned_feed_profile_catalog_after_legacy_v9`** | Clean requires `market_daily` and adds approved source columns; historical adds Feed profile catalog. | Existing Market rows remain; source provenance columns may be NULL and are not reconstructed. Validate current columns and uniqueness/index behavior. |
+| **25 `market_daily_correction_workflow`** | **25 `market_csv_source_columns_after_legacy_v9`** | Clean adds Market correction workflow fields/guards; historical adds Market source columns. | Existing observations remain. No correction lineage is synthesized. Review new indexes/constraints and preservation of source identity. |
+| **26 `application_user_authentication`** | **26 `market_daily_correction_workflow_after_legacy_v9`** | Clean creates local application-user/session tables and immutability/revocation triggers; historical adds correction workflow. | No users, credentials or sessions are imported or generated. Verify FK/index and trigger definitions; do not infer a credential migration. |
+| **27 `historical_share_effective_dates_before_onboarding`** | **27 `application_user_authentication_after_legacy_v9`** | Clean changes the canonical share-observation insert guard so valid historical effective dates may precede software onboarding; lifecycle row remains mandatory. Historical creates auth structures. | Trigger replacement only; no dates are changed. Preserve lifecycle requirement, effective-date validation and correction lineage. Verify exact resulting trigger. |
+| **28 `ingestion_actor_attribution`** | **28 `historical_share_effective_dates_before_onboarding_after_legacy_v9`** | Clean requires `ingestion_runs` and `application_users`, adds actor FK and role; historical applies v27 behavior. | Adds nullable attribution fields; no historical actor is invented. FK uses `ON DELETE RESTRICT`; verify existing rows and exact FK. |
+| – | **29 `ingestion_actor_attribution_after_legacy_v9`** | Historical-v9 adds the actor FK/role columns as final migration. | Same preservation and attribution rules as clean v28. No v29 installation is inferred from the owner-reported target v28. |
+
+## Preservation matrix
+
+| Candidate state | Required result / stop condition | Owner decision before any operational action |
+|---|---|---|
+| Empty clean baseline | Exact clean names in order through v28; repeat runner is a no-op at the head. | Confirm intended new target and clean lineage. A missing ledger alone does not establish emptiness. |
+| Empty verified historical-v9 baseline | Exact v1–v8 prefix and v9 marker, then v10–v29 in order. | Historical prefix provenance is already verified. Confirm target identity and exact live schema before action. |
+| Populated non-destructive schema | Preserve rows, source identity and valid links; preflight may stop on duplicates/invalid state. | Supply target-specific row/invariant summary and decide any necessary disposition; no automatic cleanup. |
+| Populated/empty `company_table_template` at clean v17 / historical v18 | Retain row identity, FKs and supported custom schema objects or roll back. | Approve target-specific preservation matrix including indexes, triggers, views, FKs and dependent objects. |
+| Forecast tables absent or empty at clean v18 / historical v19 | Callback may no-op/drop empty tables after external dependency checks. | Confirm exact target and dependency state. The owner-reported absence applies only to that target. |
+| Forecast tables populated at clean v18 / historical v19 | Migration drops rows/tables after dependency checks; this is destructive. | Explicitly approve retention/export or data disposition for each target. Do not infer deletion safety. |
+| Wrong/unknown lineage, duplicate/gapped ledger, wrong name, or orphan/dependency conflict | Refuse before/inside the migration transaction; do not rewrite ledger, delete orphan data or guess. | Stop and prepare a separate owner-authorized repair/recovery plan from a disposable copy. |
+
+## Rehearsal and test evidence
+
+The owner supplied the 636-pass result after correcting the migration-inspector fixture. The tested local working-tree SHA is unknown; the tests are not attributed to source revision `f16773c`. No duplicate run is requested to recover the SHA.
+
+Test source review shows these disposable paths:
+
+- `test_clean_install_migrations_reach_current_head_without_forecast_tables` runs clean baseline through v28 and calls the runner again to check idempotency.
+- `test_historical_v9_metadata_lineage_continues_forward_without_losing_columns` constructs a disposable v1–v8 baseline plus historical v9 marker, exercises historical v10–v29, inserts Forecast tables/rows before historical v19 removal, and checks metadata/sentinel preservation and ledger head.
+- `test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate` and `test_historical_v9_v13_source_rehearses_forward_to_v29_on_candidate` verify candidate-only migration, expected lineage/head and source immutability; historical candidate starts at synthetic v13.
+- Clean v17 / historical v18 rebuild tests exercise populated rows, FKs, custom schema objects and rollback when custom-trigger restoration fails. Forecast-removal tests cover populated/absent tables and fail-closed external FK/view/trigger dependencies.
+- Migration transaction tests cover DDL+ledger rollback/commit, `BEGIN IMMEDIATE`, FK pragma restoration and ambiguous cleanup. SQLite safety tests cover backup/restore and recovery-drill behavior on disposable artifacts.
+
+The owner-reported 79-test and 20-test groups include the relevant migration integrity/catalog, historical-lineage, rehearsal and safety modules. These results are owner evidence, not a new run by the agent. The test fixtures establish synthetic lineage state; they do not establish any operational database's state. No migration was executed in this task.
+
+## Gates and disposition
+
+Before any real target change, owner-only gates remain: live-process target identity for any changed/other environment; target-specific exact ledger/schema/object and data-invariant inventory; populated Forecast data disposition; template-rebuild row/FK/index/trigger/view preservation approval; SQLite runtime capability and recovery evidence; and explicit migration authorization. Existing local target inventory is not repeated. Historical v1–v8 provenance is closed.
+
+**Task 011 remains PARTIAL / NOT BASELINED.** The source plan is complete for current lineages; formal acceptance is not claimed because the Master Packet has no complete numbered AC denominator and the target-specific owner gates remain open. **Task 012 remains PARTIAL / NOT BASELINED.** Existing owner-run disposable tests cover both source lineage paths, but the supplied output has no tested SHA, so no exact-revision attribution is made. Neither status is changed by this plan.
+
+
+
+## §9.378 — N1 source-level reconciliation consolidated from retired Wave report (2026-12-24)
+
+The standalone N1 report is retired. Its current source-level findings, owner evidence and exact owner gates are consolidated below. Formal Task statuses remain PARTIAL; N1 delivery is closed while formal acceptance remains NOT BASELINED / OPEN.
+
+# N1 - Period, PIT and Migration Safety Foundation
+
+**Reconciled:** 2026-12-24
+**Current source revision inspected:** `f16773ce27ef191fcc58370a3497184cd82b084c` (`master`)
+**Tasks:** 002, 004, 005, 008, 010, 011, 012
+
+**Delivery disposition: DELIVERY CLOSED - OWNER GATES REMAIN.** Formal Wave acceptance remains **NOT BASELINED / OPEN**. All seven formal Task statuses remain PARTIAL. No numbered AC denominator or acceptance percentage is invented.
+
+## Authority and evidence
+
+The Master Packet is the authority for Task Outcomes, ACs and formal status. The existing Task material has no complete authoritative numbered AC inventory for these seven members. Each Task is therefore reconciled against its recorded Outcome and available contract terms without promoting narrative requirements to new ACs.
+
+The N1 delivery rule is governed by Wave Execution Plan ?10-11: delivery can close once every agent-actionable in-scope gap is complete and all remaining owner-only gates are exact; formal acceptance remains separately open or NOT BASELINED until its evidence and denominator conditions are met. This report does not change Task status or formal acceptance.
+
+The owner supplied the 636-pass post-inspector-fix results. The supplied terminal output did not include a tested working-tree SHA. The results are accepted as owner-run evidence on that post-fix local working tree, with SHA unknown, and are not attributed to source revision `f16773c`. The bundle is not repeated to obtain a SHA.
+
+No source or test code changed in this delivery pass. The assistant ran no tests. All changes are documentation. No application/operational database, backup, recovery artifact, WAL or SHM was opened. No real migration ran.
+
+## Task reconciliation
+
+| Task | Outcome / formal AC status | Source trace and current behavior | Agent-actionable result | Exact remaining owner gate |
+|---|---|---|---|---|
+| **002 / DB-AUD-002 - FinancialPeriod and Report/Period audit** | PARTIAL; no complete authoritative numbered AC denominator found. | Model identity: `src/models/period.py`, `src/models/report.py`, `src/models/normalized.py`, `src/models/canonical.py`. Legacy CODAL writes: `src/ingestion/service.py::ingest_codal_report` validates each supplied legacy period belongs to the company, retains required `Report.financial_period_id`, and permits explicit per-line raw-fact period IDs. Canonical Excel: `src/ingestion/excel/period_assignment.py` requires explicit evidence-backed groups covering owned coordinates; `src/ingestion/canonical_writer.py` persists per-fact Jalali period identity. Fiscal calendar: `src/companies/fiscal_calendar_service.py` and writer calendar validation. Legacy forecast: `src/forecast/queries.py::load_financial_fact_periods` sorts on actual period end date and uses period ID only as a tie-breaker. Canonical consumers: `src/forecast/canonical_queries.py`, `src/forecast/canonical_adapter.py`, `src/kpi/canonical_adapter.py`, with valuation/forecast consumers downstream. | Caller inventory and chronology audit are complete for repository source. Gregorian legacy dates are kept distinct from canonical Jalali dates. No order-by-ID chronology or inferred primary period was found. Legacy Report's one required primary period is a compatibility limitation; canonical per-Fact identity remains intact. | Owner-approved redacted multi-period source/revision and its evidence-backed temporal groups; no workbook/header/title/column-order inference is accepted. |
+| **004 / DB-AUD-004 - ReportVersion and PIT** | PARTIAL; no complete authoritative numbered AC denominator found. | Legacy selectors in `src/core/point_in_time.py` and `src/forecast/queries.py` apply publication cutoff before selection and fail closed on relevant ties/invalid ordering. Canonical Stage 5 reads in `src/forecast/canonical_queries.py` filter by cutoff, rank audit/restatement, validate the complete supersession lineage and reject invalid flags. Canonical write/replay is in `src/ingestion/canonical_writer.py` and `src/ingestion/canonical_admission.py`. Stage 6's first-known actual selector in `src/evaluation/pipeline.py` follows the separate evaluation contract and intentionally selects the earliest valid publication; it is not analytical PIT. | Repository selector/caller inventory and current behaviors are reconciled. No persistent UNKNOWN field is introduced. Legacy `ReportVersion` does not store audit state as a separate field; canonical boolean storage is non-nullable. | Sanitized owner-approved real Report/ReportVersion identity and publication timestamps; actual audit/restatement values; duplicate publication resolution; correction/replay identity and payload relationship; supersession edges/order. Existing local installed inventory is not repeated; synthetic rows are not real-source evidence. |
+| **005 / DB-AUD-005 - installed database and environment inventory** | PARTIAL; no complete authoritative numbered AC denominator found. | `src/core/database.py` declares `sqlite:///./tehran_stock.db`, creates the application Engine and `SessionLocal`, and installs SQLite FK-on connection behavior. Repository search found no alternate runtime `DATABASE_URL` environment override or app launch configuration. The inspector in `src/scripts/inspect_database_migration_state.py` reads the static literal, resolves from process CWD, stops if the file is absent, opens SQLite `mode=ro`, enables `query_only`, and inventories schema/objects/FKs/integrity plus ledger anomalies. Its exact maps match runner clean v1-v28 and historical-v9 v1-v8 + v9 + v10-v29. Unknown/ambiguous v9, gaps, duplicates and unexpected names are not classified as known lineage. `src/core/database.py::get_runtime_database_identity` can report `PRAGMA database_list`, but static source cannot prove a live process's open file. | Current source inspector maps are correct; no remaining inspector defect found. The owner-provided same-target inventory in Master Packet ?9.235, 9.358 and 9.364 is reused. | Only a changed/additional configured environment inventory or live-process identity output tied to that process, if such proof is needed. Do not request the same local-target inventory again. |
+| **008 / DB-DES-003 - Report/Period physical/logical contract** | PARTIAL; no complete authoritative numbered AC denominator found. | Logical/physical crosswalk follows. Legacy Gregorian date types and required Report FK remain distinct from canonical Jalali components and per-Fact association. `TemporalType` INSTANT/DURATION and Fact duration basis YTD/STANDALONE are separate concepts. Canonical assignment and correction/version identity stay fact- and version-scoped. Migration 12 in `src/migrations/runner.py` enforces full Jalali day/month/leap-year validity and period ordering in SQLite, including direct SQL. Company ownership and approved fiscal-calendar/source mapping remain application/domain rules and are not claimed as DB constraints. | No schema/nullability change or unapproved migration proposal is needed for the inspected source. The earlier stale direct-SQL gap statement is superseded by current Migration 12 implementation and owner-run tests. | Owner-approved company-calendar/source mapping and the same redacted multi-period evidence requested for Task 002. |
+| **010 / DB-DES-005 - IngestionRun and atomicity** | PARTIAL; no complete authoritative numbered AC denominator found. | CODAL legacy entry `src/ingestion/service.py::ingest_codal_report` commits STARTED independently, writes business rows/version/facts in a transaction, rolls back on failure and updates the same durable Run to FAILED; factory wrapper uses a fresh Session. Active API CODAL draft path is `src/api/routes/codal.py` into canonical Excel writer. Canonical Excel `src/ingestion/canonical_writer.py::ingest_excel_source` commits STARTED first, writes the canonical plan transactionally and marks that same Run completed/failed. Market `src/ingestion/market/ingestion.py::ingest_ohlc_csv` and FX `src/ingestion/service.py::ingest_fx_rates` use `src/ingestion/common/atomic.py`: STARTED is independently committed; batch rows and completion commit together; failures roll back business rows and persist FAILED on the same Run (fallback FAILED row only when STARTED could not be committed). Manual ShareHistory in `src/ingestion/share_history.py` keeps the settled caller-owned transaction policy; its API route commits or rolls back. Market/FX/CODAL natural/report/version identities reject or account for duplicates; canonical writer serializes appends using the report row lock where supported, with SQLite transaction locking. | No new defect demonstrated. Repository search for `CorporateAction` found model/import and a read-only consumer in `src/forecast/queries.py`; no active writer, repository, service registration or API route. The unsettled possible deployment caller is outside this source inventory. | Only if an external/deployed CorporateAction writer exists: identify its entry point and transaction owner. Otherwise no in-repository owner action remains. Broader deployment-level audit/count acceptance remains outside evidence available here and no linked narrative clause is promoted to formal AC. |
+| **011 / DB-MIG-001 - forward migration/data compatibility** | PARTIAL; no complete authoritative numbered AC denominator found. | `src/migrations/runner.py` defines exact clean v1-v28 and historical-v9 v1-v8 + distinct v9 + v10-v29. Each migration/ledger write is atomic under SQLite `BEGIN IMMEDIATE`; exact-prefix validation fails closed; commit-unknown invalidates the connection. Clean v17 / historical v18 is the specialized shared-template rebuild. Clean v18 / historical v19 drops `forecast_input_refs` and `forecast_versions`; population remains target-specific and cannot be inferred from the owner's one target. | Git-history search found the specified plan was removed on 2026-12-21 because it had been absorbed into W4, and no replacement existed at current HEAD. The canonical requested path is restored with a complete current lineage/name map, migration matrix, preservation matrix, and interruption/idempotency/dependency/owner gates. No migration implementation was changed. | Target-specific schema/ledger and data/object inventory; preservation decision for populated Forecast tables and rebuild objects; runtime capability/recovery evidence; explicit owner migration authorization. No operational target is accessed by this report. |
+| **012 / DB-MIG-002 - isolated migration implementation/rehearsal** | PARTIAL; no complete authoritative numbered AC denominator found. | Disposable source tests include clean full-head idempotent initialization (`test_clean_install_migrations_reach_current_head_without_forecast_tables`), historical-v9 v1-v8 plus v9 through v29 and populated v19 Forecast removal (`test_historical_v9_metadata_lineage_continues_forward_without_losing_columns`), candidate-only clean and synthetic historical-v9 v13-to-v29 rehearsal with source immutability (`test_rehearse_sqlite_migration_candidate.py`), populated template rebuild/custom-object preservation and rollback, Forecast absent/populated/dependency cases, migration rollback/ledger tests, and SQLite recovery safety. The owner groups cover the migration and fixture modules. | Current test-source coverage is reconciled to both lineages and preservation boundaries. No missing source-level regression was found that needs new tests. The owner output's tested working-tree SHA remains unknown; no exact SHA attribution or repeated run is claimed/requested. | No rerun of the unchanged 636 bundle. Any future code/test change must identify only the affected focused owner-run tests. Operational migration remains prohibited. |
+
+## Task 008 logical-to-physical enforcement crosswalk
+
+| Contract | Application validation | ORM/database enforcement | Consumer behavior / remaining boundary |
+|---|---|---|---|
+| Legacy FinancialPeriod | Company/date/period validation; CODAL validates every explicit Fact period is owned by the company. | Gregorian date columns, required company FK, end >= start; `Report.financial_period_id` is a required FK. | Legacy Report retains one required compatibility period while raw/normalized facts carry their own period IDs. No primary-period rule is invented. |
+| Canonical Jalali identity | Explicit, coordinate-complete period assignment; writer validates company ownership and approved company calendar. | Migration 12 SQLite triggers guard complete valid Jalali dates, leap years and start/end ordering; uniqueness/FKs guard canonical identity. | Queries group by canonical fact period and temporal basis, not period ID chronology. |
+| INSTANT/DURATION and YTD/STANDALONE | Admission/writer validate temporal type and duration basis against evidence and source mapping. | Temporal type is persisted on period/fact; duration basis on Fact, with database guards/constraints as implemented. | Temporal type is distinct from YTD/standalone basis. No arithmetic coincidence is used to infer basis. |
+| Comparative/restated values | Each accepted value belongs to a specific report version and explicit period; correction snapshot and supersession are validated. | ReportVersion identity/version/current constraints and canonical per-Fact foreign keys. | Publication cutoff governs visibility; financial period governs value time. Stage 6 first-known actual remains a separate selector. |
+| Direct SQL Jalali date validity | Application validation is not relied on as the only guard. | Migration 12 enforces actual month/day/leap-year validity and range ordering in SQLite. | Company-calendar approval/mapping remains a domain rule; no DB constraint is claimed for it. |
+
+## Cross-Task dependencies
+
+- **002 / 008:** one required legacy Report period is compatibility metadata; canonical Facts keep evidence-backed Jalali periods individually.
+- **002 / 004:** financial time and publication-time visibility are different fields and selection dimensions.
+- **004 / 010:** ReportVersion identity/replay and IngestionRun lifecycle are separate transaction/audit concerns.
+- **008 / 010:** period assignment and ownership validation precede persistence within the appropriate ingestion transaction.
+- **005 / 011:** installed-target evidence is not source lineage; the same-target inventory is reused and not repeated.
+- **011 / 012:** migration plan boundaries are checked against disposable rehearsal assertions; disposable state is not installed-target evidence.
+- **Runtime / runner:** relative configured URL, live process identity, current source heads and owner-reported installed v28 remain distinct facts.
+
+## Owner-run test evidence
+
+| Test group supplied by owner | Result |
+|---|---:|
+| Period assignment / Stage 5 forecast / canonical queries | 331 passed |
+| Canonical writer / Stage 5 adapter / Stage 6 evaluation | 87 passed |
+| Excel canonical integration / CODAL / Market-FX atomic ingestion | 49 passed |
+| OHLC / FX / canonical ShareHistory | 52 passed |
+| Migration 12 constraints / integrity / template catalog | 79 passed |
+| Historical-v9 recovery / rehearsal / SQLite safety | 20 passed |
+| Inspector / migration transactions / Migration 2 FK retrofit | 18 passed |
+| **Total** | **636 passed; zero failures reported** |
+
+The final 18-test group includes the inspector regression fixture corrected with `connection.row_factory = sqlite3.Row`; it supersedes the earlier 17-pass/1-fail report. The tested local SHA is unknown. These results are owner evidence, not tests run by the assistant and not evidence of operational DB state.
+
+No source/test file changed in this pass, so no new focused test command is required. Documentation edits do not require pytest. No operational database, backup, recovery artifact, WAL or SHM was opened, and no real migration ran.
+
+## Remaining owner gates and delivery decision
+
+Exact outstanding items are: approved redacted multi-period source and temporal groups for 002/008; sanitized real Report/ReportVersion identity, publication, audit/restatement, correction/replay and supersession evidence for 004; a new inventory only for changed/additional configured targets or live connection identity for 005; external CorporateAction caller/boundary evidence only if a deployed writer exists for 010; target-specific data/dependency preservation, SQLite capability/recovery evidence and explicit authorization for 011. The historical-v9 v1-v8 prefix is closed and is not requested again. The same installed-target inventory is not repeated. The unknown SHA for the already accepted 636-test run is recorded as unknown and is not a reason to rerun it.
+
+All agent-actionable N1 review, documentation and migration-plan work is complete. **N1 DELIVERY CLOSED - OWNER GATES REMAIN.** Formal acceptance remains **NOT BASELINED / OPEN**; all seven Tasks remain formally PARTIAL. No Task Outcome or AC denominator was changed.
+
+
+
+## §9.379 — Company onboarding and BANK header artifacts consolidated (2026-12-24)
+
+## Company onboarding rules absorbed from retired prompt
+
+- The only batch-registration input is owner-prepared `companies.csv`, UTF-8 (BOM tolerated), comma-delimited, with the exact current importer header/column contract. No separate research or owner-input CSV is a prerequisite.
+- Every populated value in the owner-supplied CSV is treated as owner-approved input, including fiscal-year start month and initial-share effective Jalali date. Do not re-research or request re-approval of populated values.
+- Preserve the exact CSV header/column order and importer validation. Do not rewrite, infer, or silently repair values. Import remains preview-first, explicit operator confirmation, all-or-nothing transaction.
+- The importer/UI's current behavior and validation in source/tests govern implementation. A prompt is not a substitute for source or tests.
+- If the owner separately requests independent source research, use CODAL for fiscal-year start and initial-share effective date; use TSETMC for other external data. Do not perform research absent that request.
+
+## BANK periodic structural dictionary absorbed from retired artifact
+
+The former `database/dictionaries/header_dictionary.json` was a static documentation artifact (version 1.1, banking, periodic), not an active semantic Metric catalog. Its 17 Standard Headers are structural table titles only; they do not establish row-level Metric, Dimension, unit, currency, temporal meaning or approved mappings:
+
+1. صورت سود و زیان — raw: صورت سود و زیان
+2. صورت سود و زیان جامع — raw: صورت سود و زیان جامع
+3. صورت وضعیت مالی — raw: صورت وضعیت مالی
+4. صورت تغییرات در حقوق مالکانه — raw: صورت تغییرات در حقوق مالکانه
+5. صورت جریان‌های نقدی — raw: صورت جریان های نقدی
+6. مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک‌الوصول — raw: مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول:
+7. اطلاعات حق‌الوکاله و کفایت سرمایه — raw: اطلاعات حق الوکاله و کفایت سرمایه
+8. درآمد حاصل از تسهیلات اعطایی و سپرده‌گذاری — raw: درآمد حاصل از تسهيلات اعطايي و سپرده گذاري
+9. خالص سود (زیان) سرمایه‌گذاری‌ها — raw: خالص سود (زیان) سرمایه گذاری‌ ها
+10. سایر درآمدها و هزینه‌های عملیاتی — raw: ساير درآمدها و هزینه های عملياتي:
+11. خالص سایر درآمدها و هزینه‌ها — raw: خالص ساير درآمدها و هزینه ها:
+12. هزینه‌های اداری و عمومی — raw: هزینه های اداری و عمومی:
+13. هزینه مالی — raw: هزینه مالی:
+14. برنامه شرکت در خصوص تقسیم سود — raw: برنامه شرکت در خصوص تقسیم سود
+15. مانده سپرده‌های دریافتی از مشتریان — raw: مانده سپرده های دریافتی از مشتریان :
+16. اقلام زیر خط — raw: اقلام زیر خط:
+17. وضعیت شرکت‌های سرمایه‌پذیر — raw: وضعیت شرکتهای سرمایه پذیر
+
+
