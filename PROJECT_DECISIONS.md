@@ -116,3 +116,14 @@ The backup capability is complete when a user can trigger a backup from the appl
 - This configuration change does not create, migrate, copy, or write to a production database. Production provisioning and first initialization are separate owner-approved steps.
 - The desktop launcher starts the API as a child process; environment variables inherited by the launcher are therefore the source of truth for both API and desktop operations.
 - Before first production use, add an explicit environment indicator/database identity display to the UI and verify that the resolved runtime database path matches the intended production file.
+
+
+## 10. Production database provisioning workflow
+
+- Production provisioning is an explicit operator action, never part of ordinary application startup.
+- `provision_production.ps1` creates the expected data and backup directories, sets process-scoped production environment variables, and invokes the guarded provisioning command with an explicit confirmation flag.
+- `src.scripts.init_production_db` requires production mode, an absolute new SQLite path, and an existing writable backup directory. It refuses to overwrite an existing database file.
+- The schema is built in a temporary SQLite file using the registered migration runner. The initial ADMIN account is created interactively; the password is never placed in command-line arguments or committed configuration.
+- Before publication, provisioning verifies the migration ledger and SQLite integrity. The finished file is moved into place only after successful validation; a failed attempt removes its temporary artifact.
+- `run_production.ps1` launches the desktop application with the same explicit production database and backup directory. The regular launcher remains on the development default unless its environment is explicitly configured.
+- The owner must run provisioning deliberately and retain the initial administrator credentials securely. No production database is created as part of code changes or CI.
