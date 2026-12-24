@@ -44,8 +44,11 @@ class CompanyManagementWindow:
             side="right", padx=4
         )
         ttk.Button(toolbar, text="تازه‌سازی", command=self.refresh).pack(
-            side="left"
+            side="left", padx=4
         )
+        ttk.Button(
+            toolbar, text="ویرایش نام و نماد", command=self._edit_selected
+        ).pack(side="left", padx=4)
 
         columns = ("ticker", "company_name", "codal_symbol", "national_id")
         self.tree = ttk.Treeview(
@@ -139,6 +142,90 @@ class CompanyManagementWindow:
             self.status_var.set("شرکتی با این مشخصات پیدا نشد.")
         else:
             self.status_var.set("هنوز شرکت فعالی ثبت نشده است.")
+
+    def _edit_selected(self) -> None:
+        selection = self.tree.selection()
+        if not selection or not selection[0].startswith("company:"):
+            messagebox.showwarning(
+                "انتخاب شرکت", "ابتدا یک شرکت را از فهرست انتخاب کنید.",
+                parent=self.window,
+            )
+            return
+        company_id = int(selection[0].split(":", 1)[1])
+        company = next(
+            (row for row in self._companies
+             if int(row["company_id"]) == company_id),
+            None,
+        )
+        if company is None:
+            self.refresh()
+            return
+
+        editor = tk.Toplevel(self.window)
+        editor.title("ویرایش مشخصات شرکت")
+        editor.geometry("520x300")
+        editor.transient(self.window)
+        editor.grab_set()
+
+        ticker_var = tk.StringVar(value=str(company.get("ticker") or ""))
+        name_var = tk.StringVar(value=str(company.get("company_name") or ""))
+        frame = ttk.Frame(editor, padding=16)
+        frame.pack(fill="both", expand=True)
+
+        ttk.Label(frame, text="نماد معاملاتی").grid(
+            row=0, column=0, sticky="w", pady=8
+        )
+        ttk.Entry(frame, textvariable=ticker_var, width=42).grid(
+            row=0, column=1, sticky="ew", pady=8
+        )
+        ttk.Label(frame, text="نام شرکت").grid(
+            row=1, column=0, sticky="w", pady=8
+        )
+        ttk.Entry(frame, textvariable=name_var, width=42).grid(
+            row=1, column=1, sticky="ew", pady=8
+        )
+        ttk.Label(
+            frame,
+            text=(
+                "برای حفظ اتصال سوابق تاریخی، صنعت، شناسه ملی و نماد CODAL "
+                "در این ویرایش تغییر نمی‌کنند."
+            ),
+            wraplength=460,
+        ).grid(row=2, column=0, columnspan=2, sticky="w", pady=(12, 8))
+
+        def save() -> None:
+            try:
+                self.api_client.update_company_profile(
+                    company_id,
+                    ticker=ticker_var.get(),
+                    company_name=name_var.get(),
+                )
+            except ApiClientError as exc:
+                messagebox.showerror(
+                    "ذخیره ناموفق",
+                    f"تغییرات ذخیره نشد: {exc.code}",
+                    parent=editor,
+                )
+                return
+            except (TypeError, ValueError) as exc:
+                messagebox.showerror(
+                    "اطلاعات نامعتبر", str(exc), parent=editor
+                )
+                return
+            editor.destroy()
+            self.refresh()
+            messagebox.showinfo(
+                "ذخیره شد", "نام و نماد شرکت به‌روزرسانی شد.",
+                parent=self.window,
+            )
+
+        buttons = ttk.Frame(frame)
+        buttons.grid(row=3, column=1, sticky="e", pady=12)
+        ttk.Button(buttons, text="ذخیره", command=save).pack(side="right", padx=4)
+        ttk.Button(buttons, text="انصراف", command=editor.destroy).pack(
+            side="right", padx=4
+        )
+        frame.columnconfigure(1, weight=1)
 
     def _show_selected(self, _event: tk.Event) -> None:
         selection = self.tree.selection()
