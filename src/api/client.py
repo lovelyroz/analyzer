@@ -79,6 +79,9 @@ class ApiClient:
         finally:
             self._session_token = None
 
+    def create_database_backup(self) -> dict[str, Any]:
+        return self._request("POST", "/api/v1/system/backup")
+
     def list_industries(self) -> list[dict[str, Any]]:
         return self._request("GET", "/api/v1/industries")
 
