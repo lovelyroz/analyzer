@@ -2701,3 +2701,29 @@ The owner-provided read-only inventory recorded in Master Packet §9.368 closes 
 This narrows the remaining Task 004 owner request: do not ask the owner to repeat the installed inventory for the same unchanged target. The outstanding evidence is a sanitized, owner-approved set of real Report/ReportVersion identities with stable source identity/fingerprint, publication datetime, correction/replay/supersession relationships and current-version disposition. The existing inventory does not provide those row-level facts and does not establish real accepted reports.
 
 Task 004 remains PARTIAL / NOT BASELINED; W3 remains OPEN — OWNER BLOCKED / NOT BASELINED. No formal Task AC/status, Wave status, schema, migration, production database or data was changed. The assistant did not access the local database or run tests.
+
+
+## W3 current-source reconciliation — temporal and audit-field boundary review (2026-12-24)
+
+This is a read-only source review of the current `master` implementations. It does not promote linked contract items into formal Task ACs.
+
+### Tasks 002 / 008 — explicit period assignment and calendar boundary
+
+- `src/ingestion/excel/period_assignment.py` requires immutable, evidence-referenced period groups and an exact one-to-one assignment over the caller-supplied owned A1 coordinate set. It rejects missing, duplicate, overlapping and out-of-scope coordinates; it does not infer periods from headers or assign canonical approvals.
+- `src/companies/fiscal_calendar_service.py` requires one active company identity binding and a matching approval. It refuses a fiscal start-month change once canonical financial periods exist because the current single-row calendar model has no effective-dated history. This is an explicit fail-closed limitation, not a historical-calendar solution.
+- These service-level controls do not by themselves establish physical database enforcement for arbitrary direct SQL. The installed-target inventory previously recorded in Master Packet §9.235 / §9.368 shows no canonical calendar rows; it cannot demonstrate real multi-period issuer evidence or direct-SQL leap/day validation.
+
+### Task 004 — report/version identity and publication evidence
+
+- `src/models/report.py` currently stores a unique nullable `codal_tracking_id` on Report and stores ReportVersion publication datetime, version number, current-version flag, restatement flag and superseded-version link. The model has no dedicated source fingerprint column in the inspected definition.
+- Those fields provide useful lineage primitives, but source identity/fingerprint and real accepted publication/correction/replay evidence cannot be inferred from model shape. The installed inventory still contains only synthetic/test legacy rows and empty canonical report/version tables.
+
+### Task 010 — ShareHistory temporal semantics
+
+- `src/models/canonical_share.py` defines canonical share observations with both an effective Jalali date and a recorded-at timestamp, plus operator/reason audit fields and a supersession link. `src/ingestion/share_history.py` validates the Jalali effective date, generates the UTC recording timestamp, requires actor/reason, and enforces same-company/same-effective-date correction lineage.
+- Current canonical Stage5 test coverage includes recorded-time cutoff behavior and correction visibility. Therefore the broad statement that all ShareHistory lacks a recorded timestamp would be inaccurate: the canonical manual ShareHistory path has `recorded_at`.
+- This does not establish bitemporal coverage for legacy `ShareCountHistory`, nor does it prove every feed family or external caller follows the same audit/count/retry contract. The existing W3 residual is therefore narrowed to legacy/feed-wide parity and broader owner acceptance, not absence of a timestamp in canonical manual observations.
+
+### Disposition
+
+The source review confirms bounded controls and narrows the documentation language; it does not close the real-source evidence gaps for Tasks 002/004/008 or the feed-wide acceptance gap for Task 010. No source or test file was changed, no tests were run by the assistant, and no schema, migration, operational database or data was accessed or changed. Formal Task statuses, AC denominators and W3 status remain unchanged: **PARTIAL / NOT BASELINED** for member Tasks and **OPEN — OWNER BLOCKED / NOT BASELINED** for W3.
