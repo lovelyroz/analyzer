@@ -156,7 +156,7 @@ File overlap alone does not prove a conflict; thematic similarity alone does not
 - Reconcile the complete AC inventory, dependencies and cross-task interactions. Record source files, callers, schemas, migrations, tests, documents and owner-only evidence that bear on each criterion.
 - For every AC, complete this traceability row: `Task / Acceptance Criterion → Source or Contract → Required Change → Test → Evidence → Closure Rule`.
 - Identify all necessary implementation and test changes, one consolidated final owner-verification command, owner-only actions/inputs and objective exit criteria before the prompt is issued.
-- If any AC, dependency, change, test, owner action or denominator remains unknown, mark the Wave **NOT READY / NOT BASELINED** and do not launch Delivery. Resolve the design gap through the authoritative task-design process first; do not invent or weaken ACs.
+- Distinguish an incomplete design from an absent formal denominator. If an existing Outcome/AC, scope, dependency, required change or test is unknown in a way the agent can resolve, mark the Wave **NOT READY** and resolve it before Delivery. If no complete authoritative numbered AC inventory exists, preserve formal acceptance as **NOT BASELINED**; do not invent a denominator. Delivery may proceed and later close when every existing Outcome and available AC is reconciled, every agent-actionable gap is complete, and the exact remaining owner-only gates are evidenced. Never invent or weaken ACs.
 - A prompt must plan for one complete delivery batch. Repeated prompts caused by omissions in initial planning are not acceptable.
 
 ### DELIVERY — frozen contract
@@ -251,14 +251,16 @@ Consolidate owner-only decisions, sample files, installed-schema evidence, appro
 
 Existing repository/owner constraints remain binding. In particular, no push or merge without separate permission; no migration execution; no operational/persistent/backup/staging/recovery database access or modification; no destructive data operation; no tests reserved to the owner. Do not infer authorization from a Wave Contract.
 
-## 10. Closure
+## 10. Delivery closure and formal acceptance
 
-A Wave closes when its contracted work is reconciled, report/checklists/evidence are complete, and all residual Task states are explicitly recorded. Wave closure does not automatically close its member Tasks. Task status changes only in the authoritative Master Packet and only when its original Outcome/AC and verification requirements are met.
+A Wave has two separately reported states: **delivery disposition** and **formal acceptance**. Delivery is closed when the contracted work has been reconciled, the Wave report/checklists/evidence are complete, all agent-actionable in-scope work is done, and every remaining dependency is an exact owner-only gate with its required evidence/action recorded. A Task may remain PARTIAL or BLOCKED for those owner-only gates. Delivery closure does not change any Task status or establish formal Wave acceptance.
+
+Formal Wave acceptance closes only when its authoritative Outcome/AC requirements are evidenced and the Master Packet supports that disposition. If any member Task lacks a complete authoritative numbered AC denominator, formal Wave acceptance remains **NOT BASELINED**; if an established criterion or owner gate remains unmet, formal acceptance remains open. Task status changes only in the authoritative Master Packet and only when its original Outcome/AC and verification requirements are met.
 
 ## 11. Complete-delivery objective and exit gate
-Design each Wave to reach complete delivery with one comprehensive agent prompt, one consolidated owner-run final verification command, and at most one corrective agent prompt only when owner verification reveals actionable failures. Wave closure requires objective exit criteria, evidence for every mandatory AC, reconciled owner output, completed Wave report and checklist, and exact residual owner dependencies. Task closure and Wave closure are tracked separately.
+Design each Wave to reach complete delivery with one comprehensive agent prompt, one consolidated owner-run final verification command, and at most one corrective agent prompt only when owner verification reveals actionable failures. **Close delivery** when objective delivery criteria are met: original Outcomes and all available authoritative ACs have been reconciled; all agent-actionable implementation, test and documentation gaps are addressed; owner-run evidence is recorded when available and accurately scoped; the Wave report and checklist are complete; and remaining owner-only dependencies are exact, necessary and paired with the evidence/action required. Do not keep delivery open solely because an owner-only gate cannot be completed by the agent.
 
-Progress reporting must name its denominator. If the full AC denominator is not established, report **NOT BASELINED** and resolve it before Wave Delivery; never invent a percentage. Keep implementation completion, owner test verification, installed-environment/owner evidence and formal closure as separate states.
+**Formal acceptance is a separate state.** Acceptance requires evidence for every mandatory authoritative AC, reconciled owner output, and the formal status basis in the Master Packet. If the complete authoritative AC denominator is absent, preserve **NOT BASELINED** and do not calculate a percentage or claim formal acceptance. Missing owner evidence for an established AC keeps formal acceptance open. A delivery-closed Wave may therefore have formal acceptance NOT BASELINED/OPEN and member Tasks PARTIAL/BLOCKED. No Task status or AC is promoted by delivery closure.
 
 
 ### Wave report index (absorbed from فهرست موج‌ها در همین Wave Plan)
@@ -293,7 +295,7 @@ W0 reconciled the original W0–W8 allocation, including Task 036 / DB-IMPL-001 
 
 Taskهای 039–041 جداگانه ثبت شده‌اند: Task 039 DONE در محدودهٔ synthetic schema inventory، Task 040 DONE در محدودهٔ test/fixture/CI reconciliation و Task 041 OPEN · 7/8 AC در محدودهٔ synthetic Market/FX Jalali query harness. این Taskها در درصد W0–W8 ادغام نمی‌شوند.
 
-A Wave is not complete merely because its administrative checklist or regression run is complete. It remains open while any member Task is PARTIAL/OPEN or any authoritative Outcome/AC is unmet. NOT BASELINED means no complete authoritative denominator is available; it does not mean zero progress or failure.
+A **delivery disposition** is not closed merely because its administrative checklist or regression run is complete: every agent-actionable in-scope gap must be addressed, and all remaining owner-only gates must be explicit. A delivery may then be marked **DELIVERY CLOSED — OWNER GATES REMAIN** even while a member Task is PARTIAL/BLOCKED. **Formal Wave acceptance** remains open while any established authoritative Outcome/AC is unmet, and remains **NOT BASELINED** when a complete authoritative denominator is unavailable. Keep both states visible; neither delivery closure nor test counts change formal Task status.
 ## Reports
 - [W0 — inventory and baseline reconciliation](WAVE_W0_REPORT.md)
 - [W1 — integrity parity and model/migration tests](WAVE_W1_REPORT.md)

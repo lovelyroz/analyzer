@@ -91,3 +91,58 @@ Revision پایهٔ source review: `4fb80edbe725a2fd1fef02ccfb66e4ab16ee179a`; �
 >>
 ..................                                                                                               [100%]
 18 passed in 1.21s
+
+# N1 final delivery handoff - 2026-12-24
+
+# N1 delivery handoff - 2026-12-24
+
+Current source revision inspected: `f16773ce27ef191fcc58370a3497184cd82b084c` (`master`). No source or test code changed in this delivery pass. The requested migration plan was absent from current files and Git history showed it was removed on 2026-12-21 (`ca35812525f6784ee349ebadd5702cd7fb096f33`) because it had been absorbed into W4. It has been restored at the requested canonical path and reconciled to current runner/test source.
+
+## Files changed
+
+- `database/WAVE_EXECUTION_PLAN_V1.md`: defines delivery closure separately from formal Wave acceptance in ?10-11 and the consolidated closure rule at ?296; clarifies missing AC denominator vs unresolved actionable design work.
+- `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`: restored and fully reconciled current clean and historical-v9 migration plan.
+- `database/reports/waves/WAVE_N1_REPORT.md`: current source crosswalk, owner evidence, dependency and owner-gate disposition.
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`: updated the seven Task summary rows and N1 dashboard disposition; appended ?9.375 as current N1 reconciliation. Formal statuses and AC denominators remain unchanged.
+- `database/DB_WORK_LOG.md`: added DB-WL-281.
+- `reply.md`: this handoff.
+
+Pre-existing worktree changes in `prompt.md` and `zErrors.md` were left untouched.
+
+## Source and migration findings
+
+- Legacy Report keeps one required `financial_period_id`; per-Fact legacy inputs can carry explicit period IDs and are company-validated. Canonical Facts retain evidence-backed Jalali period identity. Legacy chronological selection uses actual period end date and ID only as a tie-breaker.
+- PIT readers apply publication cutoff before selection and fail closed on relevant ambiguity. Stage 6 first-known actual selection remains a separate evaluation contract. Canonical supersession and correction validation are checked in writer and reader paths.
+- Read-only migration inspector matches current runner lineage names and will not create/open a missing SQLite target for write. Runtime connection identity remains distinct from static source configuration.
+- CODAL and canonical Excel use durable STARTED runs and transactional business writes; Market/FX use the shared STARTED/failure helpers and batch transaction. Manual ShareHistory keeps its settled caller-owned transaction policy. No active in-repository CorporateAction writer, repository, service or API caller was found; the forecast path is read-only.
+- No new agent-actionable code/test defect was found. Migration 12 already enforces Jalali validity/order at SQLite level. No schema or migration code was changed.
+
+## Test evidence
+
+The owner supplied **636 passed, zero failures reported** after fixing the migration-inspector fixture (`row_factory = sqlite3.Row`). The post-fix output supersedes the earlier 17-pass/1-fail result. Its tested working-tree SHA was not supplied and remains unknown. The unchanged suite was not rerun.
+
+No test was added or modified in this pass, so no owner test command is required for these documentation-only edits. Tests were not run by the assistant. Existing owner-run migration groups include clean v1-v28 initialization, historical-v9 v1-v8/v9/v10-v29, candidate-only rehearsal and source immutability, the template rebuild and Forecast-drop boundaries, migration transaction safety and SQLite recovery fixtures. Their assertions are described in the N1 report and migration plan; no operational database state is claimed.
+
+## Task-by-Task disposition
+
+| Task | Formal status | Delivery finding | Remaining owner evidence |
+|---|---|---|---|
+| 002 / DB-AUD-002 | PARTIAL / NOT BASELINED | Period caller/ordering and legacy/canonical behavior reconciled; no invented primary period. | Owner-approved redacted multi-period source and explicit temporal groups. |
+| 004 / DB-AUD-004 | PARTIAL / NOT BASELINED | PIT caller paths and Stage 6 selector distinction reconciled. | Sanitized real Report/ReportVersion identity, publication, audit/restatement, correction/replay and supersession evidence. |
+| 005 / DB-AUD-005 | PARTIAL / NOT BASELINED | Static URL, inspector read-only behavior and exact current lineage maps reconciled. | Only changed/additional environment inventory or live process identity output; same-target inventory is not requested again. |
+| 008 / DB-DES-003 | PARTIAL / NOT BASELINED | Logical/physical contract and application-vs-DB enforcement reconciled; Migration 12 direct-SQL Jalali guards already exist. | Approved company-calendar/source mapping and same multi-period evidence as Task 002. |
+| 010 / DB-DES-005 | PARTIAL / NOT BASELINED | Active ingestion transactions and caller inventory reconciled; no CorporateAction writer found in source. | Only identify transaction boundary if an external/deployed writer exists. |
+| 011 / DB-MIG-001 | PARTIAL / NOT BASELINED | Current complete forward plan now covers exact clean v1-v28 and historical-v9 v1-v8 + v9 + v10-v29. | Target-specific preservation/disposition, capability/recovery evidence and explicit migration authorization. |
+| 012 / DB-MIG-002 | PARTIAL / NOT BASELINED | Disposable test-source coverage reconciled for both heads and preservation boundaries; owner results accepted with SHA unknown. | No repeated unchanged test run. Any later code/test change requires only affected focused owner tests. |
+
+## Cross-task and migration disposition
+
+002/008 preserve Report compatibility metadata vs per-Fact canonical period identity. 002/004 separate financial period from publication visibility. 004/010 separate ReportVersion lifecycle from IngestionRun lifecycle. 008/010 assign/validate periods before persistence within the owning transaction. 005/011 separate installed target evidence from source lineage. 011/012 connect plan boundaries to disposable tests without inferring target state. The historical v1-v8 provenance gate is closed.
+
+Clean source head is v28. Historical-v9 source head is v29; the reported installed local target is v28 and is not proof of v29. Clean v17 / historical v18 rebuilds shared template scope. Clean v18 / historical v19 drops `forecast_input_refs` and `forecast_versions`. The source checks dependencies for the final drop, but no populated table is presumed safe to delete. Any real migration still requires target-specific evidence and explicit owner authorization.
+
+## Final disposition and safety
+
+**N1 DELIVERY CLOSED - OWNER GATES REMAIN.** Formal Wave acceptance stays **NOT BASELINED / OPEN** because the complete authoritative numbered AC denominator is unavailable and owner gates remain. All seven Tasks stay PARTIAL. No acceptance percentage is invented. No operational/application database, backup, recovery artifact, WAL or SHM was accessed, and no real migration ran.
+
+All changes remain uncommitted. No commit was created.

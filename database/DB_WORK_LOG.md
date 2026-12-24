@@ -5119,3 +5119,13 @@ The owner confirmed that the terminal pytest output appended to root `reply.md` 
 - **Total: 636 passed; zero failures reported.** The final group includes the corrected inspector regression fixture using `sqlite3.Row`, superseding the earlier 17-pass/1-fail result.
 
 The local working-tree SHA was not included in the terminal output; do not attribute these results to a specific commit. Do not repeat the same test bundle solely for confirmation. If subsequent changes touch tested files, run only the affected focused tests. These results do not resolve real-source, live-connection, target-preservation or migration-authorization owner gates. No operational DB or real migration was accessed/executed. N1 Tasks remain PARTIAL and Wave remains NOT BASELINED pending formal AC and owner-evidence reconciliation.
+
+
+## DB-WL-281 - N1 complete delivery with formal acceptance kept separate (2026-12-24)
+
+- Reconciled current source revision `f16773ce27ef191fcc58370a3497184cd82b084c` across the seven N1 Tasks and updated the current N1 report and Master Packet summaries. No source or test code changed; no new source defect or missing regression test was found.
+- Updated Wave Execution Plan ?10-11 and ?296 to define delivery closure separately from formal Wave acceptance. Delivery can close after all agent-actionable work is complete and exact owner-only gates are recorded. Formal acceptance remains NOT BASELINED/open when an authoritative AC denominator is missing or an established gate is unmet. Task statuses remain unchanged.
+- Git-history search found the requested DB-MIG-001 plan had been deleted on 2026-12-21 because it was absorbed into W4. Restored the canonical path and reconciled it with current runner clean v1-v28 and historical-v9 v1-v8 plus v9/v10-v29, migration callbacks, preservation boundaries and disposable test source.
+- Accepted the owner-supplied **636 passed / zero failures reported** post-inspector-fixture result. The tested local SHA remains unknown. Did not rerun the unchanged bundle. No tests were added or modified; no owner command is required for this documentation-only change.
+- Final N1 disposition: **DELIVERY CLOSED - OWNER GATES REMAIN**; formal Wave acceptance remains **NOT BASELINED / OPEN**; all seven Tasks remain PARTIAL. Exact owner gates are recorded in the N1 report and Master Packet ?9.375.
+- No operational/application database, backup, recovery artifact, WAL or SHM was opened; no real migration ran; no schema or data changed. All changes remain uncommitted.
