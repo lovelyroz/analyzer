@@ -2,7 +2,7 @@
 
 Run with ANALYZER_ENV=production, explicit ANALYZER_DATABASE_URL and
 ANALYZER_BACKUP_DIR, then: python -m src.scripts.init_production_db
-The command never imports or opens the development database.
+The command refuses non-production mode and never connects to the development database.
 """
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import argparse
 import getpass
 import os
 from pathlib import Path
-import sqlite3
 import tempfile
 
 from sqlalchemy import create_engine, event, text
