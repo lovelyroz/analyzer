@@ -294,6 +294,8 @@ def load_canonical_financial_facts(
     ):
         raise CanonicalQueryError("CANONICAL_VERSION_FLAGS_UNKNOWN")
 
+    _validate_visible_supersession_lineage(session, visible_versions)
+
     versions_by_report: dict[int, list[CanonicalReportVersion]] = {}
     for version in visible_versions:
         versions_by_report.setdefault(version.canonical_report_id, []).append(version)
@@ -382,6 +384,53 @@ def load_canonical_financial_facts(
 class CanonicalQueryError(ValueError):
     """Stable fail-closed error for ambiguous canonical query results."""
 
+
+
+def _validate_visible_supersession_lineage(
+    session: Session,
+    versions: list[CanonicalReportVersion],
+) -> None:
+    """Reject malformed visible correction chains, including direct-SQL forks."""
+    by_id = {item.canonical_report_version_id: item for item in versions}
+    parent_ids = {
+        item.supersedes_version_id for item in versions
+        if item.supersedes_version_id is not None
+    }
+    parents = {}
+    if parent_ids:
+        parents = {
+            item.canonical_report_version_id: item
+            for item in session.scalars(select(CanonicalReportVersion).where(
+                CanonicalReportVersion.canonical_report_version_id.in_(parent_ids)
+            )).all()
+        }
+
+    children: dict[int, list[int]] = {}
+    for version in versions:
+        parent_id = version.supersedes_version_id
+        if parent_id is None:
+            continue
+        parent = by_id.get(parent_id) or parents.get(parent_id)
+        if parent is None or parent.canonical_report_id != version.canonical_report_id:
+            raise CanonicalQueryError("CANONICAL_SUPERSESSION_LINEAGE_INVALID")
+        if parent_id in by_id:
+            children.setdefault(parent_id, []).append(version.canonical_report_version_id)
+
+    if any(len(child_ids) > 1 for child_ids in children.values()):
+        raise CanonicalQueryError("CANONICAL_SUPERSESSION_LINEAGE_FORKED")
+
+    for version in versions:
+        visited: set[int] = set()
+        current = version
+        while current.supersedes_version_id is not None:
+            current_id = current.canonical_report_version_id
+            if current_id in visited:
+                raise CanonicalQueryError("CANONICAL_SUPERSESSION_LINEAGE_CYCLE")
+            visited.add(current_id)
+            parent = by_id.get(current.supersedes_version_id)
+            if parent is None:
+                break
+            current = parent
 
 def _utc_naive(value: datetime) -> datetime:
     if value.tzinfo is None:
