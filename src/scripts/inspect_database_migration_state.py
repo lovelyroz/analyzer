@@ -23,6 +23,14 @@ from sqlalchemy.engine import make_url
 ROOT = Path(__file__).resolve().parents[2]
 DATABASE_CONFIG = ROOT / "src" / "core" / "database.py"
 CLEAN_LINEAGE_MIGRATION_NAMES = {
+    1: "baseline_schema",
+    2: "mapping_and_derived_schema",
+    3: "normalized_fact_multi_source_provenance",
+    4: "one_current_report_version",
+    5: "market_daily_jalali_components",
+    6: "fx_rates_jalali_components",
+    7: "forecast_version_repository",
+    8: "remove_forecast_output_persistence",
     9: "canonical_jalali_excel_writer",
     10: "market_fx_approval_scope_schema",
     11: "canonical_share_history",
@@ -34,8 +42,27 @@ CLEAN_LINEAGE_MIGRATION_NAMES = {
     17: "shared_bank_template_scope",
     18: "forecast_output_persistence_removed_final",
     19: "nullable_check_integrity_guards",
+    20: "migration_2_foreign_key_retrofit",
+    21: "industry_catalog_seed_history",
+    22: "manual_share_observation_audit",
+    23: "versioned_feed_profile_catalog",
+    24: "market_csv_source_columns",
+    25: "market_daily_correction_workflow",
+    26: "application_user_authentication",
+    27: "historical_share_effective_dates_before_onboarding",
+    28: "ingestion_actor_attribution",
 }
 HISTORICAL_V9_LINEAGE_MIGRATION_NAMES = {
+    # Historical source archaeology verified that this lineage used the same
+    # exact v1-v8 version/name pairs as the clean path before its distinct v9.
+    1: "baseline_schema",
+    2: "mapping_and_derived_schema",
+    3: "normalized_fact_multi_source_provenance",
+    4: "one_current_report_version",
+    5: "market_daily_jalali_components",
+    6: "fx_rates_jalali_components",
+    7: "forecast_version_repository",
+    8: "remove_forecast_output_persistence",
     9: "codal_excel_source_metadata",
     10: "canonical_jalali_excel_writer_after_legacy_v9",
     11: "market_fx_approval_scope_schema_after_legacy_v9",
@@ -48,6 +75,15 @@ HISTORICAL_V9_LINEAGE_MIGRATION_NAMES = {
     18: "shared_bank_template_scope_after_legacy_v9",
     19: "forecast_output_persistence_removed_final_after_legacy_v9",
     20: "nullable_check_integrity_guards_after_legacy_v9",
+    21: "migration_2_foreign_key_retrofit_after_legacy_v9",
+    22: "industry_catalog_seed_history_after_legacy_v9",
+    23: "manual_share_observation_audit_after_legacy_v9",
+    24: "versioned_feed_profile_catalog_after_legacy_v9",
+    25: "market_csv_source_columns_after_legacy_v9",
+    26: "market_daily_correction_workflow_after_legacy_v9",
+    27: "application_user_authentication_after_legacy_v9",
+    28: "historical_share_effective_dates_before_onboarding_after_legacy_v9",
+    29: "ingestion_actor_attribution_after_legacy_v9",
 }
 
 
@@ -214,8 +250,6 @@ def _print_ledger(connection: sqlite3.Connection,
         )
     else:
         for version, name, _applied in ledger:
-            if version < 9:
-                continue
             expected_name = expected_names.get(version)
             if expected_name != name:
                 anomalies["unexpected_version_names"].append({
