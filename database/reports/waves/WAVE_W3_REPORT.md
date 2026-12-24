@@ -2727,3 +2727,16 @@ This is a read-only source review of the current `master` implementations. It do
 ### Disposition
 
 The source review confirms bounded controls and narrows the documentation language; it does not close the real-source evidence gaps for Tasks 002/004/008 or the feed-wide acceptance gap for Task 010. No source or test file was changed, no tests were run by the assistant, and no schema, migration, operational database or data was accessed or changed. Formal Task statuses, AC denominators and W3 status remain unchanged: **PARTIAL / NOT BASELINED** for member Tasks and **OPEN — OWNER BLOCKED / NOT BASELINED** for W3.
+
+
+## W3 implementation package — reject forked canonical report-version lineage (2026-12-24)
+
+A source-level integrity gap was identified in the canonical report writer: it verified that a supersession target existed in the same logical report, but did not reject a second new version that named an already-superseded version as its parent. That permitted a forked lineage at the application validation boundary.
+
+The writer now checks for an existing successor before accepting a new supersession edge and fails closed with `SUPERSESSION_TARGET_ALREADY_SUPERSEDED`. A focused regression test creates an initial version and one correction, then verifies that a second correction attempting to supersede the same initial version is rejected and no third version is persisted.
+
+Commits:
+- Writer guard: `02ead2c02f0c7158961edfb52ada7a8e789c2f91`
+- Regression test: `41d1185bbcd85938b477064aa1249d3ccf2b5047`
+
+Boundary: this is an application-level guard only. No schema migration or unique database constraint was added, so concurrent writers could still race unless the database/transaction isolation serializes the competing inserts. Database-level enforcement would require a separately authorized migration and is not claimed here. The assistant did not run tests; owner verification is required. No operational database, schema, migration or data was accessed or changed. Task 004 and W3 formal statuses remain unchanged pending the remaining source evidence and acceptance baseline.
