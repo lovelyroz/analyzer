@@ -224,7 +224,13 @@ def _write_in_transaction(
         ))
         if prior is None:
             raise CanonicalWriteError("SUPERSESSION_TARGET_MISSING")
-    # Version numbers are append-only and cannot silently replace a prior row.
+        existing_successor = session.scalar(select(CanonicalReportVersion.canonical_report_version_id).where(
+            CanonicalReportVersion.canonical_report_id == report.canonical_report_id,
+            CanonicalReportVersion.supersedes_version_id == prior.canonical_report_version_id,
+        ))
+        if existing_successor is not None:
+            raise CanonicalWriteError("SUPERSESSION_TARGET_ALREADY_SUPERSEDED")
+    # Version numbers are append-only and a version may have at most one successor.
     version = CanonicalReportVersion(
         canonical_report_id=report.canonical_report_id,
         external_version_id=plan.report_version_id,
