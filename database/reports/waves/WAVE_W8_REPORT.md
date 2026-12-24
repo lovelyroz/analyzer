@@ -3581,3 +3581,15 @@ This is not evidence that canonical persistence is broken. It is a distinct down
 
 The closure is limited to implementation and isolated-schema/code acceptance. It does **not** claim that an operational migration was executed or that the owner's live database was accepted. Those are tracked by Tasks 012/013. Production Template and semantic/temporal mapping approval remain in Tasks 007/016/033; Canonical Forecast consumption remains in Task 019. No live database or migration was accessed or executed for this closure.
 
+
+
+## Canonical ReportVersion lifecycle hardening — 2026-12-24
+
+The bounded canonical version-lifecycle stabilization is implemented in the current source:
+
+- Writer and PIT now require exactly one root in each non-empty report supersession chain. Multiple roots/disconnected lineage fail with `CANONICAL_SUPERSESSION_LINEAGE_DISCONNECTED`; fork and cycle checks remain active, and PIT validates the full persisted chain beyond the cutoff.
+- Correction snapshot identity resolution uses outer joins for period and dimension-set references. Missing/unresolved period or dimension-set identity and cross-company period references are rejected; no predecessor fact can silently vanish from the snapshot completeness check.
+- PIT's complete-snapshot validation also uses outer-joined period/provenance evidence and rejects missing or inconsistent scope/provenance rather than falling back to older facts.
+- Changed code: `src/ingestion/canonical_writer.py`, `src/forecast/canonical_queries.py`. Regression tests: `src/tests/test_canonical_writer.py`, `src/tests/test_canonical_queries.py`.
+- Agent-reported final focused run: **70 passed in 19.60s**. This supersedes the earlier 66-pass result recorded at the beginning of `reply.md`. The assistant did not execute the tests independently.
+- No schema, migration, operational DB or data changes. Task 036 remains PARTIAL; W8 remains OPEN / NOT BASELINED pending its separate owner/production and migration acceptance gates.
