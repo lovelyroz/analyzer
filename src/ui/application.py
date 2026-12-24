@@ -67,6 +67,11 @@ class AnalyzerApplication:
             register_market_fx_import_menu_action(
                 management_menu, self.root, self.principal, self.api_client
             )
+            management_menu.add_separator()
+            management_menu.add_command(
+                label="تهیه نسخه پشتیبان",
+                command=self._create_database_backup,
+            )
             menu_bar.add_cascade(label="مدیریت", menu=management_menu)
 
         application_menu = tk.Menu(menu_bar, tearoff=False)
@@ -78,6 +83,38 @@ class AnalyzerApplication:
         menu_bar.add_cascade(label="برنامه", menu=application_menu)
 
         self.root.configure(menu=menu_bar)
+
+    def _create_database_backup(self) -> None:
+        confirmed = messagebox.askyesno(
+            "تهیه نسخه پشتیبان",
+            (
+                "یک نسخه پشتیبان سازگار از پایگاه داده تهیه شود؟\n"
+                "فایل پشتیبان در پوشه backups یا مسیر تنظیم‌شده ذخیره می‌شود."
+            ),
+            parent=self.root,
+        )
+        if not confirmed:
+            return
+        try:
+            result = self.api_client.create_database_backup()
+        except ApiClientError as exc:
+            messagebox.showerror(
+                "پشتیبان‌گیری ناموفق",
+                f"نسخه پشتیبان ایجاد نشد: {exc.code}",
+                parent=self.root,
+            )
+            return
+        size_mb = int(result["size_bytes"]) / (1024 * 1024)
+        messagebox.showinfo(
+            "پشتیبان‌گیری موفق",
+            (
+                f"نسخه پشتیبان ایجاد و اعتبارسنجی شد.\n\n"
+                f"مسیر: {result['path']}\n"
+                f"حجم: {size_mb:.2f} MB\n"
+                f"بررسی سلامت: {result['integrity']}"
+            ),
+            parent=self.root,
+        )
 
     def _open_company_management(self) -> None:
         window = self._company_management_window
