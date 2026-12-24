@@ -1,0 +1,171 @@
+"""Active-company browser grouped by industry."""
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import messagebox, ttk
+from typing import Callable
+
+from src.api.client import ApiClient, ApiClientError
+
+
+class CompanyManagementWindow:
+    """Browse active companies by industry and search identifying fields."""
+
+    def __init__(
+        self,
+        root: tk.Misc,
+        api_client: ApiClient,
+        on_close: Callable[[], None] | None = None,
+    ) -> None:
+        self.api_client = api_client
+        self.on_close = on_close
+        self.window = tk.Toplevel(root)
+        self.window.title("مدیریت شرکت‌ها")
+        self.window.geometry("920x600")
+        self.window.minsize(720, 420)
+        self.search_var = tk.StringVar()
+        self.status_var = tk.StringVar(value="در حال بارگذاری فهرست شرکت‌ها...")
+        self._companies: list[dict] = []
+        self._build()
+        self.search_var.trace_add("write", self._search_changed)
+        self.window.protocol("WM_DELETE_WINDOW", self._close)
+        self.refresh()
+
+    def _build(self) -> None:
+        frame = ttk.Frame(self.window, padding=12)
+        frame.pack(fill="both", expand=True)
+
+        toolbar = ttk.Frame(frame)
+        toolbar.pack(fill="x", pady=(0, 10))
+        ttk.Label(toolbar, text="جست‌وجو (نام شرکت یا نماد)").pack(
+            side="right", padx=(0, 8)
+        )
+        ttk.Entry(toolbar, textvariable=self.search_var, width=36).pack(
+            side="right", padx=4
+        )
+        ttk.Button(toolbar, text="تازه‌سازی", command=self.refresh).pack(
+            side="left"
+        )
+
+        columns = ("ticker", "company_name", "codal_symbol", "national_id")
+        self.tree = ttk.Treeview(
+            frame, columns=columns, show="tree headings", selectmode="browse"
+        )
+        self.tree.heading("#0", text="صنعت")
+        self.tree.column("#0", width=190, minwidth=140)
+        for key, title, width in (
+            ("ticker", "نماد", 110),
+            ("company_name", "نام شرکت", 300),
+            ("codal_symbol", "نماد CODAL", 130),
+            ("national_id", "شناسه ملی", 150),
+        ):
+            self.tree.heading(key, text=title)
+            self.tree.column(key, width=width, anchor="center")
+        self.tree.pack(fill="both", expand=True)
+        self.tree.bind("<Double-1>", self._show_selected)
+
+        ttk.Label(frame, textvariable=self.status_var, anchor="w").pack(
+            fill="x", pady=(8, 0)
+        )
+
+    def refresh(self) -> None:
+        try:
+            self._companies = self.api_client.list_companies()
+        except ApiClientError as exc:
+            self.status_var.set(f"بارگذاری فهرست شرکت‌ها ناموفق بود: {exc.code}")
+            messagebox.showerror(
+                "خطا", f"فهرست شرکت‌ها بارگذاری نشد: {exc.code}",
+                parent=self.window,
+            )
+            return
+        self._render()
+
+    def _search_changed(self, *_args: object) -> None:
+        self._render()
+
+    def _render(self) -> None:
+        self.tree.delete(*self.tree.get_children())
+        query = self.search_var.get().strip().casefold()
+        grouped: dict[tuple[int, str, str], list[dict]] = {}
+        for company in self._companies:
+            industry_key = (
+                int(company["industry_id"]),
+                str(company["industry_name"]),
+                str(company["industry_code"]),
+            )
+            searchable = " ".join(
+                str(company.get(key) or "")
+                for key in ("company_name", "ticker", "codal_symbol")
+            ).casefold()
+            if query and query not in searchable:
+                continue
+            grouped.setdefault(industry_key, []).append(company)
+
+        visible_count = 0
+        for (industry_id, industry_name, industry_code), companies in sorted(
+            grouped.items(), key=lambda item: (item[0][1], item[0][2])
+        ):
+            parent_id = f"industry:{industry_id}"
+            self.tree.insert(
+                "", "end", iid=parent_id,
+                text=f"{industry_name} ({industry_code})",
+                values=("", "", "", ""), open=True,
+            )
+            for company in sorted(
+                companies,
+                key=lambda row: (
+                    str(row["company_name"]).casefold(),
+                    str(row["ticker"]).casefold(),
+                ),
+            ):
+                self.tree.insert(
+                    parent_id, "end", iid=f"company:{company['company_id']}",
+                    text="",
+                    values=(
+                        company.get("ticker") or "",
+                        company.get("company_name") or "",
+                        company.get("codal_symbol") or "",
+                        company.get("national_id") or "",
+                    ),
+                )
+                visible_count += 1
+
+        total = len(self._companies)
+        if visible_count:
+            self.status_var.set(
+                f"{visible_count} شرکت از {total} شرکت فعال نمایش داده می‌شود."
+            )
+        elif query:
+            self.status_var.set("شرکتی با این مشخصات پیدا نشد.")
+        else:
+            self.status_var.set("هنوز شرکت فعالی ثبت نشده است.")
+
+    def _show_selected(self, _event: tk.Event) -> None:
+        selection = self.tree.selection()
+        if not selection or not selection[0].startswith("company:"):
+            return
+        company_id = int(selection[0].split(":", 1)[1])
+        company = next(
+            (row for row in self._companies
+             if int(row["company_id"]) == company_id),
+            None,
+        )
+        if company is None:
+            return
+        messagebox.showinfo(
+            "مشخصات شرکت",
+            "\n".join((
+                f"نام: {company.get('company_name') or '—'}",
+                f"نماد: {company.get('ticker') or '—'}",
+                f"صنعت: {company.get('industry_name') or '—'}",
+                f"نماد CODAL: {company.get('codal_symbol') or '—'}",
+                f"شناسه ملی: {company.get('national_id') or '—'}",
+                f"شناسه داخلی: {company_id}",
+            )),
+            parent=self.window,
+        )
+
+    def _close(self) -> None:
+        self.window.destroy()
+        if self.on_close is not None:
+            self.on_close()
