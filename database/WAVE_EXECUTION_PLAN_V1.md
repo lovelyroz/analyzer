@@ -76,7 +76,7 @@ Default delivery order: **N1 → N2 → N3**.
 - Discovery, Delivery and Reconcile checklists are reported separately from acceptance progress.
 - A Wave may finish its own delivery while a Task remains PARTIAL only when all agent-actionable work is complete and the exact owner-only blocker is evidenced.
 - Do not change formal Task statuses during delivery; update them only in the Master Packet after evidence-based reconciliation.
-- Owner-reserved tests remain owner-run. Provide one consolidated PowerShell verification command per Wave, based on current source and the exact frozen scope. Do not report test results without the owner's actual output and tested revision.
+- Owner-reserved tests remain owner-run. Provide one consolidated PowerShell verification command per Wave, based on current source and the exact frozen scope. Record test results only from the owner's actual terminal output; record the tested revision when supplied, and explicitly mark it unknown when the output omits a SHA rather than discarding valid owner-run results or inventing a revision. Do not rerun an unchanged bundle merely to obtain a SHA. If later changes touch tested code/tests, request only the affected focused tests.
 - Local agents may change code/tests and prepare complete evidence, but must leave all changes uncommitted for the owner to review and commit. **No commit or commit-message requirement.**
 
 ## Active Wave reports
