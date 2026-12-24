@@ -54,6 +54,16 @@ class _ScalarRows:
     def all(self):
         return self.rows
 
+
+def test_canonical_financial_query_rejects_non_datetime_cutoff():
+    try:
+        load_canonical_financial_facts(object(), 1, cutoff=None)
+    except CanonicalQueryError as exc:
+        assert str(exc) == "CANONICAL_CUTOFF_INVALID"
+    else:
+        raise AssertionError("a non-datetime PIT cutoff must fail closed")
+
+
 def test_unknown_canonical_report_version_flags_fail_closed():
     from types import SimpleNamespace
 

@@ -1007,6 +1007,69 @@ def test_identical_version_replay_is_duplicate_and_changed_payload_conflicts(db)
         assert (replay_audit.records_accepted, replay_audit.records_duplicate, replay_audit.records_rejected) == (0, 1, 0)
 
 
+def test_identical_version_replay_rejects_different_report_identity(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    plan = _plan()
+    other_report_id = "different-report"
+    conflicting_replay = replace(
+        plan,
+        report_id=other_report_id,
+        facts=tuple(replace(fact, report_id=other_report_id) for fact in plan.facts),
+    )
+
+    with pytest.raises(CanonicalWriteError, match="REPORT_VERSION_CONFLICT"):
+        write_canonical_plan(conflicting_replay, _metadata(), factory)
+
+    with factory() as session:
+        report = session.scalar(select(CanonicalReport))
+        versions = session.scalars(select(CanonicalReportVersion)).all()
+        facts = session.scalars(select(CanonicalFinancialFact)).all()
+        assert report.external_report_id == plan.report_id
+        assert len(versions) == 1
+        assert len(facts) == 1
+
+
+def test_identical_version_replay_rejects_different_extraction_owner(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    plan = _plan()
+    conflicting_replay = replace(
+        plan,
+        facts=tuple(replace(fact, extraction_owner="different-owner") for fact in plan.facts),
+    )
+
+    with pytest.raises(CanonicalWriteError, match="REPORT_VERSION_CONFLICT"):
+        write_canonical_plan(conflicting_replay, _metadata(), factory)
+
+    with factory() as session:
+        assert session.query(CanonicalReportVersion).count() == 1
+        assert session.query(CanonicalFinancialFact).count() == 1
+
+
+@pytest.mark.parametrize(
+    ("changed_field", "changed_value"),
+    (("revision_identity", "revision-2"), ("source_artifact_sha256", "c" * 64)),
+)
+def test_identical_version_replay_rejects_changed_revision_or_artifact(db, changed_field, changed_value):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    plan = _plan()
+    changed_fact = replace(plan.facts[0], **{changed_field: changed_value})
+    conflicting_replay = replace(
+        plan,
+        **{changed_field: changed_value},
+        facts=(changed_fact,),
+    )
+
+    with pytest.raises(CanonicalWriteError, match="REPORT_VERSION_CONFLICT"):
+        write_canonical_plan(conflicting_replay, _metadata(), factory)
+
+    with factory() as session:
+        assert session.query(CanonicalReportVersion).count() == 1
+        assert session.query(CanonicalFinancialFact).count() == 1
+
+
 def test_identical_version_replay_rejects_unresolved_supersession_target(db):
     _engine, factory = db
     write_canonical_plan(_plan(), _metadata(), factory)
@@ -1019,6 +1082,50 @@ def test_identical_version_replay_rejects_unresolved_supersession_target(db):
         versions = session.scalars(select(CanonicalReportVersion)).all()
         assert len(versions) == 1
         assert versions[0].supersedes_version_id is None
+
+
+def test_writer_and_pit_reject_predecessor_from_another_report(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    foreign_plan = _plan(version="version-3")
+    foreign_plan = replace(
+        foreign_plan,
+        report_id="report-2",
+        facts=tuple(replace(fact, report_id="report-2") for fact in foreign_plan.facts),
+    )
+    write_canonical_plan(foreign_plan, _metadata(), factory)
+
+    correction = _plan(
+        version="version-2", source_revision="revision-2", amount=15,
+        supersedes="version-3",
+    )
+    with pytest.raises(CanonicalWriteError, match="SUPERSESSION_TARGET_MISSING"):
+        write_canonical_plan(
+            correction,
+            _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+            factory,
+        )
+
+    with pytest.raises(CanonicalWriteError, match="REPORT_VERSION_CONFLICT"):
+        write_canonical_plan(_plan(supersedes="version-3"), _metadata(), factory)
+
+    with factory() as session:
+        first = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-1"))
+        foreign = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-3"))
+        first.supersedes_version_id = foreign.canonical_report_version_id
+        session.commit()
+
+    with factory() as session:
+        with pytest.raises(CanonicalQueryError, match="CANONICAL_SUPERSESSION_LINEAGE_INVALID"):
+            load_canonical_financial_facts(
+                session, 1, cutoff=datetime(2025, 5, 1, tzinfo=timezone.utc),
+            )
+
+    with factory() as session:
+        assert session.query(CanonicalReportVersion).count() == 2
+        assert session.query(CanonicalFinancialFact).count() == 2
 
 
 def test_correction_appends_a_report_version_and_pit_uses_publication_time(db):
@@ -1037,6 +1144,38 @@ def test_correction_appends_a_report_version_and_pit_uses_publication_time(db):
         assert before[0].value_origin == "SOURCE_REPORTED"
         assert after[0].value_integer == 15_000_000
         assert session.query(CanonicalReportVersion).count() == 2
+
+
+def test_correction_allows_adding_fact_with_new_period_identity(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    correction = _plan(
+        version="version-2", source_revision="revision-2", amount=15,
+        supersedes="version-1",
+    )
+    added_fact = replace(
+        correction.facts[0],
+        period_identity=("DURATION", (1404, 1, 1), (1404, 6, 31)),
+        source_coordinate="C3",
+        source_value_decimal=Decimal(17),
+        value_integer=17,
+    )
+
+    result = write_canonical_plan(
+        replace(correction, facts=(correction.facts[0], added_fact)),
+        _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+        factory,
+    )
+
+    assert result.inserted_count == 2
+    with factory() as session:
+        versions = session.scalars(select(CanonicalReportVersion).order_by(
+            CanonicalReportVersion.version_number,
+        )).all()
+        assert len(versions) == 2
+        assert session.query(CanonicalFinancialFact).filter(
+            CanonicalFinancialFact.report_version_id == versions[1].canonical_report_version_id,
+        ).count() == 2
 
 
 
@@ -1074,6 +1213,93 @@ def test_writer_rejects_correction_snapshot_that_omits_predecessor_fact(db):
         ).count() == 2
 
 
+def test_writer_rejects_unresolvable_predecessor_fact_identity(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+
+    with factory() as session:
+        fact = session.scalar(select(CanonicalFinancialFact))
+        dimension_set = session.get(CanonicalDimensionSet, fact.dimension_set_id)
+        dimension_set.canonical_key = ""
+        session.commit()
+
+    with pytest.raises(CanonicalWriteError, match="CORRECTION_SNAPSHOT_IDENTITY_UNRESOLVED"):
+        write_canonical_plan(
+            _plan(version="version-2", source_revision="revision-2", amount=15,
+                  supersedes="version-1"),
+            _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+            factory,
+        )
+
+    with factory() as session:
+        assert session.query(CanonicalReportVersion).count() == 1
+        assert session.query(CanonicalFinancialFact).count() == 1
+
+
+def test_writer_rejects_append_after_persisted_predecessor_snapshot_is_damaged(db):
+    _engine, factory = db
+    initial = _plan()
+    additional_fact = replace(
+        initial.facts[0],
+        period_identity=("DURATION", (1404, 1, 1), (1404, 6, 31)),
+        source_coordinate="B3",
+    )
+    write_canonical_plan(
+        replace(initial, facts=(initial.facts[0], additional_fact)),
+        _metadata(), factory,
+    )
+    correction = _plan(
+        version="version-2", source_revision="revision-2", amount=15,
+        supersedes="version-1",
+    )
+    correction_additional_fact = replace(
+        correction.facts[0],
+        period_identity=additional_fact.period_identity,
+        source_coordinate="B3",
+        source_value_decimal=Decimal(17),
+        value_integer=17,
+    )
+    write_canonical_plan(
+        replace(correction, facts=(correction.facts[0], correction_additional_fact)),
+        _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+        factory,
+    )
+
+    with factory() as session:
+        stored = session.scalars(select(CanonicalFinancialFact).join(
+            CanonicalReportVersion,
+            CanonicalReportVersion.canonical_report_version_id
+            == CanonicalFinancialFact.report_version_id,
+        ).where(
+            CanonicalReportVersion.external_version_id == "version-2",
+        ).order_by(
+            CanonicalFinancialFact.fact_id,
+        )).all()
+        session.delete(stored[0])
+        session.commit()
+
+    third_version = _plan(
+        version="version-3", source_revision="revision-3", amount=20,
+        supersedes="version-2",
+    )
+    third_additional_fact = replace(
+        third_version.facts[0],
+        period_identity=additional_fact.period_identity,
+        source_coordinate="B3",
+        source_value_decimal=Decimal(22),
+        value_integer=22,
+    )
+    with pytest.raises(CanonicalWriteError, match="CANONICAL_VERSION_SNAPSHOT_INCOMPLETE"):
+        write_canonical_plan(
+            replace(third_version, facts=(third_version.facts[0], third_additional_fact)),
+            _metadata(3, datetime(2025, 7, 1, tzinfo=timezone.utc), is_restated=True),
+            factory,
+        )
+
+    with factory() as session:
+        assert session.query(CanonicalReportVersion).count() == 2
+
+
 def test_writer_rejects_forked_report_version_supersession(db):
     _engine, factory = db
     write_canonical_plan(_plan(), _metadata(), factory)
@@ -1097,6 +1323,74 @@ def test_writer_rejects_forked_report_version_supersession(db):
         )).all()
         assert [row.external_version_id for row in versions] == ["version-1", "version-2"]
         assert versions[1].supersedes_version_id == versions[0].canonical_report_version_id
+
+
+def test_writer_rejects_blank_supersession_identity_without_creating_version(db):
+    _engine, factory = db
+    correction = _plan(
+        version="version-2", source_revision="revision-2", supersedes="",
+    )
+
+    with pytest.raises(CanonicalWriteError, match="SUPERSESSION_IDENTITY_INVALID"):
+        write_canonical_plan(
+            correction,
+            _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc)),
+            factory,
+        )
+
+    with factory() as session:
+        assert session.query(CanonicalReport).count() == 0
+        assert session.query(CanonicalReportVersion).count() == 0
+        assert session.query(CanonicalFinancialFact).count() == 0
+
+
+@pytest.mark.parametrize(
+    ("corruption", "error_code"),
+    (("fork", "CANONICAL_SUPERSESSION_LINEAGE_FORKED"),
+     ("cycle", "CANONICAL_SUPERSESSION_LINEAGE_CYCLE")),
+)
+def test_writer_rejects_new_version_when_existing_report_lineage_is_corrupt(
+    db, corruption, error_code,
+):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    write_canonical_plan(
+        _plan(version="version-2", source_revision="revision-2", amount=15,
+              supersedes="version-1"),
+        _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+        factory,
+    )
+    write_canonical_plan(
+        _plan(version="version-3", source_revision="revision-3", amount=18,
+              supersedes="version-2"),
+        _metadata(3, datetime(2025, 7, 1, tzinfo=timezone.utc)),
+        factory,
+    )
+
+    with factory() as session:
+        first = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-1"))
+        third = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-3"))
+        if corruption == "fork":
+            third.supersedes_version_id = first.canonical_report_version_id
+        else:
+            first.supersedes_version_id = third.canonical_report_version_id
+        session.commit()
+
+    with pytest.raises(CanonicalWriteError, match=error_code):
+        write_canonical_plan(
+            _plan(version="version-3", source_revision="revision-3", amount=18,
+                  supersedes="version-2"),
+            _metadata(3, datetime(2025, 7, 1, tzinfo=timezone.utc)),
+            factory,
+        )
+
+    with factory() as session:
+        assert session.query(CanonicalReportVersion).count() == 3
+        assert session.query(CanonicalReportVersion).filter(
+            CanonicalReportVersion.external_version_id == "version-3",
+        ).count() == 1
 
 
 def test_pit_reader_rejects_forked_supersession_lineage_from_direct_sql_state(db):
@@ -1160,6 +1454,31 @@ def test_pit_reader_rejects_future_fork_outside_cutoff(db):
             )
 
 
+def test_pit_reader_rejects_future_cycle_outside_cutoff(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    write_canonical_plan(
+        _plan(version="version-2", source_revision="revision-2", amount=15,
+              supersedes="version-1"),
+        _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+        factory,
+    )
+
+    with factory() as session:
+        first = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-1"))
+        second = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-2"))
+        first.supersedes_version_id = second.canonical_report_version_id
+        session.commit()
+
+    with factory() as session:
+        with pytest.raises(CanonicalQueryError, match="CANONICAL_SUPERSESSION_LINEAGE_CYCLE"):
+            load_canonical_financial_facts(
+                session, 1, cutoff=datetime(2025, 5, 1, tzinfo=timezone.utc),
+            )
+
+
 def test_pit_quality_order_prefers_audited_initial_over_later_unaudited_restatement(db):
     _engine, factory = db
     write_canonical_plan(_plan(), _metadata(), factory)
@@ -1195,7 +1514,7 @@ def test_canonical_query_fails_closed_on_unresolved_version_tie(db):
             )
 
 
-def test_canonical_query_does_not_fall_back_to_facts_from_an_older_report_version(db):
+def test_canonical_query_fails_closed_instead_of_falling_back_from_empty_newer_version(db):
     _engine, factory = db
     write_canonical_plan(_plan(), _metadata(), factory)
     second = _plan(version="version-2", source_revision="revision-2", amount=15,
@@ -1214,10 +1533,72 @@ def test_canonical_query_does_not_fall_back_to_facts_from_an_older_report_versio
         session.commit()
 
     with factory() as session:
-        rows = load_canonical_financial_facts(
-            session, 1, cutoff=datetime(2025, 7, 1),
-        )
-    assert rows == []
+        with pytest.raises(CanonicalQueryError, match="CANONICAL_VERSION_SNAPSHOT_INCOMPLETE"):
+            load_canonical_financial_facts(
+                session, 1, cutoff=datetime(2025, 7, 1),
+            )
+
+
+def test_canonical_query_rejects_partial_correction_snapshot(db):
+    _engine, factory = db
+    initial = _plan()
+    additional_fact = replace(
+        initial.facts[0],
+        period_identity=("DURATION", (1404, 1, 1), (1404, 6, 31)),
+        source_coordinate="B3",
+    )
+    write_canonical_plan(
+        replace(initial, facts=(initial.facts[0], additional_fact)),
+        _metadata(), factory,
+    )
+    correction = _plan(
+        version="version-2", source_revision="revision-2", amount=15,
+        supersedes="version-1",
+    )
+    correction_additional_fact = replace(
+        correction.facts[0],
+        period_identity=additional_fact.period_identity,
+        source_coordinate="B3",
+        source_value_decimal=Decimal(17),
+        value_integer=17,
+    )
+    write_canonical_plan(
+        replace(correction, facts=(correction.facts[0], correction_additional_fact)),
+        _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+        factory,
+    )
+
+    with factory() as session:
+        newer = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-2"))
+        newer_facts = session.scalars(select(CanonicalFinancialFact).where(
+            CanonicalFinancialFact.report_version_id == newer.canonical_report_version_id,
+        )).all()
+        assert len(newer_facts) == 2
+        session.delete(newer_facts[0])
+        session.commit()
+
+    with factory() as session:
+        with pytest.raises(CanonicalQueryError, match="CANONICAL_VERSION_SNAPSHOT_INCOMPLETE"):
+            load_canonical_financial_facts(
+                session, 1, cutoff=datetime(2025, 7, 1),
+            )
+
+
+def test_canonical_query_rejects_fact_provenance_from_another_version(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+
+    with factory() as session:
+        provenance = session.scalar(select(CanonicalFactProvenance))
+        provenance.source_identity = "different-source"
+        session.commit()
+
+    with factory() as session:
+        with pytest.raises(CanonicalQueryError, match="CANONICAL_FACT_PROVENANCE_VERSION_MISMATCH"):
+            load_canonical_financial_facts(
+                session, 1, cutoff=datetime(2025, 5, 1),
+            )
 
 
 def test_canonical_query_fails_closed_when_two_logical_reports_claim_same_fact_identity(db):
@@ -1399,8 +1780,9 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
                     session.add(fact)
                     session.flush()
                     session.add(CanonicalFactProvenance(
-                        fact_id=fact.fact_id, source_identity="fixture-workbook.xlsx",
-                        revision_identity=external_id, source_artifact_sha256="f" * 64,
+                        fact_id=fact.fact_id, source_identity=version.source_identity,
+                        revision_identity=version.revision_identity,
+                        source_artifact_sha256=version.source_artifact_sha256,
                         worksheet_ordinal=1, worksheet_name="Annual",
                         source_coordinate=f"{key}:{month}", source_value_kind="PRESENT_TEXT",
                         extraction_owner="integration-test", source_decimal_text=str(value),
@@ -1491,7 +1873,7 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
     )
     assert derived_operating_ref.available_at == datetime(2025, 4, 1)
     assert len(derived_operating_ref.source_refs) == 4
-    assert all(":source:fixture-workbook.xlsx:revision:version-2:coordinate:" in source_ref
+    assert all(":source:forecast-integration-source:revision:forecast-integration-version-2:coordinate:" in source_ref
                for source_ref in derived_operating_ref.source_refs)
     assert {ref.source for ref in refs if ref.source == "canonical_share_history"} == {
         "canonical_share_history",
@@ -1505,7 +1887,7 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
     assert all(ref.source_refs and all(item.startswith("canonical_report_version:")
                                        for item in ref.source_refs)
                for ref in financial_refs)
-    assert any(":source:fixture-workbook.xlsx:revision:version-2:coordinate:" in source_ref
+    assert any(":source:forecast-integration-source:revision:forecast-integration-version-2:coordinate:" in source_ref
                for ref in financial_refs for source_ref in ref.source_refs)
     assert all(ref.source != "normalized_financial_facts" for ref in refs)
 
@@ -1549,8 +1931,9 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
         session.add(tie_fact)
         session.flush()
         session.add(CanonicalFactProvenance(
-            fact_id=tie_fact.fact_id, source_identity="tie-workbook.xlsx",
-            revision_identity="tie-revision", source_artifact_sha256="a" * 64,
+            fact_id=tie_fact.fact_id, source_identity=tie_version.source_identity,
+            revision_identity=tie_version.revision_identity,
+            source_artifact_sha256=tie_version.source_artifact_sha256,
             worksheet_ordinal=1, worksheet_name="Annual", source_coordinate="REVENUE:TIE",
             source_value_kind="PRESENT_TEXT", extraction_owner="integration-test",
             source_decimal_text="777", source_token="777", approval_references_json="[]",
@@ -1564,6 +1947,10 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
         ).delete(synchronize_session=False)
         session.query(CanonicalFinancialFact).filter(
             CanonicalFinancialFact.report_version_id == tie_version.canonical_report_version_id,
+        ).delete(synchronize_session=False)
+        session.query(CanonicalReportVersion).filter(
+            CanonicalReportVersion.canonical_report_version_id
+            == tie_version.canonical_report_version_id,
         ).delete(synchronize_session=False)
         fallback_version = CanonicalReportVersion(
             canonical_report_id=session.scalar(select(CanonicalReport.canonical_report_id).where(
@@ -1594,8 +1981,9 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
         session.add(fallback_fact)
         session.flush()
         session.add(CanonicalFactProvenance(
-            fact_id=fallback_fact.fact_id, source_identity="fallback-workbook.xlsx",
-            revision_identity="fallback-revision", source_artifact_sha256="b" * 64,
+            fact_id=fallback_fact.fact_id, source_identity=fallback_version.source_identity,
+            revision_identity=fallback_version.revision_identity,
+            source_artifact_sha256=fallback_version.source_artifact_sha256,
             worksheet_ordinal=1, worksheet_name="Annual", source_coordinate="REVENUE:ZERO",
             source_value_kind="BLANK", extraction_owner="integration-test",
             source_decimal_text="0", source_token=None, approval_references_json="[]",
@@ -1606,7 +1994,7 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
     with factory.begin() as session:
         session.query(CanonicalFactProvenance).delete(synchronize_session=False)
         session.query(CanonicalFinancialFact).delete(synchronize_session=False)
-    with pytest.raises(CanonicalReadError, match="CANONICAL_FACTS_MISSING"):
+    with pytest.raises(CanonicalQueryError, match="CANONICAL_VERSION_SNAPSHOT_INCOMPLETE"):
         run_service()
 
     # No bindings preserve the legacy default. These are the actual legacy

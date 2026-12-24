@@ -173,7 +173,12 @@ def _write_in_transaction(
     ))
     if existing is not None:
         report = session.get(CanonicalReport, existing.canonical_report_id)
-        if report is None or not _same_version(session, existing, report, plan, metadata, company_id, industry_code, template_version_id):
+        if report is None:
+            raise CanonicalWriteError("REPORT_VERSION_CONFLICT")
+        _validate_report_supersession_lineage(
+            session, report.canonical_report_id, report.company_id,
+        )
+        if not _same_version(session, existing, report, plan, metadata, company_id, industry_code, template_version_id):
             raise CanonicalWriteError("REPORT_VERSION_CONFLICT")
         old_facts = session.scalars(select(CanonicalFinancialFact).where(
             CanonicalFinancialFact.report_version_id == existing.canonical_report_version_id
@@ -185,7 +190,11 @@ def _write_in_transaction(
         assert ingestion_id is not None
         return CanonicalWriteResult(ingestion_id, existing.canonical_report_version_id, 0, duplicates)
 
-    report = session.scalar(select(CanonicalReport).where(CanonicalReport.external_report_id == plan.report_id))
+    # Serialize version appends for an existing report on databases that
+    # support row locks. SQLite still relies on its transaction write lock.
+    report = session.scalar(select(CanonicalReport).where(
+        CanonicalReport.external_report_id == plan.report_id,
+    ).with_for_update())
     if report is None:
         report = CanonicalReport(
             external_report_id=plan.report_id, company_id=company_id,
@@ -196,6 +205,9 @@ def _write_in_transaction(
     elif (report.company_id != company_id or report.report_type_id != first.report_type_id
           or report.title != metadata.title):
         raise CanonicalWriteError("REPORT_IDENTITY_CONFLICT")
+    _validate_report_supersession_lineage(
+        session, report.canonical_report_id, report.company_id,
+    )
 
     reused_revision = session.scalar(select(CanonicalReportVersion).where(
         CanonicalReportVersion.canonical_report_id == report.canonical_report_id,
@@ -221,7 +233,7 @@ def _write_in_transaction(
         prior = session.scalar(select(CanonicalReportVersion).where(
             CanonicalReportVersion.external_version_id == plan.supersedes_version_id,
             CanonicalReportVersion.canonical_report_id == report.canonical_report_id,
-        ))
+        ).with_for_update())
         if prior is None:
             raise CanonicalWriteError("SUPERSESSION_TARGET_MISSING")
         existing_successor = session.scalar(select(CanonicalReportVersion.canonical_report_version_id).where(
@@ -440,6 +452,10 @@ def _validate_plan_envelope(plan: CanonicalPersistencePlan, metadata: ReportWrit
             or not isinstance(plan.report_version_id, str) or not plan.report_version_id.strip()
             or not isinstance(plan.facts, tuple) or not plan.facts):
         raise CanonicalWriteError("PLAN_IDENTITY_INVALID")
+    if (plan.supersedes_version_id is not None
+            and (not isinstance(plan.supersedes_version_id, str)
+                 or not plan.supersedes_version_id.strip())):
+        raise CanonicalWriteError("SUPERSESSION_IDENTITY_INVALID")
     if not is_sha256(plan.source_artifact_sha256):
         raise CanonicalWriteError("SOURCE_HASH_INVALID")
     if plan.atomicity_unit != "REPORT_VERSION" or plan.transaction_owner != "WRITER":
@@ -774,6 +790,7 @@ def _same_version(session: Session, version: CanonicalReportVersion, report: Can
         if supersedes_id is None:
             return False
     return all((
+        report.external_report_id == plan.report_id,
         report.company_id == company_id,
         report.report_type_id == first.report_type_id,
         report.title == metadata.title,
@@ -787,6 +804,7 @@ def _same_version(session: Session, version: CanonicalReportVersion, report: Can
         version.source_artifact_sha256 == normalize_sha256(plan.source_artifact_sha256),
         version.extraction_standard_id == plan.extraction_standard_id,
         version.extraction_standard_approval_ref == plan.extraction_standard_approval_ref,
+        version.extraction_owner == first.extraction_owner,
         version.template_id == first.template_id,
         version.template_version == first.template_version,
         version.template_sha256 == normalize_sha256(first.template_sha256),
@@ -804,25 +822,27 @@ def _validate_correction_snapshot(
     company_id: int,
 ) -> None:
     """A correction may add facts, but cannot silently omit predecessor facts."""
-    prior_rows = session.scalars(select(CanonicalFinancialFact).where(
-        CanonicalFinancialFact.report_version_id == prior.canonical_report_version_id
-    )).all()
-    prior_identities = {
-        (row.period_id, row.metric_id, row.dimension_set_id) for row in prior_rows
-    }
-    submitted_identities: set[tuple[int, int, int]] = set()
-    for fact in facts:
-        kind, start, end = fact.period_identity
-        period_id = session.scalar(select(CanonicalFinancialPeriod.period_id).where(
-            CanonicalFinancialPeriod.company_id == company_id,
-            CanonicalFinancialPeriod.temporal_type == kind,
-            CanonicalFinancialPeriod.start_year == start[0],
-            CanonicalFinancialPeriod.start_month == start[1],
-            CanonicalFinancialPeriod.start_day == start[2],
-            CanonicalFinancialPeriod.end_year == end[0],
-            CanonicalFinancialPeriod.end_month == end[1],
-            CanonicalFinancialPeriod.end_day == end[2],
+    prior_rows = session.execute(
+        select(CanonicalFinancialFact, CanonicalFinancialPeriod, CanonicalDimensionSet)
+        .join(CanonicalFinancialPeriod,
+              CanonicalFinancialPeriod.period_id == CanonicalFinancialFact.period_id)
+        .join(CanonicalDimensionSet,
+              CanonicalDimensionSet.dimension_set_id == CanonicalFinancialFact.dimension_set_id)
+        .where(CanonicalFinancialFact.report_version_id == prior.canonical_report_version_id)
+    ).all()
+    prior_identities: set[tuple[object, ...]] = set()
+    for row, period, dimension_set in prior_rows:
+        if period.company_id != company_id or not dimension_set.canonical_key:
+            raise CanonicalWriteError("CORRECTION_SNAPSHOT_IDENTITY_UNRESOLVED")
+        prior_identities.add((
+            period.temporal_type,
+            (period.start_year, period.start_month, period.start_day),
+            (period.end_year, period.end_month, period.end_day),
+            row.metric_id,
+            dimension_set.canonical_key,
         ))
+    submitted_identities: set[tuple[object, ...]] = set()
+    for fact in facts:
         metric_id = session.scalar(select(CanonicalIdentityBinding.internal_id).where(
             CanonicalIdentityBinding.identity_kind == "metric",
             CanonicalIdentityBinding.external_identity == fact.metric_id,
@@ -830,14 +850,96 @@ def _validate_correction_snapshot(
         ))
         key_text = json.dumps(fact.dimensions, ensure_ascii=False, separators=(",", ":"))
         dimension_key = hashlib.sha256(key_text.encode("utf-8")).hexdigest()
-        dimension_set_id = session.scalar(select(CanonicalDimensionSet.dimension_set_id).where(
-            CanonicalDimensionSet.canonical_key == dimension_key
-        ))
-        if period_id is None or metric_id is None or dimension_set_id is None:
+        if metric_id is None:
             raise CanonicalWriteError("CORRECTION_SNAPSHOT_IDENTITY_UNRESOLVED")
-        submitted_identities.add((period_id, metric_id, dimension_set_id))
+        submitted_identities.add((*fact.period_identity, metric_id, dimension_key))
     if not prior_identities.issubset(submitted_identities):
         raise CanonicalWriteError("CORRECTION_SNAPSHOT_INCOMPLETE")
+
+
+def _validate_report_supersession_lineage(
+    session: Session,
+    report_id: int,
+    company_id: int,
+) -> None:
+    """Reject writes and replays when any persisted version in this report is corrupt."""
+    versions = session.scalars(select(CanonicalReportVersion).where(
+        CanonicalReportVersion.canonical_report_id == report_id,
+    )).all()
+    by_id = {item.canonical_report_version_id: item for item in versions}
+    children: dict[int, list[int]] = {}
+
+    for version in versions:
+        parent_id = version.supersedes_version_id
+        if parent_id is None:
+            continue
+        parent = by_id.get(parent_id)
+        if parent is None:
+            raise CanonicalWriteError("CANONICAL_SUPERSESSION_LINEAGE_INVALID")
+        children.setdefault(parent_id, []).append(version.canonical_report_version_id)
+
+    if any(len(child_ids) > 1 for child_ids in children.values()):
+        raise CanonicalWriteError("CANONICAL_SUPERSESSION_LINEAGE_FORKED")
+
+    completed: set[int] = set()
+    for version in versions:
+        current_id = version.canonical_report_version_id
+        path: set[int] = set()
+        while current_id not in completed:
+            if current_id in path:
+                raise CanonicalWriteError("CANONICAL_SUPERSESSION_LINEAGE_CYCLE")
+            path.add(current_id)
+            current = by_id[current_id]
+            parent_id = current.supersedes_version_id
+            if parent_id is None:
+                break
+            current_id = parent_id
+        completed.update(path)
+
+    version_ids = set(by_id)
+    facts = session.execute(
+        select(
+            CanonicalFinancialFact.report_version_id,
+            CanonicalFinancialFact.period_id,
+            CanonicalFinancialFact.metric_id,
+            CanonicalFinancialFact.dimension_set_id,
+            CanonicalFinancialPeriod.company_id,
+            CanonicalFactProvenance.fact_id,
+            CanonicalFactProvenance.source_identity,
+            CanonicalFactProvenance.revision_identity,
+            CanonicalFactProvenance.source_artifact_sha256,
+        )
+        .outerjoin(CanonicalFinancialPeriod,
+                   CanonicalFinancialPeriod.period_id == CanonicalFinancialFact.period_id)
+        .outerjoin(CanonicalFactProvenance,
+                   CanonicalFactProvenance.fact_id == CanonicalFinancialFact.fact_id)
+        .where(CanonicalFinancialFact.report_version_id.in_(version_ids))
+    ).all()
+    identities_by_version: dict[int, set[tuple[int, int, int]]] = {
+        version_id: set() for version_id in version_ids
+    }
+    for (version_id, period_id, metric_id, dimension_set_id, period_company_id,
+         provenance_fact_id,
+         provenance_source, provenance_revision, provenance_hash) in facts:
+        version = by_id[version_id]
+        if period_company_id != company_id:
+            raise CanonicalWriteError("CANONICAL_FACT_SCOPE_INVALID")
+        if provenance_fact_id is None:
+            raise CanonicalWriteError("CANONICAL_FACT_PROVENANCE_INCOMPLETE")
+        if (provenance_source != version.source_identity
+                or provenance_revision != version.revision_identity
+                or provenance_hash != version.source_artifact_sha256):
+            raise CanonicalWriteError("CANONICAL_FACT_PROVENANCE_VERSION_MISMATCH")
+        identities_by_version[version_id].add((period_id, metric_id, dimension_set_id))
+
+    for version_id, version in by_id.items():
+        identities = identities_by_version[version_id]
+        if not identities:
+            raise CanonicalWriteError("CANONICAL_VERSION_SNAPSHOT_INCOMPLETE")
+        if version.supersedes_version_id is not None:
+            predecessor_identities = identities_by_version[version.supersedes_version_id]
+            if not predecessor_identities.issubset(identities):
+                raise CanonicalWriteError("CANONICAL_VERSION_SNAPSHOT_INCOMPLETE")
 
 def _matches_existing_facts(session: Session, rows: list[CanonicalFinancialFact], facts: tuple[PlannedFact, ...],
                             company_id: int, metadata: ReportWriteMetadata) -> bool:
@@ -873,7 +975,18 @@ def _matches_existing_facts(session: Session, rows: list[CanonicalFinancialFact]
             return False
         provenance = session.scalar(select(CanonicalFactProvenance).where(CanonicalFactProvenance.fact_id == row.fact_id))
         refs_json = json.dumps(fact.approval_references, ensure_ascii=False, separators=(",", ":"))
-        if provenance is None or provenance.source_identity != fact.source_identity or provenance.revision_identity != fact.revision_identity or provenance.source_artifact_sha256 != normalize_sha256(fact.source_artifact_sha256) or provenance.worksheet_ordinal != fact.worksheet_ordinal or provenance.worksheet_name != fact.worksheet_name or provenance.source_coordinate != fact.source_coordinate or provenance.source_value_kind != fact.source_value_kind or provenance.source_decimal_text != format(fact.source_value_decimal, "f") or provenance.source_token != fact.source_token or provenance.approval_references_json != refs_json:
+        if (provenance is None
+                or provenance.source_identity != fact.source_identity
+                or provenance.revision_identity != fact.revision_identity
+                or provenance.source_artifact_sha256 != normalize_sha256(fact.source_artifact_sha256)
+                or provenance.worksheet_ordinal != fact.worksheet_ordinal
+                or provenance.worksheet_name != fact.worksheet_name
+                or provenance.source_coordinate != fact.source_coordinate
+                or provenance.source_value_kind != fact.source_value_kind
+                or provenance.extraction_owner != fact.extraction_owner
+                or provenance.source_decimal_text != format(fact.source_value_decimal, "f")
+                or provenance.source_token != fact.source_token
+                or provenance.approval_references_json != refs_json):
             return False
     return True
 

@@ -273,6 +273,8 @@ def load_canonical_financial_facts(
     publication time. Remaining business-priority ties fail closed. A period
     end never substitutes for publication.
     """
+    if not isinstance(cutoff, datetime):
+        raise CanonicalQueryError("CANONICAL_CUTOFF_INVALID")
     version_scope = [
         CanonicalReport.company_id == company_id,
         CanonicalReportVersion.publication_datetime <= _utc_naive(cutoff),
@@ -339,6 +341,12 @@ def load_canonical_financial_facts(
         tuple[CanonicalFactAtCutoff, tuple[bool, bool, datetime], int],
     ] = {}
     for fact, period, version, report, provenance in rows:
+        if period.company_id != report.company_id:
+            raise CanonicalQueryError("CANONICAL_FACT_SCOPE_INVALID")
+        if (provenance.source_identity != version.source_identity
+                or provenance.revision_identity != version.revision_identity
+                or provenance.source_artifact_sha256 != version.source_artifact_sha256):
+            raise CanonicalQueryError("CANONICAL_FACT_PROVENANCE_VERSION_MISMATCH")
         dimensions = tuple(sorted(session.execute(
             select(CanonicalDimensionMember.dimension_id,
                    CanonicalDimensionMember.dimension_value_id)
@@ -429,6 +437,72 @@ def _validate_visible_supersession_lineage(
                 break
             current_id = parent_id
         completed.update(path)
+
+    _validate_complete_version_snapshots(session, all_versions)
+
+
+def _validate_complete_version_snapshots(
+    session: Session,
+    versions: list[CanonicalReportVersion],
+) -> None:
+    """Reject empty, provenance-incomplete, or partial correction snapshots."""
+    version_ids = {item.canonical_report_version_id for item in versions}
+    if not version_ids:
+        return
+    rows = session.execute(
+        select(
+            CanonicalFinancialFact.report_version_id,
+            CanonicalFinancialFact.period_id,
+            CanonicalFinancialFact.metric_id,
+            CanonicalFinancialFact.dimension_set_id,
+            CanonicalFinancialPeriod.company_id,
+            CanonicalReport.company_id,
+            CanonicalFactProvenance.fact_id,
+            CanonicalFactProvenance.source_identity,
+            CanonicalFactProvenance.revision_identity,
+            CanonicalFactProvenance.source_artifact_sha256,
+            CanonicalReportVersion.source_identity,
+            CanonicalReportVersion.revision_identity,
+            CanonicalReportVersion.source_artifact_sha256,
+        )
+        .join(CanonicalReportVersion,
+              CanonicalReportVersion.canonical_report_version_id
+              == CanonicalFinancialFact.report_version_id)
+        .outerjoin(CanonicalFinancialPeriod,
+                   CanonicalFinancialPeriod.period_id == CanonicalFinancialFact.period_id)
+        .join(CanonicalReport,
+              CanonicalReport.canonical_report_id
+              == CanonicalReportVersion.canonical_report_id)
+        .outerjoin(CanonicalFactProvenance,
+                   CanonicalFactProvenance.fact_id == CanonicalFinancialFact.fact_id)
+        .where(CanonicalFinancialFact.report_version_id.in_(version_ids))
+    ).all()
+    identities_by_version: dict[int, set[tuple[int, int, int]]] = {
+        version_id: set() for version_id in version_ids
+    }
+    for (version_id, period_id, metric_id, dimension_set_id, period_company_id,
+         report_company_id, provenance_fact_id,
+         provenance_source, provenance_revision, provenance_hash,
+         version_source, version_revision, version_hash) in rows:
+        if period_company_id is None or period_company_id != report_company_id:
+            raise CanonicalQueryError("CANONICAL_FACT_SCOPE_INVALID")
+        if provenance_fact_id is None:
+            raise CanonicalQueryError("CANONICAL_FACT_PROVENANCE_INCOMPLETE")
+        if (provenance_source != version_source
+                or provenance_revision != version_revision
+                or provenance_hash != version_hash):
+            raise CanonicalQueryError("CANONICAL_FACT_PROVENANCE_VERSION_MISMATCH")
+        identities_by_version[version_id].add((period_id, metric_id, dimension_set_id))
+
+    by_id = {item.canonical_report_version_id: item for item in versions}
+    for version_id, version in by_id.items():
+        identities = identities_by_version[version_id]
+        if not identities:
+            raise CanonicalQueryError("CANONICAL_VERSION_SNAPSHOT_INCOMPLETE")
+        if version.supersedes_version_id is not None:
+            predecessor_identities = identities_by_version[version.supersedes_version_id]
+            if not predecessor_identities.issubset(identities):
+                raise CanonicalQueryError("CANONICAL_VERSION_SNAPSHOT_INCOMPLETE")
 
 
 def _utc_naive(value: datetime) -> datetime:
