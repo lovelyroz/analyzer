@@ -390,47 +390,46 @@ def _validate_visible_supersession_lineage(
     session: Session,
     versions: list[CanonicalReportVersion],
 ) -> None:
-    """Reject malformed visible correction chains, including direct-SQL forks."""
-    by_id = {item.canonical_report_version_id: item for item in versions}
-    parent_ids = {
-        item.supersedes_version_id for item in versions
-        if item.supersedes_version_id is not None
-    }
-    parents = {}
-    if parent_ids:
-        parents = {
-            item.canonical_report_version_id: item
-            for item in session.scalars(select(CanonicalReportVersion).where(
-                CanonicalReportVersion.canonical_report_version_id.in_(parent_ids)
-            )).all()
-        }
+    """Validate the complete persisted lineage for every report in the PIT set.
 
+    A future-dated child can still prove that a visible parent has a fork.
+    Likewise, a cycle or broken ancestor outside the cutoff remains corrupt
+    lineage and must not be hidden by the PIT boundary.
+    """
+    report_ids = {item.canonical_report_id for item in versions}
+    all_versions = session.scalars(select(CanonicalReportVersion).where(
+        CanonicalReportVersion.canonical_report_id.in_(report_ids)
+    )).all()
+    by_id = {item.canonical_report_version_id: item for item in all_versions}
     children: dict[int, list[int]] = {}
-    for version in versions:
+
+    for version in all_versions:
         parent_id = version.supersedes_version_id
         if parent_id is None:
             continue
-        parent = by_id.get(parent_id) or parents.get(parent_id)
+        parent = by_id.get(parent_id)
         if parent is None or parent.canonical_report_id != version.canonical_report_id:
             raise CanonicalQueryError("CANONICAL_SUPERSESSION_LINEAGE_INVALID")
-        if parent_id in by_id:
-            children.setdefault(parent_id, []).append(version.canonical_report_version_id)
+        children.setdefault(parent_id, []).append(version.canonical_report_version_id)
 
     if any(len(child_ids) > 1 for child_ids in children.values()):
         raise CanonicalQueryError("CANONICAL_SUPERSESSION_LINEAGE_FORKED")
 
-    for version in versions:
-        visited: set[int] = set()
-        current = version
-        while current.supersedes_version_id is not None:
-            current_id = current.canonical_report_version_id
-            if current_id in visited:
+    completed: set[int] = set()
+    for version in all_versions:
+        current_id = version.canonical_report_version_id
+        path: set[int] = set()
+        while current_id not in completed:
+            if current_id in path:
                 raise CanonicalQueryError("CANONICAL_SUPERSESSION_LINEAGE_CYCLE")
-            visited.add(current_id)
-            parent = by_id.get(current.supersedes_version_id)
-            if parent is None:
+            path.add(current_id)
+            current = by_id[current_id]
+            parent_id = current.supersedes_version_id
+            if parent_id is None:
                 break
-            current = parent
+            current_id = parent_id
+        completed.update(path)
+
 
 def _utc_naive(value: datetime) -> datetime:
     if value.tzinfo is None:
