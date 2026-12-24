@@ -5103,3 +5103,19 @@ Reconciled the final `reply.md` handoff and current source for the canonical ver
 - N1 → N2 → N3 is the default delivery order. Task 037 is upstream of Task 019; Task 035 depends on 009/021/025; N3 depends on N1 period/PIT/migration evidence and N2 semantic/Feed/Share decisions.
 - Created one compact active report per new Wave. Old W0–W8 reports are retained as historical evidence only; they are no longer active execution units. No historical report or source evidence was deleted.
 - Master Packet dashboard and Wave Plan were reconciled. No formal Task status, AC, code, ORM, schema, migration, operational DB or data changed. No tests were run by the assistant.
+
+
+## DB-WL-280 — N1 owner-run test results after inspector fixture correction (2026-12-24)
+
+The owner confirmed that the terminal pytest output appended to root `reply.md` is the authoritative run and was executed after the inspector regression fixture correction. The agent's prose claim of zero tests run is disregarded; terminal output controls.
+
+- Period/Stage 5/canonical queries: 331 passed (4.90s).
+- Canonical writer/adapter/Stage 6: 87 passed (17.43s).
+- Excel/CODAL/Market-FX: 49 passed (17.45s).
+- OHLC/FX/ShareHistory: 52 passed (4.75s).
+- Migration 12/integrity/template catalog: 79 passed (14.89s).
+- Historical-v9/rehearsal/SQLite safety: 20 passed (2.86s).
+- Migration inspector/transactions/Migration 2 FK retrofit: 18 passed (1.21s).
+- **Total: 636 passed; zero failures reported.** The final group includes the corrected inspector regression fixture using `sqlite3.Row`, superseding the earlier 17-pass/1-fail result.
+
+The local working-tree SHA was not included in the terminal output; do not attribute these results to a specific commit. Do not repeat the same test bundle solely for confirmation. If subsequent changes touch tested files, run only the affected focused tests. These results do not resolve real-source, live-connection, target-preservation or migration-authorization owner gates. No operational DB or real migration was accessed/executed. N1 Tasks remain PARTIAL and Wave remains NOT BASELINED pending formal AC and owner-evidence reconciliation.
