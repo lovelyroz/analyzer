@@ -5094,3 +5094,12 @@ Reconciled the final `reply.md` handoff and current source for the canonical ver
 - Agent-reported final focused result: **70 passed in 19.60s** for `python -m pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_queries.py`. The earlier 66-pass result in the same reply is superseded by the later 70-pass report. Assistant did not run pytest.
 - Master Packet §9.369 and W8 report updated. Task 036 remains PARTIAL and W8 remains OPEN / NOT BASELINED because this engineering closure does not satisfy the separate historical Migration 9, installed-target, production approval/workbook and remaining W8 exit gates. No formal Task status, AC denominator or Wave status changed.
 - `reply.md` cleared after its durable implementation and test evidence were reconciled into the Master Packet, W8 report and this work log.
+
+
+## DB-WL-279 — W0–W8 execution allocation superseded by three consolidated Waves (2026-12-24)
+
+- Replaced the active W0–W8 execution allocation with three consolidated Waves in the Wave Execution Plan: N1 (Tasks 002/004/005/008/010/011/012), N2 (007/009/021/022/023/025/035/037), and N3 (016/019/020/026/033/036).
+- All 21 Tasks with active residual work are assigned exactly once. The 17 DONE Tasks are excluded. Tasks 001/003/027 remain formally PARTIAL but have no open action in the agreed W2 scope; they are explicit carryovers, not reopened work.
+- N1 → N2 → N3 is the default delivery order. Task 037 is upstream of Task 019; Task 035 depends on 009/021/025; N3 depends on N1 period/PIT/migration evidence and N2 semantic/Feed/Share decisions.
+- Created one compact active report per new Wave. Old W0–W8 reports are retained as historical evidence only; they are no longer active execution units. No historical report or source evidence was deleted.
+- Master Packet dashboard and Wave Plan were reconciled. No formal Task status, AC, code, ORM, schema, migration, operational DB or data changed. No tests were run by the assistant.
