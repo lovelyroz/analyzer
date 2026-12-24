@@ -1,74 +1,91 @@
-# Database Configuration — Wave Execution Plan V1
+# Database Configuration — Consolidated Wave Execution Plan (V2)
 
-**Authority:** The Master Working Packet remains the sole formal authority for Task IDs, Outcomes, Acceptance Criteria, dependencies and formal statuses. This file assigns existing Database Configuration Tasks to execution/control Waves; it does not create or redefine Tasks.
+**Authority:** The Master Working Packet remains the sole formal authority for Task IDs, Outcomes, Acceptance Criteria, dependencies and formal statuses. This plan only groups existing Tasks into executable Waves; it does not create or redefine Tasks.
 
-**Task inventory baseline (current 2026-12-21):** Master Packet contains **41 Tasks: 14 DONE / 26 PARTIAL / 1 OPEN** (status-weighted progress 65.85%). The original W0–W8 allocation below covers **38 Tasks**: 12 DONE carry-forwards under W0 and 26 PARTIAL execution members across W1–W8. Tasks 039–041 are separately registered workstreams and are deliberately outside W0–W8 allocation: Task 039 DONE (8/8), Task 040 DONE (4/4), Task 041 OPEN (7/8 AC). Thus the 41-Task dashboard must not be confused with the 38-Task Wave allocation. Task 036 = DB-IMPL-001 and Task 037 = DB-IMPL-003 remain part of the original 38-Task allocation; DB-DES-036/037 are design-document identifiers, not task identities.
+**Supersession:** This three-wave allocation supersedes the former W0–W8 execution allocation. W0–W8 reports remain historical evidence and are not active Waves. Completed Tasks are not reopened. No formal Task status or AC is changed by this reassignment.
 
-## Final Wave allocation
+## Remaining Task inventory
 
-| Wave | Title | Task IDs | Count | Purpose |
+Current formal register: **41 Tasks = 17 DONE / 24 PARTIAL / 0 OPEN**.
+
+- **17 DONE:** excluded from execution Waves; retain their existing acceptance evidence.
+- **21 PARTIAL with active residual work:** assigned exactly once to N1–N3 below.
+- **3 PARTIAL carryovers with no remaining action in their agreed W2 scope:** Tasks **001, 003 and 027**. Their formal status remains PARTIAL because their independent numbered AC denominator was not established. Do not reopen them or create work merely to force a DONE label. Revisit only if the authoritative Task Outcome/AC is formally baselined or a reproducible regression is found.
+
+| New Wave | Title | Task IDs | Count | Purpose |
 |---|---|---|---:|---|
-| W0 | Inventory & baseline reconciliation | 006, 014, 015, 018, 024, 028, 029, 030, 031, 032, 034, 038 (DONE carry-forward) | 12 carry-forwards | Preserve the 12 DONE carry-forwards; W0 inventory is CLOSED after Task 036/037 registration; do not reopen any DONE Task. |
-| W1 | Integrity parity & model tests | 013, 017 | 2 | Database integrity parity and model/migration verification. |
-| W2 | Schema/entity audit & CODAL readiness | 001, 003, 027 | 3 | Schema, Entity/Industry and CODAL readiness evidence. |
-| W3 | Report/Period/PIT/atomicity | 002, 004, 008, 010 | 4 | Report identity, period semantics, PIT and ingestion atomicity. |
-| W4 | Migration & environment | 005, 011, 012 | 3 | Existing environment evidence and approved migration scope. |
-| W5 | BANK standards & semantic mapping | 007, 022, 023 | 3 | BANK reporting standards and metric/mapping semantics. |
-| W6 | Shared BANK Template & Excel Adapter | 016, 033 | 2 | Shared Template, adapter readiness and workbook acceptance. |
-| W7 | Market/FX/Share standards & ingestion | 009, 021, 025, 035, 037 | 5 | Market/FX/Share contracts, input standards, atomic ingestion and canonical share-count history. |
-| W8 | Canonical end-to-end & exit | 019, 020, 026, 036 | 4 | Canonical database/Excel Writer implementation, integration/downstream verification and final exit assessment. |
+| **N1** | Period, PIT and Migration Safety Foundation | 002, 004, 005, 008, 010, 011, 012 | 7 | Resolve report/period/PIT/atomicity foundations; establish installed-environment evidence and safe migration readiness/rehearsal. |
+| **N2** | Semantic Standards and Market/FX/Share Feeds | 007, 009, 021, 022, 023, 025, 035, 037 | 8 | Complete BANK Metric/Dimension standards and non-financial Feed contracts, atomic Market/FX ingestion and canonical ShareHistory. |
+| **N3** | Canonical Excel Delivery and Final Exit | 016, 019, 020, 026, 033, 036 | 6 | Complete shared Template/Adapter acceptance, canonical Excel integration and downstream contracts, then final exit assessment. |
 
-## Current Wave status snapshot — 2026-12-23
+**Allocation check:** 7 + 8 + 6 = 21 active Tasks. No active Task is omitted or assigned twice. Tasks 001/003/027 are explicitly excluded as formal-status carryovers; DONE Tasks are excluded.
 
-| Wave | Current disposition | Acceptance progress |
-|---|---|---|
-| W0 | CLOSED — inventory/control baseline | Not applicable; no AC percentage |
-| W1 | CLOSED — Tasks 013 and 017 are DONE under Master Packet §9.257 | NOT BASELINED; Task 017 has no numbered AC denominator |
-| W2 | CLOSED for its defined scope under Master Packet §9.357; formal member Task labels remain PARTIAL where separate AC denominators are unavailable | NOT BASELINED |
-| W3 | OPEN — Tasks 002, 004, 008 and 010 remain PARTIAL; the CODAL replay metadata gap is fixed, while owner evidence and formal Task AC authority remain unresolved | NOT BASELINED |
-| W4 | OPEN — migration and installed-environment acceptance remains incomplete | NOT BASELINED |
-| W5 | OPEN — BANK semantic/source acceptance remains incomplete | NOT BASELINED |
-| W6 | Delivery blocked by owner evidence; Tasks 016/033 remain PARTIAL | 10/15 AC = 66.7% |
-| W7 | OPEN — owner evidence/verification remains pending | NOT BASELINED |
-| W8 | OPEN — final exit and upstream owner evidence remain pending | NOT BASELINED |
+## Dependency and execution order
 
-Tasks 039–041 are tracked separately from W0–W8; their statuses are reported in the 41-Task dashboard and Master Packet, not added to a Wave denominator.
+Default delivery order: **N1 → N2 → N3**.
 
-## Assignment invariants
+1. **N1 → N2:** N1 establishes the Report/Period/PIT, transaction and migration/installed-target boundaries. N2 may perform read-only Discovery earlier, but no implementation may assume a migration is installed or a target is approved.
+2. **N2 internal dependencies:** Task 035 consumes the contracts in 009/021/025. Task 037 establishes canonical ShareHistory before Task 019 accepts Stage 5 weighted-share behavior in N3. Tasks 007/022/023 establish semantic Metric/Dimension and BANK standard decisions before N3 Template/Adapter acceptance.
+3. **N2 → N3:** N3 depends on approved semantics, Feed/Share boundaries, and N1's period/PIT/migration evidence. Candidate workbooks, mappings or templates are not production-approved until the owner evidence required by their original Task Outcomes is present.
+4. **N3 final gate:** Task 020 is assessed last, after the relevant Outcomes in N1 and N2 and the canonical Excel/downstream work in N3 have evidence. It must not be used to bypass an upstream blocker.
 
-1. The W0–W8 allocation covers 38 Tasks: 12 DONE carry-forwards and 26 PARTIAL Tasks. The project dashboard is now 41 Tasks because separately tracked Tasks 039–041 add two DONE and one OPEN; do not merge those populations or alter the original Wave denominators. Task 036/DB-IMPL-001 and Task 037/DB-IMPL-003 are included in the original 38.
-2. The 12 DONE Tasks are recorded under W0 for inventory coverage only. Their formal status remains DONE; they are not execution work and are not reopened absent owner instruction or proven regression against original Outcome/AC.
-3. Task 035 / DB-ING-008 is confirmed PARTIAL in Master Packet §9.33 and assigned to W7 for delivery. W0 verifies its formal title/status and known residual boundaries only.
-4. Task 036 and Task 037 are no longer unresolved. Task 036 maps to DB-IMPL-001 (Master Packet §9.45–§9.49; canonical database/Excel Writer) and Task 037 maps to DB-IMPL-003 (§9.50; canonical share-count history). Their existing implementation reports provide the task scopes and evidence. DB-DES-036/037 remain design-document IDs and are not used as task definitions.
-5. W1–W8 membership does not imply that all Tasks are ready. Each Wave must complete Discovery and freeze its contract before Delivery.
-6. Dependency order and shared mutable resource conflicts must be verified in each Wave Discovery. If evidence shows an unsafe dependency, adjust sequencing/membership through documented reconciliation without changing Task Outcomes/ACs.
-7. Wave progress remains NOT BASELINED until every active member Task's complete authoritative AC inventory is reconciled. W0 uses a coverage checklist, not a fabricated AC percentage.
-8. Task status and Wave completion are independent. BLOCKED/PARTIAL criteria remain visible and in progress denominators.
-9. This plan assigns the original 38-Task W0–W8 population. The current Master Packet dashboard has 41 Tasks because Tasks 039–041 are separate workstreams and are not members of W0–W8. Other project task registers retain their own authorities and require a separate wave plan.
+## Wave contracts — scope and non-negotiable boundaries
 
-## Execution order
+### N1 — Period, PIT and Migration Safety Foundation
 
-Default order: W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8. A later Wave may begin Discovery or collect owner inputs earlier only when its dependencies permit; Delivery may be parallelized only after explicit shared-resource/dependency review.
+**Members:** 002, 004, 005, 008, 010, 011, 012.
 
-**Mandatory delivery gate:** Each Wave must satisfy the current governing [Project Execution Control Protocol](بخش کنترل اجرای Wave در همین Wave Plan) before a delivery prompt is issued. The existing assignment/order does not itself establish eligibility. A complete AC traceability matrix, consolidated owner request, one final owner-run command and objective exit criteria are required; otherwise the Wave remains NOT READY / NOT BASELINED.
+- Reconcile legacy and canonical Report/ReportVersion identity, period ownership, Jalali temporal semantics, PIT selection and current atomicity behavior.
+- Close actionable source/test/documentation gaps within the existing Task Outcomes; preserve the distinction between source-defined migration lineage and installed-target evidence.
+- Obtain only missing owner evidence: other configured environment inventories (if any), sanitized real Report/ReportVersion identity and publication/replay evidence, and approved multi-period temporal source evidence.
+- Complete target-specific migration plan, data-preservation disposition and isolated rehearsal evidence for the current clean and historical-v9 lineages.
+- **Hard boundary:** no agent-run migration, no migration on operational/backup/recovery DBs, no production data rewrite, and no destructive action. Owner approval and target-specific preservation evidence are prerequisites to any future deployment.
 
-## Prompt-efficiency target
+**Exit:** Each included Task is reconciled against its existing Outcome/AC; all agent-actionable implementation/test gaps are addressed; installed-target and owner-only gaps are explicit; migration plans/rehearsals are tied to exact lineage and revision; no unsupported claim of migration deployment or operational acceptance.
 
-The planning target remains no more than 25 prompts for the initial reconciliation and eight execution Waves. This is an efficiency target, never a reason to omit an AC, owner decision, verification or safety boundary.
+### N2 — Semantic Standards and Market/FX/Share Feeds
 
-## Wave reports
+**Members:** 007, 009, 021, 022, 023, 025, 035, 037.
 
-- [W0 Report](reports/waves/WAVE_W0_REPORT.md)
-- [W1 Report](reports/waves/WAVE_W1_REPORT.md)
-- [W2 Report](reports/waves/WAVE_W2_REPORT.md)
-- [W3 Report](reports/waves/WAVE_W3_REPORT.md)
-- [W4 Report](reports/waves/WAVE_W4_REPORT.md)
-- [W5 Report](reports/waves/WAVE_W5_REPORT.md)
-- [W6 Report](reports/waves/WAVE_W6_REPORT.md)
-- [W7 Report](reports/waves/WAVE_W7_REPORT.md)
-- [W8 Report](reports/waves/WAVE_W8_REPORT.md)
+- Finalize the BANK monthly and periodic semantic distinctions without conflating structural Standard Headers with Metrics.
+- Reconcile candidate Metric/Dimension identities, units, sign, temporal basis, mapping and approval behavior; do not silently approve candidates or overwrite protected JSON.
+- Complete MarketDaily/FX/Share/CorporateAction input contracts, source identity, publication/availability, revision/correction and provenance boundaries.
+- Close actionable Market/FX atomic-ingestion gaps and canonical ShareHistory/UI integration where a real host exists.
+- Obtain owner-only evidence for independent BANK period workbooks, corrected hash/geometry, authenticated source identity, FREE_MARKET sample/provenance, and Share/CorporateAction policy.
+- **Hard boundary:** no Feed activation, no semantic mapping approval by inference, no synthetic evidence represented as real-source acceptance, and no production data changes.
 
+**Exit:** Existing standards and mapping contracts are reconciled; every candidate/approved distinction is explicit; implementation/test gaps in Market/FX/Share are closed; real-source and owner-approval blockers are evidenced without inventing values or approvals.
 
+### N3 — Canonical Excel Delivery and Final Exit
+
+**Members:** 016, 019, 020, 026, 033, 036.
+
+- Complete shared BANK Template identity/geometry and deterministic Matcher/Adapter acceptance.
+- Integrate the canonical Excel path through Admission, Writer, ReportVersion, period/fact/provenance persistence and downstream Stage 5/Forecast consumers.
+- Reconcile the CODAL-specific caller path separately from the generic Excel writer; do not claim canonical CODAL production wiring where only generic Excel is implemented.
+- Close canonical Writer lifecycle/PIT and historical migration-lineage/installed-target gaps only against N1 evidence and owner-approved source/template/semantic bindings.
+- Assess all original global exit criteria in Task 020 after upstream gates are resolved; report each as PASS/BLOCKED/OPEN with evidence.
+
+**Exit:** Template and independent later-period evidence are accepted under original Task criteria; canonical Excel and downstream behavior are verified; CODAL-specific integration is accurately classified; all Task 020 exit criteria have evidence-backed dispositions. No global project closure is claimed while any critical upstream criterion remains BLOCKED/OPEN.
+
+## Progress and acceptance rules
+
+- Master Packet is the sole authority for Task Outcomes, ACs and formal statuses.
+- Do not invent or promote narrative design clauses into formal ACs. Reconcile each existing AC before publishing a numeric Wave percentage.
+- If any member Task lacks a complete authoritative AC denominator, the Wave is **NOT BASELINED**. Task 016/033's known 10/15 (66.7%) remains a Task-pair subscore only; it is not the N3 Wave percentage.
+- Discovery, Delivery and Reconcile checklists are reported separately from acceptance progress.
+- A Wave may finish its own delivery while a Task remains PARTIAL only when all agent-actionable work is complete and the exact owner-only blocker is evidenced.
+- Do not change formal Task statuses during delivery; update them only in the Master Packet after evidence-based reconciliation.
+- Owner-reserved tests remain owner-run. Provide one consolidated PowerShell verification command per Wave, based on current source and the exact frozen scope. Do not report test results without the owner's actual output and tested revision.
+- Local agents may change code/tests and prepare complete evidence, but must leave all changes uncommitted for the owner to review and commit. **No commit or commit-message requirement.**
+
+## Active Wave reports
+
+- [N1 Report](reports/waves/WAVE_N1_REPORT.md)
+- [N2 Report](reports/waves/WAVE_N2_REPORT.md)
+- [N3 Report](reports/waves/WAVE_N3_REPORT.md)
+
+Historical evidence only (not active Waves): W0–W8 reports in reports/waves/.
 
 ## 5. ساختار مستندات و گزارش‌های موج
 
