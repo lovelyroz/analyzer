@@ -5052,3 +5052,13 @@ This supersedes the earlier Task 041 note that C14 correction verification was p
 - CI evidence: GitHub Actions run 51404420505 on tested code head `328c31b09e8ecc0a1b8d78119a94b191f48851fc`; Task 041 focused suite **26 passed in 0.07s**; full `src/tests` suite **2950 passed in 49.13s**. Task 039 and Task 040 CI steps also passed (14 and 181 tests). The assistant inspected CI logs and did not execute pytest. No owner-local run on this exact head is claimed.
 - Acceptance disposition: Task 041 **DONE · 8/8 AC** under the revised owner-governed AC8. The task remains synthetic-only. Registry admission NOT APPROVED; G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
 - No production/operational database, backup, snapshot, WAL/SHM, migration, schema or data was accessed or changed. No unrelated Task/Wave status was changed.
+
+
+## DB-WL-275 — W3 Task 004 installed-inventory reconciliation (2026-12-24)
+
+- Reconciled the owner-provided read-only SQLite inventory already recorded in Master Packet §9.368 into the live W3 report.
+- Closed only the installed-schema/read-only inventory evidence item for the configured local target. Do not request the same inventory again unless the target or environment changes.
+- Retained the real-data acceptance gap: the two legacy Report rows are classified as synthetic/test `CODAL_XLSX_TEMP_TEST`; canonical report/version tables are empty; no owner-approved real Report/ReportVersion identity set with publication, correction/replay and supersession evidence is available.
+- Task 004 remains PARTIAL / NOT BASELINED; W3 remains OPEN — OWNER BLOCKED / NOT BASELINED. No formal Task AC/status or Wave status changed.
+- No local database was accessed, no tests were run by the assistant, and no schema, migration or data was changed.
+- W3 report update commit: `a5a1bc459bd6093538293c4872431a2e950de4b9`.
