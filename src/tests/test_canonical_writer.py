@@ -1025,6 +1025,41 @@ def test_correction_appends_a_report_version_and_pit_uses_publication_time(db):
         assert session.query(CanonicalReportVersion).count() == 2
 
 
+
+def test_writer_rejects_correction_snapshot_that_omits_predecessor_fact(db):
+    _engine, factory = db
+    initial = _plan()
+    additional_fact = replace(
+        initial.facts[0],
+        period_identity=("DURATION", (1404, 1, 1), (1404, 6, 31)),
+        source_coordinate="B3",
+    )
+    complete_initial = replace(
+        initial, facts=(initial.facts[0], additional_fact),
+    )
+    write_canonical_plan(complete_initial, _metadata(), factory)
+
+    partial_correction = _plan(
+        version="version-2", source_revision="revision-2", amount=15,
+        supersedes="version-1",
+    )
+    with pytest.raises(CanonicalWriteError, match="CORRECTION_SNAPSHOT_INCOMPLETE"):
+        write_canonical_plan(
+            partial_correction,
+            _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+            factory,
+        )
+
+    with factory() as session:
+        versions = session.scalars(select(CanonicalReportVersion).order_by(
+            CanonicalReportVersion.version_number,
+        )).all()
+        assert [row.external_version_id for row in versions] == ["version-1"]
+        assert session.query(CanonicalFinancialFact).filter(
+            CanonicalFinancialFact.report_version_id == versions[0].canonical_report_version_id,
+        ).count() == 2
+
+
 def test_writer_rejects_forked_report_version_supersession(db):
     _engine, factory = db
     write_canonical_plan(_plan(), _metadata(), factory)
