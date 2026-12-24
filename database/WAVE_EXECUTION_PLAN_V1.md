@@ -117,7 +117,7 @@ There are no separate Wave report files. The Master Working Packet is the single
 1. The relevant normative architecture/contract defines the approved technical outcome.
 2. The relevant Master Working Packet is the sole authority for each Task's official ID, Outcome, Acceptance Criteria (AC), dependencies, decisions and formal status.
 3. The Master Packet is the operational control record for every Wave: its checklist, verified progress, evidence, blockers, owner requests and reconciliation history.
-4. The Task Checklist Register is an index and working checklist view. It must not silently amend the Master Packet's Outcome, AC or formal status.
+4. Task checklists are maintained only in the Master Packet. No separate Task Checklist Register exists; no checklist may silently amend an Outcome, AC or formal status.
 5. Work Logs are chronological evidence/history, not an independent status authority.
 6. A newer explicit owner decision supersedes older decisions. Completed Tasks and settled decisions are not reopened without owner instruction or reproducible evidence of regression against the original Outcome/AC.
 
