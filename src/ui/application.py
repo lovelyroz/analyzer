@@ -12,6 +12,7 @@ from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 from src.api.lifecycle import ApiStartupError, ManagedApiProcess
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
 from src.ui.company_registration import register_company_menu_action
+from src.ui.company_management import CompanyManagementWindow
 from src.ui.share_history import register_share_history_menu_action
 from src.ui.report_import import register_report_import_menu_action
 from src.ui.login import LoginDialog
@@ -28,6 +29,7 @@ class AnalyzerApplication:
         self.root = root
         self.principal = principal
         self.api_client = api_client
+        self._company_management_window: CompanyManagementWindow | None = None
         self.root.title("سامانه تحلیل مالی")
         self.root.geometry("900x600")
         self.root.minsize(760, 480)
@@ -45,11 +47,25 @@ class AnalyzerApplication:
 
         if self.principal.role == "ADMIN":
             management_menu = tk.Menu(menu_bar, tearoff=False)
-            register_company_menu_action(management_menu, self.root, self.api_client)
-            register_company_fiscal_calendar_menu_action(management_menu, self.root, self.api_client)
-            register_share_history_menu_action(management_menu, self.root, self.api_client)
-            register_user_management_menu_action(management_menu, self.root, self.principal, self.api_client)
-            register_market_fx_import_menu_action(management_menu, self.root, self.principal, self.api_client)
+            management_menu.add_command(
+                label="مدیریت شرکت‌ها", command=self._open_company_management
+            )
+            register_company_menu_action(
+                management_menu, self.root, self.api_client,
+                on_registered=self._company_registered,
+            )
+            register_company_fiscal_calendar_menu_action(
+                management_menu, self.root, self.api_client
+            )
+            register_share_history_menu_action(
+                management_menu, self.root, self.api_client
+            )
+            register_user_management_menu_action(
+                management_menu, self.root, self.principal, self.api_client
+            )
+            register_market_fx_import_menu_action(
+                management_menu, self.root, self.principal, self.api_client
+            )
             menu_bar.add_cascade(label="مدیریت", menu=management_menu)
 
         application_menu = tk.Menu(menu_bar, tearoff=False)
@@ -62,13 +78,35 @@ class AnalyzerApplication:
 
         self.root.configure(menu=menu_bar)
 
+    def _open_company_management(self) -> None:
+        window = self._company_management_window
+        if window is not None and window.window.winfo_exists():
+            window.window.lift()
+            window.refresh()
+            return
+        self._company_management_window = CompanyManagementWindow(
+            self.root, self.api_client, on_close=self._company_management_closed
+        )
+
+    def _company_management_closed(self) -> None:
+        self._company_management_window = None
+
+    def _company_registered(self, _company_id: int) -> None:
+        window = self._company_management_window
+        if window is not None and window.window.winfo_exists():
+            window.refresh()
+
     def _check_session(self) -> None:
         try:
             current = self.api_client.current_principal()
             if current.user_id != self.principal.user_id:
                 raise ApiClientError(401, "APPLICATION_SESSION_INVALID_OR_EXPIRED")
         except ApiClientError:
-            messagebox.showwarning("پایان نشست", "نشست معتبر نیست یا سرویس برنامه در دسترس نیست؛ برنامه بسته می‌شود.", parent=self.root)
+            messagebox.showwarning(
+                "پایان نشست",
+                "نشست معتبر نیست یا سرویس برنامه در دسترس نیست؛ برنامه بسته می‌شود.",
+                parent=self.root,
+            )
             self.root.destroy()
             return
         self.root.after(60_000, self._check_session)
@@ -94,7 +132,7 @@ class AnalyzerApplication:
             text=(
                 "از منوی «گزارش‌ها» برای انتخاب فایل اکسل و بررسی انطباق آن با قالب تأییدشده استفاده کنید. "
                 "ثبت اطلاعات مالی فقط پس از تکمیل نگاشت‌ها و تأییدهای لازم انجام خواهد شد. "
-                "امکانات ثبت شرکت و تنظیمات پایه در منوی «مدیریت» قرار دارند."
+                "امکانات ثبت و مدیریت شرکت‌ها و تنظیمات پایه در منوی «مدیریت» قرار دارند."
             ),
             wraplength=680,
             justify="center",
