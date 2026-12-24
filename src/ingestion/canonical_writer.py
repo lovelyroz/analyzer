@@ -771,6 +771,8 @@ def _same_version(session: Session, version: CanonicalReportVersion, report: Can
             CanonicalReportVersion.external_version_id == plan.supersedes_version_id,
             CanonicalReportVersion.canonical_report_id == report.canonical_report_id,
         ))
+        if supersedes_id is None:
+            return False
     return all((
         report.company_id == company_id,
         report.report_type_id == first.report_type_id,
