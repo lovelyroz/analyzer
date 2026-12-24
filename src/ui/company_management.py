@@ -26,6 +26,7 @@ class CompanyManagementWindow:
         self.search_var = tk.StringVar()
         self.status_var = tk.StringVar(value="در حال بارگذاری فهرست شرکت‌ها...")
         self._companies: list[dict] = []
+        self._show_inactive = False
         self._build()
         self.search_var.trace_add("write", self._search_changed)
         self.window.protocol("WM_DELETE_WINDOW", self._close)
@@ -49,6 +50,15 @@ class CompanyManagementWindow:
         ttk.Button(
             toolbar, text="ویرایش نام و نماد", command=self._edit_selected
         ).pack(side="left", padx=4)
+        self.inactive_button = ttk.Button(
+            toolbar, text="نمایش شرکت‌های غیرفعال",
+            command=self._toggle_inactive,
+        )
+        self.inactive_button.pack(side="left", padx=4)
+        self.deactivate_button = ttk.Button(
+            toolbar, text="غیرفعال‌سازی شرکت", command=self._deactivate_selected
+        )
+        self.deactivate_button.pack(side="left", padx=4)
 
         columns = ("ticker", "company_name", "codal_symbol", "national_id")
         self.tree = ttk.Treeview(
@@ -73,7 +83,10 @@ class CompanyManagementWindow:
 
     def refresh(self) -> None:
         try:
-            self._companies = self.api_client.list_companies()
+            self._companies = (
+                self.api_client.list_inactive_companies()
+                if self._show_inactive else self.api_client.list_companies()
+            )
         except ApiClientError as exc:
             self.status_var.set(f"بارگذاری فهرست شرکت‌ها ناموفق بود: {exc.code}")
             messagebox.showerror(
@@ -82,6 +95,64 @@ class CompanyManagementWindow:
             )
             return
         self._render()
+
+    def _toggle_inactive(self) -> None:
+        self._show_inactive = not self._show_inactive
+        self.inactive_button.configure(
+            text=(
+                "نمایش شرکت‌های فعال"
+                if self._show_inactive else "نمایش شرکت‌های غیرفعال"
+            )
+        )
+        self.deactivate_button.configure(
+            state="disabled" if self._show_inactive else "normal"
+        )
+        self.refresh()
+
+    def _deactivate_selected(self) -> None:
+        if self._show_inactive:
+            return
+        selection = self.tree.selection()
+        if not selection or not selection[0].startswith("company:"):
+            messagebox.showwarning(
+                "انتخاب شرکت", "ابتدا یک شرکت فعال را انتخاب کنید.",
+                parent=self.window,
+            )
+            return
+        company_id = int(selection[0].split(":", 1)[1])
+        company = next(
+            (row for row in self._companies
+             if int(row["company_id"]) == company_id),
+            None,
+        )
+        if company is None:
+            self.refresh()
+            return
+        confirmed = messagebox.askyesno(
+            "تأیید غیرفعال‌سازی",
+            (
+                f"شرکت «{company.get('company_name') or company_id}» غیرفعال شود؟\n\n"
+                "سوابق و گزارش‌های قبلی حذف نمی‌شوند؛ اما شرکت از فهرست "
+                "شرکت‌های فعال و گردش‌کارهای جدید خارج خواهد شد."
+            ),
+            parent=self.window,
+        )
+        if not confirmed:
+            return
+        try:
+            self.api_client.deactivate_company(company_id)
+        except ApiClientError as exc:
+            messagebox.showerror(
+                "غیرفعال‌سازی ناموفق",
+                f"عملیات انجام نشد: {exc.code}",
+                parent=self.window,
+            )
+            return
+        self.refresh()
+        messagebox.showinfo(
+            "انجام شد", "شرکت غیرفعال شد و سوابق آن حفظ شدند.",
+            parent=self.window,
+        )
 
     def _search_changed(self, *_args: object) -> None:
         self._render()
