@@ -103,3 +103,16 @@ The backup capability is complete when a user can trigger a backup from the appl
 ## Guiding principle
 
 **Advance the working product while preserving data integrity. Do not substitute reports or process overhead for implemented, usable functionality.**
+
+
+## 9. Separate development and production databases
+
+- The existing `tehran_stock.db` remains the development/test database; it must not be copied over, cleared, renamed, or repurposed as production.
+- Runtime database selection is controlled by `ANALYZER_ENV` and `ANALYZER_DATABASE_URL`, resolved before the API engine is created.
+- The default environment is `development`, retaining the existing `sqlite:///./tehran_stock.db` behavior for compatibility.
+- The `test` environment must use an explicitly supplied database URL when an isolated test database is needed.
+- The `production` environment must explicitly supply both `ANALYZER_DATABASE_URL` and `ANALYZER_BACKUP_DIR`. It must fail closed rather than fall back to the development database or shared default backup folder.
+- Database URLs are currently restricted to SQLite URLs; introducing another database backend requires a separate implementation and review.
+- This configuration change does not create, migrate, copy, or write to a production database. Production provisioning and first initialization are separate owner-approved steps.
+- The desktop launcher starts the API as a child process; environment variables inherited by the launcher are therefore the source of truth for both API and desktop operations.
+- Before first production use, add an explicit environment indicator/database identity display to the UI and verify that the resolved runtime database path matches the intended production file.
