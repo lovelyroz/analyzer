@@ -15,7 +15,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-24 — W1 Task 013/017 final acceptance reconciled from §9.257; the formal register is now 17 DONE / 24 PARTIAL / 0 OPEN across 41 Tasks. Owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The owner reported the final corrected W1 eight-module run on 2026-12-17: 198 passed in 1037.62s, zero failures, with a separate rollback-interruption test (1 passed); final Task/Wave closure is recorded in §9.257. The tested local SHA was not supplied. For W3, the latest owner-reported partition evidence is 655 passed / 0 reported failures across 20 modules in 892.55s, recorded in §9.364 and the W3 report. The owner supplied only a post-run HEAD (`60845726ff7fbc0ca3bf9e54b7a19117cb90de56`), not a pre-run SHA, so the result is not attributed to one proven unchanged revision. It supersedes the earlier 644-pass aggregate; the raw transcript and exact pre-run revision remain unavailable. W3 remains OPEN / NOT BASELINED under the Wave Plan's explicit rule while any member Task remains PARTIAL/OPEN. No test result is attributed to a source revision without evidence.
+Latest review: 2026-12-24 — W1 Task 013/017 final acceptance reconciled from §9.257; the formal register is now 17 DONE / 24 PARTIAL / 0 OPEN across 41 Tasks. Owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The historical W0–W8 allocation is superseded by the three-wave plan recorded in §1.1; the old reports remain evidence only. The new N1–N3 waves are NOT BASELINED until all member Task AC inventories are reconciled. The owner reported the final corrected W1 eight-module run on 2026-12-17: 198 passed in 1037.62s, zero failures, with a separate rollback-interruption test (1 passed); final Task/Wave closure is recorded in §9.257. The tested local SHA was not supplied. For W3, the latest owner-reported partition evidence is 655 passed / 0 reported failures across 20 modules in 892.55s, recorded in §9.364 and the W3 report. The owner supplied only a post-run HEAD (`60845726ff7fbc0ca3bf9e54b7a19117cb90de56`), not a pre-run SHA, so the result is not attributed to one proven unchanged revision. It supersedes the earlier 644-pass aggregate; the raw transcript and exact pre-run revision remain unavailable. W3 remains OPEN / NOT BASELINED under the Wave Plan's explicit rule while any member Task remains PARTIAL/OPEN. No test result is attributed to a source revision without evidence.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -37,27 +37,23 @@ Latest review: 2026-12-24 — W1 Task 013/017 final acceptance reconciled from �
 
 **روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند. دو workstream اجراییِ قبلاً بدون شماره اکنون به‌صورت Task 036 / DB-IMPL-001 (ارجاع §9.45–§9.49) و Task 037 / DB-IMPL-003 (ارجاع §9.50) ثبت شده‌اند؛ هر دو PARTIAL بوده و پیش‌تر در 26 PARTIAL منظور شده بودند. Task 039 / DB-IMPL-004 در §9.338–§9.339 با 8/8 معیار پذیرش بسته شد. Task 040 / DB-TEST-001 در §9.340–§9.341 برای تطبیق تست‌های قدیمی با migration head و قرارداد pre-registration فعلی ثبت و با 4/4 معیار بسته شد؛ دامنه آن صرفاً تست‌ها و fixtureها بود و رفتار production تغییر نکرد. ردیف Migration / physical implementation همچنان شامل Taskهای 011، 012، 013، 036 و 037 است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
 
-### پیشرفت پذیرش در سطح Waveها
+### پیشرفت پذیرش در موج‌های تجمیعی جدید
 
-این جدول بر اساس گزارش‌های زنده و آخرین اصلاحیه‌های هر موج تا 2026-12-24 بازبینی شده است. W1 و W2 بر اساس شواهد نهایی مالک CLOSED هستند؛ در W1، Taskهای 013 و 017 DONE شده‌اند. در W2، دامنهٔ موج بسته شده اما وضعیت رسمی Taskهای 001/003/027 به‌دلیل نبود مخرج AC مستقل PARTIAL باقی می‌ماند. W3–W5 و W7–W8 OPEN هستند؛ تکمیل چک‌لیست اداری به‌تنهایی به معنی تکمیل Outcomeهای Task نیست. «پیشرفت پذیرش» فقط از ACهای رسمی baseline‌شده محاسبه می‌شود.
+در 2026-12-24، تخصیص اجرایی قدیمی W0–W8 بازنشسته و ۲۱ Task دارای کار اجرایی باقی‌مانده در سه موج تجمیعی جدید سازمان‌دهی شد. گزارش‌های W0–W8 فقط شواهد تاریخی‌اند و دیگر موج فعال محسوب نمی‌شوند. Taskهای DONE باز نمی‌شوند. Taskهای 001، 003 و 027 با وجود برچسب رسمی PARTIAL، در دامنهٔ توافق‌شدهٔ W2 هیچ اقدام اجرایی باز ندارند؛ آن‌ها صرفاً به‌عنوان **formal-status carryover** ثبت می‌شوند تا در صورت تعریف AC رسمی یا کشف regression دوباره ارزیابی شوند، نه اینکه به موج جدید تحمیل شوند.
 
-| Wave | Taskها | وضعیت تحویل / گیت فعلی | پیشرفت پذیرش | Discovery | Delivery | Reconcile |
-|---|---|---|---:|---:|---:|---:|
-| W0 | موجودی اولیهٔ 38 Task؛ سپس ثبت Taskهای 039–041 | **CLOSED** — موجودی و تخصیص اولیهٔ موج‌ها تطبیق شد؛ Taskهای 039–041 بعداً با قراردادهای مستقل ثبت شدند. W0 موج کنترلی است، نه موج تحویل AC | N/A | بسته | بسته | بسته |
-| W1 | 013, 017 | **CLOSED** — هر دو Outcome عضو طبق §9.257 met؛ Task 013 و Task 017 برابر DONE | **NOT BASELINED** | 7/7 | 6/6 | 6/6 |
-| W2 | 001, 003, 027 | **CLOSED** — تمام گیت‌های تعریف‌شدهٔ W2 در اصلاحیهٔ نهایی 2026-12-23 بسته شدند؛ G-05 تا G-09 و P-A01/P-A06 و دامنهٔ Taskهای 001/003/027 پذیرفته شده‌اند. وضعیت رسمی Taskها PARTIAL می‌ماند؛ مخرج AC موج همچنان baseline نشده است. | **NOT BASELINED** | 6/6 | 5/5 | 6/6 |
-| W3 | 002, 004, 008, 010 | OPEN — OWNER BLOCKED؛ قاعدهٔ جاری Wave Plan موج را تا تعیین تکلیف Outcome/ACهای Taskهای PARTIAL باز نگه می‌دارد؛ شواهد و ورودی‌های مالک در §9.358 | **NOT BASELINED** | 6/6 | 5/5 | 6/6 |
-| W4 | 005, 011, 012 | OPEN؛ inventory محیط و مجوز/تمرین migration مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
-| W5 | 007, 022, 023 | OPEN؛ تأیید معنایی و نمونه‌های مستقل مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
-| W6 | 016, 033 | Discovery کامل؛ تحویل به Template، mapping معنایی و Workbook مستقل مالک وابسته است | **66.7% (10/15 AC)** | 6/6 | 0/5 | 0/6 |
-| W7 | 009, 021, 025, 035, 037 | OPEN؛ شواهد منبع Feed، inventory نصب و تأیید مالک باقی است | **NOT BASELINED** | 6/6 | 6/6 | 4/6 |
-| W8 | 019, 020, 026, 036 | OPEN؛ گیت خروج نهایی و شواهد نصب/تولید مالک باقی است | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
+| موج جدید | Taskها | هدف یکپارچه | وضعیت |
+|---|---|---|---|
+| **N1 — بنیادهای دوره، PIT و ایمنی Migration** | 002, 004, 005, 008, 010, 011, 012 | تعیین تکلیف قرارداد دوره/نسخه/PIT و atomicity، شواهد محیط‌های نصب‌شده و آمادگی/تمرین امن Migration | NOT BASELINED — Discovery و AC traceability باید پیش از Delivery تکمیل شود |
+| **N2 — استانداردهای معنایی و Feedها** | 007, 009, 021, 022, 023, 025, 035, 037 | نهایی‌سازی Metric/Dimension و استاندارد BANK، قرارداد Market/FX/Share و تکمیل atomic ingestion و canonical ShareHistory | NOT BASELINED — ورودی‌ها و تأییدهای مالک باقی است |
+| **N3 — پذیرش Excel canonical و خروج نهایی** | 016, 019, 020, 026, 033, 036 | تکمیل Template/Adapter، اتصال canonical Excel به مصرف‌کنندگان downstream، پذیرش Writer و ارزیابی نهایی خروج | NOT BASELINED — وابسته به گیت‌های N1 و N2 |
 
-**تفسیر درصدها:** W2 با وجود بسته‌شدن دامنهٔ توافق‌شده، به‌دلیل نبود مخرج رسمی AC همچنان NOT BASELINED است؛ بسته‌شدن موج با DONE شدن رسمی Taskهای عضو یکی نیست. تنها W6 مخرج رسمی کامل دارد: Task 016 برابر 4/7 و Task 033 برابر 6/8؛ در مجموع 10/15 = 66.7%. برای W1–W5 و W7–W8، درصد پذیرش NOT BASELINED است، زیرا مخرج رسمی کامل موجود نیست؛ این محدودیت مانع بسته‌شدن W1 یا W2 بر اساس Outcomeهای پذیرفته‌شدهٔ آن‌ها نیست. W0 نیز موج inventory/control است و درصد پذیرش ندارد.
+**کنترل وابستگی:** ترتیب اصلی N1 → N2 → N3 است. Task 035 از قراردادهای 009/021/025 استفاده می‌کند؛ Task 037 باید پیش از پذیرش Stage 5 در Task 019 تعیین تکلیف شود؛ Taskهای 016/033 به استانداردهای 007/022/023 وابسته‌اند؛ Taskهای 019/026/036 به قراردادهای دوره/PIT و هویت‌های تأییدشده وابسته‌اند؛ Task 020 فقط پس از ارزیابی خروجی دو موج قبلی اجرا می‌شود. Discovery یا جمع‌آوری شواهد مستقل می‌تواند زودتر انجام شود، اما Delivery وابسته نباید از گیت خود عبور کند.
 
-**وضعیت نهایی W1:** خروجی‌های اولیهٔ 179-pass و 191-pass و شکست‌های 195/3 تاریخی‌اند. اجرای نهایی مالک پس از اصلاح F-01 برابر **198 passed / 0 failed in 1037.62s** در 2026-12-17 بود؛ آزمون مستقل rollback نیز **1 passed** شد. بر همین شواهد، §9.257 Task 013 و Task 017 را DONE و W1 را CLOSED ثبت می‌کند. درصد پذیرش Wave همچنان NOT BASELINED است، چون قرارداد Task 017 مخرج AC شماره‌گذاری‌شده ندارد.
+**موجودی:** ۱۷ Task رسمی DONE و خارج از موج‌های جدید؛ ۲۱ Task PARTIAL با اقدام اجرایی باقی‌مانده در N1–N3؛ سه Task رسمی PARTIAL (001/003/027) بدون اقدام باز در دامنهٔ W2. مجموع همچنان ۴۱ Task است: ۱۷ DONE / ۲۴ PARTIAL / ۰ OPEN. هیچ وضعیت رسمی یا AC با این بازتخصیص تغییر نمی‌کند.
 
-**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه **70.73%** (17 DONE، 24 PARTIAL، صفر OPEN از 41 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
+**درصد پذیرش:** درصد موج‌های جدید فعلاً NOT BASELINED است؛ برای Taskهایی که مخرج رسمی و کامل AC ندارند، درصد ساخته نمی‌شود. تنها زیرمخرج معتبر موجود برای Taskهای 016 و 033 همان 10/15 = 66.7% است و این عدد به‌تنهایی درصد N3 نیست. تکمیل Discovery/Delivery/Reconcile نیز درصد پذیرش را افزایش نمی‌دهد.
+
+**سیاست آرشیو:** فایل‌های W0–W8 حذف فیزیکی نمی‌شوند؛ گزارش‌های بزرگ آن‌ها شواهد تاریخچه، تست‌ها و تصمیم‌های مالک را نگه می‌دارند. از این تاریخ به بعد هیچ‌کدام مبنای تخصیص یا اجرای فعال نیستند. فقط گزارش‌های N1/N2/N3 گزارش فعال خواهند بود.
 
 ### پیشرفت معیارمحور در Taskهای فعال
 
@@ -85,17 +81,15 @@ Latest review: 2026-12-24 — W1 Task 013/017 final acceptance reconciled from �
 
 ## 1.2 ساختار قطعی مستندات و مرجع‌ها
 
-در پوشهٔ `database/` فقط سه سند کنترلی مستقل نگهداری می‌شود:
+در پوشهٔ database/ فقط سه سند کنترلی مستقل نگهداری می‌شود:
 
-1. `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` — تنها مرجع رسمی قراردادهای اجرایی، Task ID، Outcome، AC، وابستگی، تصمیم‌ها و وضعیت رسمی.
-2. `WAVE_EXECUTION_PLAN_V1.md` — تخصیص، ترتیب، گیت‌ها و قواعد اجرای موج‌ها.
-3. `DB_WORK_LOG.md` — تاریخچهٔ فشردهٔ عملیات و شواهد؛ بدون اختیار تغییر وضعیت رسمی.
+1. DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md — تنها مرجع رسمی قراردادهای اجرایی، Task ID، Outcome، AC، وابستگی، تصمیم‌ها و وضعیت رسمی.
+2. WAVE_EXECUTION_PLAN_V1.md — تخصیص، ترتیب، گیت‌ها و قواعد اجرای سه موج تجمیعی N1–N3؛ تخصیص قدیمی W0–W8 در آن بازنشسته شده است.
+3. DB_WORK_LOG.md — تاریخچهٔ فشردهٔ عملیات و شواهد؛ بدون اختیار تغییر وضعیت رسمی.
 
-برای هر موج فقط یک گزارش زنده در `reports/waves/WAVE_W*_REPORT.md` نگهداری می‌شود. هیچ Current State، Checklist Register، README، Protocol، Task Prompt یا گزارش تخصصی موازی در کنار این سه مرجع ایجاد نمی‌شود. محتوای معتبر اسناد کنترلی حذف‌شده در همین سه مرجع و گزارش موج مربوط ادغام می‌شود. قرارداد معماری مصوب همچنان در `../12_Database_Architecture_V1.1.md` باقی می‌ماند و خارج از این سه سند کنترلی است.
+برای موج‌های فعال فقط سه گزارش WAVE_N1_REPORT.md، WAVE_N2_REPORT.md و WAVE_N3_REPORT.md در reports/waves/ نگهداری می‌شود. گزارش‌های W0–W8 حفظ می‌شوند، اما صرفاً historical evidence هستند و نباید برای تخصیص کار جدید یا تعیین وضعیت جاری استفاده شوند. چک‌لیست‌ها و وضعیت رسمی Taskها همچنان در Master Packet authority دارند؛ گزارش موج فقط کنترل عملیاتی و شواهد همان موج را ثبت می‌کند.
 
-چک‌لیست‌های Task در گزارش موج مربوط نگهداری می‌شوند؛ Taskهای مستقل خارج از W0–W8 در همین Master Packet ثبت می‌شوند. برای وضعیت رسمی، هرگز به Work Log یا گزارش موج به‌جای Master Packet استناد نکنید.
-
-
+چک‌لیست‌های Task در گزارش موج مربوط نگهداری می‌شوند؛ Taskهای 001/003/027 که وضعیت رسمی PARTIAL دارند اما اقدام باز W2 ندارند، در جدول carryover همین Master Packet باقی می‌مانند و به موج جدید تخصیص داده نمی‌شوند. قرارداد معماری مصوب همچنان در ../12_Database_Architecture_V1.1.md باقی می‌ماند و خارج از این سه سند کنترلی است.
 
 ## 1.3 خلاصهٔ عملیاتی جاری — جذب‌شده از Current State
 
