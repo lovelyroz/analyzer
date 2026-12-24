@@ -14,6 +14,7 @@ from src.api.schemas import CompanyCsvCommitRequest, CompanyCsvCommitResponse, C
 from src.authentication import AuthenticatedPrincipal
 from src.companies.service import CompanyConfigurationError, register_company, set_company_fiscal_year_start_month
 from src.companies.profile_service import update_company_profile
+from src.companies.lifecycle_service import deactivate_company
 from src.companies.csv_import import CompanyCsvPreview, preview_company_csv, register_company_csv_batch
 from src.ingestion.share_history import ShareObservationError, set_company_software_use_start
 from src.models.canonical_share import CompanySoftwareLifecycle
@@ -74,6 +75,33 @@ def list_companies(
         Company.is_active.is_(True)
     ).order_by(Company.company_name, Company.company_id)).all()
     return [_company_response(session, row) for row in rows]
+
+
+@router.get("/companies/inactive", response_model=list[CompanyResponse])
+def list_inactive_companies(
+    session: Session = Depends(get_db),
+    _principal: AuthenticatedPrincipal = Depends(require_permission("company.manage")),
+):
+    rows = session.scalars(select(Company).where(
+        Company.is_active.is_(False)
+    ).order_by(Company.company_name, Company.company_id)).all()
+    return [_company_response(session, row) for row in rows]
+
+
+@router.post("/companies/{company_id}/deactivate", response_model=CompanyResponse)
+def deactivate_company_endpoint(
+    company_id: int,
+    session: Session = Depends(get_db),
+    _principal: AuthenticatedPrincipal = Depends(require_permission("company.manage")),
+):
+    try:
+        company = deactivate_company(session, company_id=company_id)
+        session.commit()
+        session.refresh(company)
+        return _company_response(session, company)
+    except CompanyConfigurationError as exc:
+        session.rollback()
+        _raise_company_error(exc)
 
 
 @router.post("/companies", response_model=CompanyResponse, status_code=201)
