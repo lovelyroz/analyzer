@@ -5,12 +5,12 @@ Database lifecycle remains an explicit operational responsibility.
 """
 from __future__ import annotations
 
+import os
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 from src.api.lifecycle import ApiStartupError, ManagedApiProcess
-from src.core.database import DATABASE_ENVIRONMENT
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
 from src.ui.company_registration import register_company_menu_action
 from src.ui.company_management import CompanyManagementWindow
@@ -179,11 +179,14 @@ class AnalyzerApplication:
             font=("TkDefaultFont", 18, "bold"),
         ).pack(pady=(36, 12))
 
+        # The UI reads launch configuration without importing database infrastructure.
+        # The managed API validates the environment before the desktop UI is shown.
+        database_environment = os.environ.get("ANALYZER_ENV", "development").strip().lower()
         environment_label = {
             "development": "محیط آزمایشی / توسعه",
             "test": "محیط آزمون",
             "production": "محیط اصلی",
-        }[DATABASE_ENVIRONMENT]
+        }.get(database_environment, "محیط نامعتبر")
         ttk.Label(
             frame,
             text=f"پایگاه داده فعال: {environment_label}",
