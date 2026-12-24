@@ -1117,16 +1117,18 @@ def test_pit_reader_rejects_forked_supersession_lineage_from_direct_sql_state(db
 
 def test_pit_reader_rejects_future_fork_outside_cutoff(db):
     _engine, factory = db
-    write_canonical_plan(_plan(), _metadata())
+    write_canonical_plan(_plan(), _metadata(), factory)
     write_canonical_plan(
         _plan(version="version-2", source_revision="revision-2", amount=15,
               supersedes="version-1"),
         _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+        factory,
     )
     write_canonical_plan(
         _plan(version="version-3", source_revision="revision-3", amount=18,
               supersedes="version-2"),
         _metadata(3, datetime(2025, 7, 1, tzinfo=timezone.utc)),
+        factory,
     )
 
     with factory() as session:
