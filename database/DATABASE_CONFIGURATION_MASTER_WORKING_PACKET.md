@@ -12133,3 +12133,27 @@ No test was run. One test was added and two lineage fixtures were updated; no da
 ## §9.373 — N1 owner-supplied regression failure and fixture correction (2026-12-24)
 
 The owner supplied `zErrors.md` with a run of `test_inspect_database_migration_state.py`, `test_migration_connection_transactions.py` and `test_migration_2_foreign_key_retrofit.py`: **17 passed / 1 failed**. The failure was in the newly added `test_inspector_checks_verified_pre_v9_prefix_names`: its raw `sqlite3` connection returned tuples, while `_print_ledger` expects rows supporting named-column access. The test fixture now sets `connection.row_factory = sqlite3.Row`. The supplied output predates this change and has no tested SHA. The assistant did not run tests after the fix; the corrected result remains unverified. No migration, schema, or operational database changed.
+
+
+## §9.374 — N1 owner-run verification result after inspector fixture correction (2026-12-24)
+
+The owner explicitly confirmed that the pytest terminal output appended to root `reply.md` is the authoritative result and was executed by the owner after the inspector regression fixture correction. Disregard the agent's prose saying zero tests were run; use the owner's actual terminal output below.
+
+| Test group | Result |
+|---|---:|
+| Period assignment / Stage 5 forecast / canonical queries | 331 passed in 4.90s |
+| Canonical writer / Stage 5 adapter / Stage 6 evaluation | 87 passed in 17.43s |
+| Excel canonical integration / CODAL extraction / Market-FX atomic ingestion | 49 passed in 17.45s |
+| OHLC / FX / canonical ShareHistory | 52 passed in 4.75s |
+| Migration 12 constraints / database integrity / template catalog | 79 passed in 14.89s |
+| Historical-v9 recovery lineage / migration rehearsal / SQLite migration safety | 20 passed in 2.86s |
+| Migration-state inspector / migration transactions / Migration 2 FK retrofit | 18 passed in 1.21s |
+| **Total** | **636 passed; 0 failures reported** |
+
+The final 18-pass group includes `test_inspector_checks_verified_pre_v9_prefix_names`. The fixture now sets `connection.row_factory = sqlite3.Row`, correcting the earlier tuple-vs-named-row failure. This post-fix owner result supersedes the earlier 17 passed / 1 failed entry in §9.373. No repeated run is required solely to reconfirm this result.
+
+The output does not contain a Git SHA for the tested local working tree. Evidence is therefore recorded as owner-run on the post-fix local working tree, with exact tested SHA unspecified; it is not attributed to the base source revision or a commit. If later changes touch tested code/tests, only the affected focused tests need a new owner run.
+
+These tests do not establish real-source multi-period acceptance, real Report/ReportVersion publication/correction/replay lineage, live application-connection identity, target-specific preservation/disposition, migration authorization, or operational migration completion. No operational database was accessed and no real-target migration was executed or authorized by this test result.
+
+N1 Task statuses remain PARTIAL and Wave acceptance remains NOT BASELINED pending the authoritative Task AC denominator and remaining owner-only evidence. The 636 passing tests are verified test evidence, not a substitute for those separate acceptance conditions.
