@@ -54,6 +54,8 @@ def set_company_fiscal_year_start_month(
     company = session.get(Company, company_id)
     if company is None:
         raise CompanyFiscalCalendarError("COMPANY_NOT_FOUND")
+    if not company.is_active:
+        raise CompanyFiscalCalendarError("COMPANY_INACTIVE")
     industry = session.get(Industry, company.industry_id)
     if industry is None:
         raise CompanyFiscalCalendarError("COMPANY_INDUSTRY_MISSING")
