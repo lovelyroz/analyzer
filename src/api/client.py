@@ -88,6 +88,15 @@ class ApiClient:
     def create_company(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/api/v1/companies", json=dict(payload))
 
+    def update_company_profile(
+        self, company_id: int, *, ticker: str, company_name: str
+    ) -> dict[str, Any]:
+        return self._request(
+            "PUT",
+            f"/api/v1/companies/{company_id}",
+            json={"ticker": ticker, "company_name": company_name},
+        )
+
     def preview_company_csv(self, source: str) -> dict[str, Any]:
         return self._request(
             "POST", "/api/v1/companies/csv/preview", json={"source": source}
