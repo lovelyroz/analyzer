@@ -12086,3 +12086,17 @@ It does **not** close the real-data acceptance gap: the two legacy reports are e
 ### reply.md intake and disposition
 
 The owner-provided `reply.md` was reviewed. Its durable W3 scope/status, implementation notes, and test evidence are already represented in the current W3 report and work log. Older ShareHistory/CODAL counts in that file are superseded by later owner-reported results already recorded in the repository; they are not promoted as current evidence. No additional unambiguous acceptance evidence was found in `reply.md` beyond what is recorded here and in the existing W3 artifacts.
+
+
+## 9.369 — DB-IMPL-001 canonical ReportVersion lifecycle hardening — 2026-12-24
+
+Current-source and owner-agent handoff reconciliation for the canonical version lifecycle stabilization:
+
+- `src/ingestion/canonical_writer.py` now validates the complete persisted supersession lineage before write/replay. A non-empty report must have exactly one root; a second independent root or disconnected lineage is rejected with `CANONICAL_SUPERSESSION_LINEAGE_DISCONNECTED`. Existing fork/cycle and cross-report predecessor checks remain fail-closed.
+- Correction snapshot identity resolution now uses outer joins for predecessor periods and dimension sets. Missing/unresolved period, cross-company period, or missing/empty dimension identity is rejected with `CORRECTION_SNAPSHOT_IDENTITY_UNRESOLVED`; a predecessor fact can no longer disappear from the completeness comparison through an inner join.
+- `src/forecast/canonical_queries.py` validates the complete persisted lineage, including versions beyond the requested PIT cutoff, and rejects multiple roots/disconnected lineage. PIT snapshot validation outer-joins periods and provenance and fails closed on missing period/scope or provenance mismatch. It does not fall back to older facts.
+- Regression coverage was extended in `src/tests/test_canonical_writer.py` and `src/tests/test_canonical_queries.py` for multiple roots, correction identity resolution, and the retained valid-chain/fork/cycle/snapshot behavior.
+- The agent's final handoff reports `python -m pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_queries.py` → **70 passed in 19.60s**. The earlier 66-pass result in the same reply is superseded by this later reported run. The assistant inspected the repository source and tests but did not execute pytest independently.
+- No ORM/schema/migration or operational database change was made. No real data was accessed or changed.
+
+**Disposition:** this closes the two engineering gaps in this bounded canonical version-lifecycle package. It does not close Task 036 / DB-IMPL-001 or W8: historical Migration 9 reconciliation, target-specific installed-schema/migration acceptance, production template/metric/temporal approvals and owner production-workbook acceptance remain separate gates. No formal Task AC denominator or status is inferred; Task 036 remains PARTIAL and W8 remains OPEN / NOT BASELINED.
