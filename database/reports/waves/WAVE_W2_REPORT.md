@@ -1,6 +1,6 @@
 # W2 — Schema/entity inventory and CODAL readiness
 
-**State:** OPEN — scoped evidence work is complete, but member Task outcomes and owner acceptance gates remain outstanding; percentage NOT BASELINED
+**State:** CLOSED for the defined W2 scope (owner-confirmed 2026-12-23); formal member Task labels remain PARTIAL where no independent numbered AC denominator exists; Wave percentage NOT BASELINED
 **Member Tasks:** 001, 003, 027  
 **Purpose:** Complete schema, entity/catalog, caller and CODAL readiness inventories with owner-supplied environment evidence.
 
@@ -8,11 +8,11 @@
 
 | Measure | Current |
 |---|---:|
-| Wave acceptance progress | **OPEN — member Task outcomes / owner gates remain; percentage NOT BASELINED** |
+| Wave acceptance progress | **CLOSED for defined scope — NOT BASELINED (no authoritative numbered AC denominator)** |
 | Discovery checklist | 6 / 6 |
 | Delivery checklist | 5 / 5 |
 | Reconcile checklist | 6 / 6 |
-| Task AC inventory | No complete authoritative numbered AC set; member Task statuses remain PARTIAL and W2 stays OPEN under the Wave exit rule |
+| Task AC inventory | No complete authoritative numbered AC set; W2 scope is CLOSED by the final 2026-12-23 owner-confirmed disposition; formal Task statuses remain PARTIAL and no Wave percentage is inferred |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
 
@@ -45,16 +45,17 @@
 - [x] Reassess Wave % after owner test verification; retain NOT BASELINED because authoritative Task AC denominators remain incomplete.
 - [x] Record exact owner test output, partition commands/module coverage and verification date in the owner-result reconciliation below.
 - [x] Record residual blockers, previously settled owner decisions and out-of-scope backlog.
-- [x] Preserve formal PARTIAL statuses; no Master Packet status change is justified at this stage, and append the coordinated Work Log entry.
+- [x] Preserve formal PARTIAL labels for Tasks 001/003/027 because no independent numbered Task AC denominator is registered; record W2 CLOSED for its defined scope and append the coordinated Work Log entry.
 
 ## Blockers and Owner Request Package
 
-| ID | Required owner input / decision | Blocks | State |
-|---|---|---|---|
-| 001 | PARTIAL (formal register) | NOT BASELINED | No formal numbered denominator | Structural/lineage parity, migration crosswalk and trigger-policy registry verified; G-05 through G-09 and P-A01/P-A06 W2 gates closed. No remaining W2-scoped Task 001 action. Formal Task status is not rewritten without an authoritative AC register. |
-| 003 | PARTIAL (formal register) | NOT BASELINED | No formal numbered denominator | W2-scoped Industry/Company installed evidence, field dispositions, bounded caller inventory and Frontend → API → Backend implementation/regression evidence reconciled. No remaining W2-scoped Task 003 action. |
-| 027 | PARTIAL (formal register) | NOT BASELINED | No formal numbered denominator | Owner confirms all representative monthly and quarterly CODAL report samples have been standardized and stabilized. CODAL canonical intake is XLSX-only; current API/UI draft → validation → Admission → canonical writer path and synthetic regressions are covered by the owner-reported 449-test run. Task 027 is CLOSED for the agreed W2 scope; no production import or publisher-provenance requirement is added. |
-| 027 / Task 001 | No migration, table removal, legacy backfill, or Raw/Normalized/Derived disposition is authorized by these audit Tasks. Any such implementation requires its own approved design and owner authorization. | Any schema/data implementation beyond read-only audit. | Explicit scope boundary |
+**Current W2 disposition:** no owner action remains open within the agreed W2 scope. The final gate table and owner confirmation are recorded in the 2026-12-23 close-out below. The following boundaries remain in force and are not W2 blockers:
+
+| Boundary | Disposition |
+|---|---|
+| Formal Task labels | Tasks 001, 003 and 027 remain PARTIAL in the formal register because no independent numbered Task AC denominator/complete formal Task closure record is established. This does not reopen W2. |
+| Real CODAL import | The owner-confirmed monthly/quarterly sample standardization is accepted for W2; no real workbook import is claimed or required by the close-out. |
+| Production data/schema | No migration, table removal, legacy backfill, Raw/Normalized/Derived disposition, or operational database action is authorized by this audit Wave. |
 
 ## Consolidated owner verification request
 
@@ -3321,3 +3322,7 @@ This addendum supersedes the prior "Final authoritative W2 reconciliation - OPEN
 **W2 is CLOSED for its defined scope.** All W2 gate dispositions are closed against current source, the owner-provided regression transcript, previously supplied owner environment evidence, and the owner's explicit confirmation that monthly and quarterly CODAL samples are standardized and stable. The lack of a formal numbered AC denominator prevents a defensible numeric completion percentage; it does not leave an implementation or owner-evidence action open within the agreed W2 scope. Formal Task register labels remain PARTIAL where their separate authoritative AC denominators are absent; this does not reopen the completed W2 work.
 
 No tests were run by the assistant. No production database was accessed, no migration was executed, no schema or operational data was changed, and no real CODAL workbook was ingested as part of this close-out. The existing server-side SHA-256 and exact-byte binding remain the file-integrity controls. `reply.md` remains empty.
+
+## Current header reconciliation — 2026-12-24
+
+The top-level state and dashboard now reflect the final owner-confirmed close-out in this report's 2026-12-23 addendum. Earlier OPEN header/dashboard and blocker wording are superseded by that final disposition. W2 is CLOSED for its defined scope; Tasks 001/003/027 retain PARTIAL formal labels because the authoritative Task AC denominator is absent. Wave acceptance remains NOT BASELINED. No additional implementation, test, migration or database operation was performed for this header correction.
