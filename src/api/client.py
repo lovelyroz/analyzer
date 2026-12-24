@@ -85,6 +85,14 @@ class ApiClient:
     def list_companies(self) -> list[dict[str, Any]]:
         return self._request("GET", "/api/v1/companies")
 
+    def list_inactive_companies(self) -> list[dict[str, Any]]:
+        return self._request("GET", "/api/v1/companies/inactive")
+
+    def deactivate_company(self, company_id: int) -> dict[str, Any]:
+        return self._request(
+            "POST", f"/api/v1/companies/{company_id}/deactivate"
+        )
+
     def create_company(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/api/v1/companies", json=dict(payload))
 
