@@ -1,6 +1,7 @@
 """Consistent, non-destructive SQLite online backups."""
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -58,9 +59,13 @@ def create_database_backup(
         # concurrent backup request with the same timestamp.
         with destination.open("xb"):
             pass
-        with sqlite3.connect(source_uri, uri=True, timeout=30.0) as source:
+        with closing(sqlite3.connect(
+            source_uri, uri=True, timeout=30.0
+        )) as source:
             source.execute("PRAGMA busy_timeout=30000")
-            with sqlite3.connect(str(destination), timeout=30.0) as target:
+            with closing(sqlite3.connect(
+                str(destination), timeout=30.0
+            )) as target:
                 source.backup(target, pages=256, sleep=0.1)
                 result = target.execute("PRAGMA integrity_check").fetchone()
                 if not result or result[0] != "ok":
