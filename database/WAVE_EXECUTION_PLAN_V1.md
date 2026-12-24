@@ -79,13 +79,9 @@ Default delivery order: **N1 → N2 → N3**.
 - Owner-reserved tests remain owner-run. Provide one consolidated PowerShell verification command per Wave, based on current source and the exact frozen scope. Record test results only from the owner's actual terminal output; record the tested revision when supplied, and explicitly mark it unknown when the output omits a SHA rather than discarding valid owner-run results or inventing a revision. Do not rerun an unchanged bundle merely to obtain a SHA. If later changes touch tested code/tests, request only the affected focused tests.
 - Local agents may change code/tests and prepare complete evidence, but must leave all changes uncommitted for the owner to review and commit. **No commit or commit-message requirement.**
 
-## Active Wave reports
+## Active Wave evidence
 
-- [N1 Report](reports/waves/WAVE_N1_REPORT.md)
-- [N2 Report](reports/waves/WAVE_N2_REPORT.md)
-- [N3 Report](reports/waves/WAVE_N3_REPORT.md)
-
-Historical evidence only (not active Waves): W0–W8 reports in reports/waves/.
+There are no separate Wave report files. The Master Working Packet is the single location for current Wave dispositions, source/test evidence and owner gates. N1: DELIVERY CLOSED — OWNER GATES REMAIN; formal acceptance NOT BASELINED / OPEN. N2 and N3: NOT BASELINED. Do not recreate per-Wave report files.
 
 ## 5. ساختار مستندات و گزارش‌های موج
 
@@ -93,14 +89,12 @@ Historical evidence only (not active Waves): W0–W8 reports in reports/waves/.
 
 
 
-**ساختار الزامی:** در ریشهٔ `database/` فقط سه سند کنترلی وجود دارد: Master Working Packet، همین Wave Execution Plan و `DB_WORK_LOG.md`. گزارش هر موج فقط در `reports/waves/WAVE_W*_REPORT.md` نگهداری می‌شود؛ هر موج دقیقاً یک گزارش زنده دارد. فایل‌های Current State، Task Checklist Register، README، Protocol و Task Prompt مستقل ایجاد یا نگهداری نمی‌شوند؛ محتوای معتبرشان در سه سند اصلی یا گزارش موج مربوط ادغام می‌شود.
+**ساختار قطعی:** در `database/` فقط سه سند وجود دارد: Master Working Packet، همین Wave Execution Plan و `DB_WORK_LOG.md`. گزارش جداگانه برای موج‌ها، گزارش Migration، prompt، checklist یا archive file ایجاد/نگهداری نمی‌شود. تمام وضعیت‌ها و شواهد جاری موج‌ها در Master Packet ثبت می‌شود.
 
 - مرجع معماری مصوب: `../12_Database_Architecture_V1.1.md`.
-- مرجع وضعیت رسمی Taskها: Master Working Packet.
-- مرجع تخصیص و قواعد اجرا: همین فایل.
-- مرجع شواهد و چک‌لیست عملیاتی هر موج: همان Wave Report.
-- مرجع تاریخچهٔ اقدامات: `DB_WORK_LOG.md`.
-- فهرست موج‌ها: W0 تا W8؛ هرکدام یک فایل گزارش متناظر دارند. Tasks 039–041 مستقل از مخرج W0–W8 هستند.
+- مرجع وضعیت رسمی Taskها و Wave disposition: Master Working Packet.
+- مرجع تخصیص، ترتیب، وابستگی و قواعد اجرا: همین فایل.
+- مرجع تاریخچهٔ اقدامات و تست‌های مالک: `DB_WORK_LOG.md`.
 
 ### Progress and closure rules
 
@@ -108,7 +102,7 @@ Historical evidence only (not active Waves): W0–W8 reports in reports/waves/.
 - اگر مخرج کامل و رسمی موجود نیست، **NOT BASELINED** ثبت شود؛ درصد حدس زده نشود.
 - Discovery, Delivery و Reconcile checklists جدا از درصد پذیرش‌اند و آن را افزایش نمی‌دهند.
 - BLOCKED criteria در مخرج باقی می‌مانند.
-- هر Wave Report تاریخچهٔ reconciliation همان موج را نگه می‌دارد؛ آخرین وضعیت تأییدشده وضعیت جاری است.
+- تاریخچهٔ reconciliation و وضعیت جاری هر Wave فقط در Master Packet ثبت می‌شود؛ سند یا گزارش موج جداگانه وجود ندارد.
 - Wave closure به‌تنهایی Task را DONE نمی‌کند؛ وضعیت رسمی فقط در Master Packet تغییر می‌کند.
 
 ### Consolidated governing protocol (absorbed from PROJECT_EXECUTION_CONTROL_PROTOCOL_V1)
@@ -263,15 +257,15 @@ Design each Wave to reach complete delivery with one comprehensive agent prompt,
 **Formal acceptance is a separate state.** Acceptance requires evidence for every mandatory authoritative AC, reconciled owner output, and the formal status basis in the Master Packet. If the complete authoritative AC denominator is absent, preserve **NOT BASELINED** and do not calculate a percentage or claim formal acceptance. Missing owner evidence for an established AC keeps formal acceptance open. A delivery-closed Wave may therefore have formal acceptance NOT BASELINED/OPEN and member Tasks PARTIAL/BLOCKED. No Task status or AC is promoted by delivery closure.
 
 
-### Wave report index (absorbed from فهرست موج‌ها در همین Wave Plan)
+### Historical Wave report index — retired (kept as text-only context)
 
-# Wave Reports — Database Configuration
+# Historical Wave Reports — retired
 
-Each Wave has one living report file. The report is the operational source for that Wave's progress percentage, stage checklists, Task checklist state, evidence and blockers. Formal Task status/AC authority remains the Master Packet.
+The former separate Wave-report system is retired. Its useful current allocation and residual summaries are in this Wave Plan and Master Packet. No per-Wave report file is authoritative or should be recreated.
 
 ## Approved allocation
 
-See [Database Configuration Wave Execution Plan V1](../../WAVE_EXECUTION_PLAN_V1.md) for the W0–W8 allocation. Tasks 039–041 were added later as separate synthetic/CI/G2 workstreams and are not included in the W0–W8 percentage denominator.
+Current allocation is N1–N3 as defined at the beginning of this Wave Plan. W0–W8 are retired historical execution labels; Tasks 039–041 retain their bounded formal dispositions in the Master Packet.
 
 ## Allocation note
 
@@ -296,16 +290,9 @@ W0 reconciled the original W0–W8 allocation, including Task 036 / DB-IMPL-001 
 Taskهای 039–041 جداگانه ثبت شده‌اند: Task 039 DONE در محدودهٔ synthetic schema inventory، Task 040 DONE در محدودهٔ test/fixture/CI reconciliation و Task 041 OPEN · 7/8 AC در محدودهٔ synthetic Market/FX Jalali query harness. این Taskها در درصد W0–W8 ادغام نمی‌شوند.
 
 A **delivery disposition** is not closed merely because its administrative checklist or regression run is complete: every agent-actionable in-scope gap must be addressed, and all remaining owner-only gates must be explicit. A delivery may then be marked **DELIVERY CLOSED — OWNER GATES REMAIN** even while a member Task is PARTIAL/BLOCKED. **Formal Wave acceptance** remains open while any established authoritative Outcome/AC is unmet, and remains **NOT BASELINED** when a complete authoritative denominator is unavailable. Keep both states visible; neither delivery closure nor test counts change formal Task status.
-## Reports
-- [W0 — inventory and baseline reconciliation](WAVE_W0_REPORT.md)
-- [W1 — integrity parity and model/migration tests](WAVE_W1_REPORT.md)
-- [W2 — schema/entity inventory and CODAL readiness](WAVE_W2_REPORT.md)
-- [W3 — Report/Period/PIT/atomicity](WAVE_W3_REPORT.md)
-- [W4 — migration and installed-environment evidence](WAVE_W4_REPORT.md)
-- [W5 — BANK standards and semantic mapping](WAVE_W5_REPORT.md)
-- [W6 — shared BANK Template and Excel Adapter](WAVE_W6_REPORT.md)
-- [W7 — Market/FX/Share standards](WAVE_W7_REPORT.md)
-- [W8 — canonical end-to-end and exit assessment](WAVE_W8_REPORT.md)
+## Retired report set
+
+W0–W8 reports and W6 source-artifact bundles have been retired and deleted after useful current decisions/evidence were absorbed into the Master Packet and this plan. Do not recreate them.
 
 ## Progress rules
 - Task % = MET ACs / total authoritative ACs × 100.
