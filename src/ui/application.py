@@ -10,6 +10,7 @@ from tkinter import ttk, messagebox
 
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 from src.api.lifecycle import ApiStartupError, ManagedApiProcess
+from src.core.database import DATABASE_ENVIRONMENT
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
 from src.ui.company_registration import register_company_menu_action
 from src.ui.company_management import CompanyManagementWindow
@@ -177,6 +178,16 @@ class AnalyzerApplication:
             text="سامانه تحلیل مالی",
             font=("TkDefaultFont", 18, "bold"),
         ).pack(pady=(36, 12))
+
+        environment_label = {
+            "development": "محیط آزمایشی / توسعه",
+            "test": "محیط آزمون",
+            "production": "محیط اصلی",
+        }[DATABASE_ENVIRONMENT]
+        ttk.Label(
+            frame,
+            text=f"پایگاه داده فعال: {environment_label}",
+        ).pack(pady=(0, 12))
 
         ttk.Label(
             frame,
