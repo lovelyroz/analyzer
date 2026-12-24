@@ -1,6 +1,6 @@
 # N1 — Period, PIT and Migration Safety Foundation
 
-> **Current reconciliation (2026-12-24):** The initial status and residual table below are historical kickoff notes. The source review, Task crosswalk, current lineage, and owner gates in the final section supersede those notes. Formal Task statuses remain unchanged and the Wave remains NOT BASELINED.
+> **Current reconciliation (2026-12-24):** The initial status and residual table below are historical kickoff notes. The source review, Task crosswalk, current lineage, owner gates and subsequent owner-run verification update supersede those notes. The owner supplied 636 passing tests after the inspector fixture correction. Formal Task statuses remain unchanged and the Wave remains NOT BASELINED pending AC/owner-evidence reconciliation.
 
 **State:** NOT BASELINED — discovery consolidation required before delivery  
 **Members:** 002, 004, 005, 008, 010, 011, 012  
@@ -111,3 +111,27 @@ Before a delivery prompt: reconcile every original AC for all seven Tasks, ident
 
 ## Exit condition
 All agent-actionable gaps are addressed; owner-only evidence is precisely identified; migration plans and rehearsals are tied to exact source revision and lineage; no operational deployment or acceptance is claimed without owner evidence.
+
+
+## Owner-run verification update — 2026-12-24 (supersedes prior pending-test note)
+
+The owner explicitly confirmed that the test output appended to the repository-root `reply.md` is the authoritative result and was executed by the owner after correcting the new inspector regression fixture. The agent's narrative statements that zero tests were run are disregarded for this verification record; the terminal pytest output supplied by the owner is the evidence.
+
+| Owner-run test group | Result |
+|---|---:|
+| `test_period_assignment.py`, `test_stage5_forecast.py`, `test_canonical_queries.py` | 331 passed in 4.90s |
+| `test_canonical_writer.py`, `test_canonical_stage5_adapter.py`, `test_stage6_evaluation.py` | 87 passed in 17.43s |
+| `test_excel_canonical_ingestion_integration.py`, `test_codal_extraction.py`, `test_market_fx_atomic_ingestion.py` | 49 passed in 17.45s |
+| `test_ingestion_ohlc.py`, `test_ingestion_fx.py`, `test_canonical_share_history.py` | 52 passed in 4.75s |
+| `test_migration_12_constraints.py`, `test_stage1_database_integrity.py`, `test_template_catalog_repository.py` | 79 passed in 14.89s |
+| `test_historical_v9_recovery_lineage.py`, `test_rehearse_sqlite_migration_candidate.py`, `test_sqlite_migration_safety.py` | 20 passed in 2.86s |
+| `test_inspect_database_migration_state.py`, `test_migration_connection_transactions.py`, `test_migration_2_foreign_key_retrofit.py` | 18 passed in 1.21s |
+| **Total** | **636 passed; 0 failures reported** |
+
+The last group explicitly includes the previously failing inspector regression test. The test file now sets `connection.row_factory = sqlite3.Row`, matching the named-column access used by `_print_ledger`. The 18-pass result is therefore the post-fix owner result and supersedes the earlier 17-pass/1-fail note.
+
+**Revision qualification:** the supplied terminal output does not include a Git SHA for the tested local working tree. Record the results as owner-run on the post-fix local working tree, not as verified against a particular commit SHA. Do not request the same tests again merely to repeat this result. If subsequent source/test changes are made, request only the focused tests affected by those changes.
+
+**Scope qualification:** these 636 tests validate the listed code and disposable-fixture scenarios. They do not, by themselves, supply real multi-period owner-approved source workbooks, real Report/ReportVersion lifecycle evidence, live application-connection identity, target-specific data-preservation disposition, migration authorization, or proof of a real-target migration. No operational database or real migration is authorized or implied.
+
+Formal Task statuses remain PARTIAL and Wave acceptance remains NOT BASELINED because the authoritative Task-level AC denominator and the remaining owner-only evidence gates are not satisfied by test counts alone. This is a verification update, not a formal Task acceptance.
