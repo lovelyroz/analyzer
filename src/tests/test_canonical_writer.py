@@ -1025,6 +1025,31 @@ def test_correction_appends_a_report_version_and_pit_uses_publication_time(db):
         assert session.query(CanonicalReportVersion).count() == 2
 
 
+def test_writer_rejects_forked_report_version_supersession(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    write_canonical_plan(
+        _plan(version="version-2", source_revision="revision-2", amount=15,
+              supersedes="version-1"),
+        _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+        factory,
+    )
+    fork = _plan(version="version-3", source_revision="revision-3", amount=18,
+                 supersedes="version-1")
+    with pytest.raises(CanonicalWriteError, match="SUPERSESSION_TARGET_ALREADY_SUPERSEDED"):
+        write_canonical_plan(
+            fork,
+            _metadata(3, datetime(2025, 7, 1, tzinfo=timezone.utc)),
+            factory,
+        )
+    with factory() as session:
+        versions = session.scalars(select(CanonicalReportVersion).order_by(
+            CanonicalReportVersion.version_number,
+        )).all()
+        assert [row.external_version_id for row in versions] == ["version-1", "version-2"]
+        assert versions[1].supersedes_version_id == versions[0].canonical_report_version_id
+
+
 def test_pit_quality_order_prefers_audited_initial_over_later_unaudited_restatement(db):
     _engine, factory = db
     write_canonical_plan(_plan(), _metadata(), factory)
