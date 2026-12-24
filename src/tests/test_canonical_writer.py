@@ -1050,6 +1050,35 @@ def test_writer_rejects_forked_report_version_supersession(db):
         assert versions[1].supersedes_version_id == versions[0].canonical_report_version_id
 
 
+def test_pit_reader_rejects_forked_supersession_lineage_from_direct_sql_state(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    write_canonical_plan(
+        _plan(version="version-2", source_revision="revision-2", amount=15,
+              supersedes="version-1"),
+        _metadata(2, datetime(2025, 6, 1, tzinfo=timezone.utc), is_restated=True),
+        factory,
+    )
+    write_canonical_plan(
+        _plan(version="version-3", source_revision="revision-3", amount=18,
+              supersedes="version-2"),
+        _metadata(3, datetime(2025, 7, 1, tzinfo=timezone.utc)),
+        factory,
+    )
+
+    with factory() as session:
+        first = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-1"))
+        third = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-3"))
+        third.supersedes_version_id = first.canonical_report_version_id
+        session.commit()
+
+    with factory() as session:
+        with pytest.raises(CanonicalQueryError, match="CANONICAL_SUPERSESSION_LINEAGE_FORKED"):
+            load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 8, 1))
+
+
 def test_pit_quality_order_prefers_audited_initial_over_later_unaudited_restatement(db):
     _engine, factory = db
     write_canonical_plan(_plan(), _metadata(), factory)
