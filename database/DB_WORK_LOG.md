@@ -5127,7 +5127,7 @@ The local working-tree SHA was not included in the terminal output; do not attri
 - Updated Wave Execution Plan ?10-11 and ?296 to define delivery closure separately from formal Wave acceptance. Delivery can close after all agent-actionable work is complete and exact owner-only gates are recorded. Formal acceptance remains NOT BASELINED/open when an authoritative AC denominator is missing or an established gate is unmet. Task statuses remain unchanged.
 - Git-history search found the requested DB-MIG-001 plan had been deleted on 2026-12-21 because it was absorbed into W4. Restored the canonical path and reconciled it with current runner clean v1-v28 and historical-v9 v1-v8 plus v9/v10-v29, migration callbacks, preservation boundaries and disposable test source.
 - Accepted the owner-supplied **636 passed / zero failures reported** post-inspector-fixture result. The tested local SHA remains unknown. Did not rerun the unchanged bundle. No tests were added or modified; no owner command is required for this documentation-only change.
-- Final N1 disposition: **DELIVERY CLOSED - OWNER GATES REMAIN**; formal Wave acceptance remains **NOT BASELINED / OPEN**; all seven Tasks remain PARTIAL. Exact owner gates are recorded in the N1 report and Master Packet ?9.375.
+- Final N1 disposition: **DELIVERY CLOSED - OWNER GATES REMAIN**; formal Wave acceptance remains **NOT BASELINED / OPEN**; all seven Tasks remain PARTIAL. Exact owner gates are recorded in the N1 report and Master Packet §9.375.
 - No operational/application database, backup, recovery artifact, WAL or SHM was opened; no real migration ran; no schema or data changed. All changes remain uncommitted.
 
 
