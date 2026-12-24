@@ -30,6 +30,7 @@ class AnalyzerApplication:
         self.principal = principal
         self.api_client = api_client
         self._company_management_window: CompanyManagementWindow | None = None
+        self._company_refresh_pending = False
         self.root.title("سامانه تحلیل مالی")
         self.root.geometry("900x600")
         self.root.minsize(760, 480)
@@ -92,6 +93,19 @@ class AnalyzerApplication:
         self._company_management_window = None
 
     def _company_registered(self, _company_id: int) -> None:
+        window = self._company_management_window
+        if (
+            window is not None
+            and window.window.winfo_exists()
+            and not self._company_refresh_pending
+        ):
+            # CSV import can notify once per company; coalesce those notifications
+            # into one list request after the registration callback batch.
+            self._company_refresh_pending = True
+            self.root.after_idle(self._refresh_company_management)
+
+    def _refresh_company_management(self) -> None:
+        self._company_refresh_pending = False
         window = self._company_management_window
         if window is not None and window.window.winfo_exists():
             window.refresh()
