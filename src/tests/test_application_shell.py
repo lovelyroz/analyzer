@@ -6,6 +6,7 @@ class Menu:
     def __init__(self, *_args, **_kwargs): self.commands=[]; self.cascades=[]
     def add_command(self, **kwargs): self.commands.append(kwargs)
     def add_cascade(self, **kwargs): self.cascades.append(kwargs)
+    def add_separator(self): pass
 
 
 class Widget:
