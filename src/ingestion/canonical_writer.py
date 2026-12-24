@@ -230,6 +230,7 @@ def _write_in_transaction(
         ))
         if existing_successor is not None:
             raise CanonicalWriteError("SUPERSESSION_TARGET_ALREADY_SUPERSEDED")
+        _validate_correction_snapshot(session, prior, plan.facts, company_id)
     # Version numbers are append-only and a version may have at most one successor.
     version = CanonicalReportVersion(
         canonical_report_id=report.canonical_report_id,
@@ -792,6 +793,49 @@ def _same_version(session: Session, version: CanonicalReportVersion, report: Can
         version.supersedes_version_id == supersedes_id,
     ))
 
+
+
+def _validate_correction_snapshot(
+    session: Session,
+    prior: CanonicalReportVersion,
+    facts: tuple[PlannedFact, ...],
+    company_id: int,
+) -> None:
+    """A correction may add facts, but cannot silently omit predecessor facts."""
+    prior_rows = session.scalars(select(CanonicalFinancialFact).where(
+        CanonicalFinancialFact.report_version_id == prior.canonical_report_version_id
+    )).all()
+    prior_identities = {
+        (row.period_id, row.metric_id, row.dimension_set_id) for row in prior_rows
+    }
+    submitted_identities: set[tuple[int, int, int]] = set()
+    for fact in facts:
+        kind, start, end = fact.period_identity
+        period_id = session.scalar(select(CanonicalFinancialPeriod.period_id).where(
+            CanonicalFinancialPeriod.company_id == company_id,
+            CanonicalFinancialPeriod.temporal_type == kind,
+            CanonicalFinancialPeriod.start_year == start[0],
+            CanonicalFinancialPeriod.start_month == start[1],
+            CanonicalFinancialPeriod.start_day == start[2],
+            CanonicalFinancialPeriod.end_year == end[0],
+            CanonicalFinancialPeriod.end_month == end[1],
+            CanonicalFinancialPeriod.end_day == end[2],
+        ))
+        metric_id = session.scalar(select(CanonicalIdentityBinding.internal_id).where(
+            CanonicalIdentityBinding.identity_kind == "metric",
+            CanonicalIdentityBinding.external_identity == fact.metric_id,
+            CanonicalIdentityBinding.is_active.is_(True),
+        ))
+        key_text = json.dumps(fact.dimensions, ensure_ascii=False, separators=(",", ":"))
+        dimension_key = hashlib.sha256(key_text.encode("utf-8")).hexdigest()
+        dimension_set_id = session.scalar(select(CanonicalDimensionSet.dimension_set_id).where(
+            CanonicalDimensionSet.canonical_key == dimension_key
+        ))
+        if period_id is None or metric_id is None or dimension_set_id is None:
+            raise CanonicalWriteError("CORRECTION_SNAPSHOT_IDENTITY_UNRESOLVED")
+        submitted_identities.add((period_id, metric_id, dimension_set_id))
+    if not prior_identities.issubset(submitted_identities):
+        raise CanonicalWriteError("CORRECTION_SNAPSHOT_INCOMPLETE")
 
 def _matches_existing_facts(session: Session, rows: list[CanonicalFinancialFact], facts: tuple[PlannedFact, ...],
                             company_id: int, metadata: ReportWriteMetadata) -> bool:
