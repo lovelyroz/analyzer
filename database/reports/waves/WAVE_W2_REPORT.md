@@ -12,7 +12,7 @@
 | Discovery checklist | 6 / 6 |
 | Delivery checklist | 5 / 5 |
 | Reconcile checklist | 6 / 6 |
-| Task AC inventory | No complete authoritative numbered AC set; closure recorded by evidence-based gate disposition, not a fabricated percentage |
+| Task AC inventory | No complete authoritative numbered AC set; member Task statuses remain PARTIAL and W2 stays OPEN under the Wave exit rule |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
 
