@@ -5073,3 +5073,12 @@ Read-only review of current master source across Tasks 002/004/008/010, recorded
 - Canonical manual ShareHistory does have an effective Jalali date and `recorded_at`, along with operator/reason and supersession lineage. Existing canonical Stage5 tests cover recorded-time cutoff and correction visibility. This narrows, rather than removes, the W3 temporal gap: legacy ShareCountHistory and feed-wide audit/count/retry parity remain unproven.
 
 No source/test changes, tests, schema/migration operations, operational DB access or data changes were performed. No formal Task AC denominator or status was inferred; W3 remains OPEN — OWNER BLOCKED / NOT BASELINED. W3 report commit: 6cd0c5aa3bc028c0c215ea43167c8be313410842.
+
+
+## DB-WL-277 — Canonical ReportVersion fork prevention (2026-12-24)
+
+Identified and fixed an application-level gap in `src/ingestion/canonical_writer.py`: a new canonical report version could name a prior version as its supersession target even when that target already had a successor, allowing a fork in version lineage. The writer now queries for an existing successor within the same canonical report and rejects the new edge with `SUPERSESSION_TARGET_ALREADY_SUPERSEDED`.
+
+Added `test_writer_rejects_forked_report_version_supersession` to `src/tests/test_canonical_writer.py`; it verifies the second branch is rejected and only the original plus first correction remain. Commits: writer `02ead2c02f0c7158961edfb52ada7a8e789c2f91`; test `41d1185bbcd85938b477064aa1249d3ccf2b5047`.
+
+This is not a database-level concurrency guarantee: no unique index or migration was added, so concurrent competing writers may still require serialized transaction behavior or a future authorized DB constraint. The assistant did not run tests. No operational DB, schema, migration or data was accessed or changed. No Task AC/status or W3 status changed.
