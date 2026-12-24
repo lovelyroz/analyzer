@@ -4,6 +4,7 @@ from dataclasses import asdict, replace
 import hashlib
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -12,6 +13,7 @@ from src.api.dependencies import get_current_principal, get_db, require_permissi
 from src.api.schemas import CompanyCsvCommitRequest, CompanyCsvCommitResponse, CompanyCsvPreviewResponse, CompanyCsvRequest, CompanyRegistrationRequest, CompanyResponse, FiscalCalendarResponse, FiscalCalendarUpdateRequest, IndustryResponse, SoftwareUseStartResponse, SoftwareUseStartUpdateRequest
 from src.authentication import AuthenticatedPrincipal
 from src.companies.service import CompanyConfigurationError, register_company, set_company_fiscal_year_start_month
+from src.companies.profile_service import update_company_profile
 from src.companies.csv_import import CompanyCsvPreview, preview_company_csv, register_company_csv_batch
 from src.ingestion.share_history import ShareObservationError, set_company_software_use_start
 from src.models.canonical_share import CompanySoftwareLifecycle
@@ -19,6 +21,13 @@ from src.models.canonical import CanonicalCompanyFiscalCalendar
 from src.models.entity import Company, Industry
 
 router = APIRouter(tags=["companies"])
+
+
+class CompanyProfileUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ticker: str = Field(min_length=1, max_length=50)
+    company_name: str = Field(min_length=1, max_length=200)
 
 
 def _company_response(session: Session, company: Company) -> CompanyResponse:
@@ -93,6 +102,34 @@ def create_company_endpoint(
     except IntegrityError as exc:
         session.rollback()
         raise HTTPException(status_code=409, detail="COMPANY_UNIQUE_CONSTRAINT_CONFLICT") from exc
+
+
+@router.put("/companies/{company_id}", response_model=CompanyResponse)
+def update_company_endpoint(
+    company_id: int,
+    payload: CompanyProfileUpdateRequest,
+    session: Session = Depends(get_db),
+    _principal: AuthenticatedPrincipal = Depends(require_permission("company.manage")),
+):
+    """Correct company name/ticker without rewriting legal or CODAL identity."""
+    try:
+        company = update_company_profile(
+            session,
+            company_id=company_id,
+            ticker=payload.ticker,
+            company_name=payload.company_name,
+        )
+        session.commit()
+        session.refresh(company)
+        return _company_response(session, company)
+    except CompanyConfigurationError as exc:
+        session.rollback()
+        _raise_company_error(exc)
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=409, detail="COMPANY_UNIQUE_CONSTRAINT_CONFLICT"
+        ) from exc
 
 
 @router.get("/companies/{company_id}/fiscal-calendar", response_model=FiscalCalendarResponse)
