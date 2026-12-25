@@ -234,8 +234,8 @@ def test_canonical_financial_period_jalali_guards_run_through_both_migration_lin
                 "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
             ))
         monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-        assert MigrationRunner(engine).upgrade() == 29
-        expected_version = 29
+        assert MigrationRunner(engine).upgrade() == 30
+        expected_version = 30
 
     with engine.connect() as connection:
         history = connection.execute(text(
@@ -313,7 +313,7 @@ def test_runner_empty_upgrade_repeated_upgrade_and_single_history_entries(tmp_pa
     assert runner.upgrade() == runner.upgrade() == 29
     with empty_engine.connect() as c:
         versions = c.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert versions == list(range(1, 29))
+    assert versions == list(range(1, 30))
     empty_engine.dispose()
 
 
