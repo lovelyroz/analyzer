@@ -109,7 +109,7 @@ def historical_catalog_session(tmp_path, monkeypatch):
             "INSERT INTO schema_migrations(version,name,applied_at) "
             "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 30
+    assert MigrationRunner(engine).upgrade() == 31
     with Session(engine) as session:
         with session.begin():
             industry = Industry(industry_code="BANK", industry_name="Bank")
