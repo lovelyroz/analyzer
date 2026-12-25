@@ -304,7 +304,7 @@ def test_admin_cannot_deactivate_or_demote_last_active_admin(api_client):
         "role": "VIEWER",
     })
     assert demoted.status_code == 422
-    assert demoted.json()["detail"] == "LAST_ACTIVE_ADMIN_REQUIRED"
+    assert demoted.json()["detail"] == "USE_SELF_ACCOUNT_SETTINGS"
 
     deleted = api_client.post(f"/api/v1/users/{user_id}/deactivate")
     assert deleted.status_code == 409
