@@ -109,6 +109,18 @@ def test_api_client_exposes_company_calendar_and_share_workflows(fake_http):
     assert http.calls[2][3]["json"] == {"fiscal_year_start_month": 7}
 
 
+def test_api_client_reactivates_company(fake_http):
+    client = ApiClient("http://127.0.0.1:8765")
+    http = fake_http[0]
+    http.responses.append(FakeResponse({"company_id": 12, "is_active": True}))
+
+    result = client.activate_company(12)
+
+    assert result["is_active"] is True
+    assert http.calls[0][0] == "POST"
+    assert http.calls[0][1] == "/api/v1/companies/12/activate"
+
+
 def test_api_client_maps_http_errors_and_clears_session_on_logout_failure(fake_http):
     client = ApiClient("http://127.0.0.1:8765")
     http = fake_http[0]
