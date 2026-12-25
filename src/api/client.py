@@ -79,6 +79,17 @@ class ApiClient:
         finally:
             self._session_token = None
 
+    def update_own_credentials(self, current_password: str, new_username: str, new_password: str) -> None:
+        self._request(
+            "PUT", "/api/v1/auth/me/credentials",
+            json={
+                "current_password": current_password,
+                "new_username": new_username,
+                "new_password": new_password,
+            },
+        )
+        self._session_token = None
+
     def create_database_backup(self) -> dict[str, Any]:
         return self._request("POST", "/api/v1/system/backup")
 
