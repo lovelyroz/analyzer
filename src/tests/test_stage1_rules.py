@@ -367,7 +367,7 @@ def test_migration_runner_upgrades_empty_database_and_is_idempotent():
     with migration_engine.connect() as connection:
         migration_rows = connection.execute(text("SELECT COUNT(*) FROM schema_migrations")).scalar_one()
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert migration_rows == 28
+    assert migration_rows == 29
     assert versions == list(range(1, 30))
 
 
