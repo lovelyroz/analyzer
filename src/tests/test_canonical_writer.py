@@ -472,7 +472,7 @@ def test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent
     assert "uq_market_daily_jalali_identity" in indexes
     assert "uq_fx_jalali_identity" in fx_indexes
     assert "scope_json" in approval_columns and "source_token" in provenance_columns
-    assert versions == list(range(1, 31))
+    assert versions == list(range(1, 30))
     assert MigrationRunner(engine).upgrade() == 29
 
 
