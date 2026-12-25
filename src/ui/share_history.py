@@ -162,7 +162,8 @@ class ShareHistoryWindow:
                 row["shares_outstanding"], row["recorded_at_utc"],
                 row["recorded_by"] or "(legacy)", row["change_reason"] or "(legacy)",
                 row["supersedes_observation_id"] or "",
-                "باطل" if row.get("voided_at_utc") else "معتبر",
+                "باطل" if row.get("voided_at_utc") else
+                "اصلاح‌شده" if row["share_observation_id"] in superseded_ids else "معتبر",
             ))
             if row["share_observation_id"] not in superseded_ids:
                 choices.append(f"{row['share_observation_id']} — {'%04d-%02d-%02d' % effective} — {row['shares_outstanding']}")
