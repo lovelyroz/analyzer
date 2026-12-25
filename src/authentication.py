@@ -186,6 +186,37 @@ def deactivate_user_as_admin(
     return user
 
 
+
+def change_own_credentials(
+    session: Session, *, principal: AuthenticatedPrincipal,
+    current_password: str, new_password: str,
+    allow_short_password: bool = False,
+) -> None:
+    user = _require_live_principal(session, principal, permission=None)
+    supplied = _password_material(current_password, bytes.fromhex(user.password_salt))
+    if not hmac.compare_digest(supplied, user.password_hash):
+        raise AuthenticationError("CURRENT_PASSWORD_INVALID")
+    if not isinstance(new_password, str):
+        raise AuthenticationError("PASSWORD_LENGTH_INVALID")
+    minimum = 1 if allow_short_password else 12
+    if len(new_password) < minimum or len(new_password) > 256:
+        raise AuthenticationError("PASSWORD_LENGTH_INVALID")
+    # The existing salt is immutable by the database audit trigger; rotating
+    # it is unnecessary for a password change. Re-hash with the existing salt.
+    salt = bytes.fromhex(user.password_salt)
+    user.password_hash = _password_material(new_password, salt)
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    # Revoke every session, including this one; the user must authenticate again.
+    session.execute(
+        update(ApplicationSession)
+        .where(
+            ApplicationSession.user_id == user.user_id,
+            ApplicationSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=_utcnow())
+    )
+
 def authenticate(session: Session, *, username: str, password: str) -> AuthenticatedPrincipal:
     username = username.strip() if isinstance(username, str) else ""
     user = session.scalar(
