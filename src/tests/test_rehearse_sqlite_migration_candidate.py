@@ -20,7 +20,7 @@ def test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate(tmp_path)
     candidate = tmp_path / "candidate-clean.db"
     engine = create_engine(f"sqlite:///{source.as_posix()}")
     try:
-        assert MigrationRunner(engine).upgrade() == 28
+        assert MigrationRunner(engine).upgrade() == 29
     finally:
         engine.dispose()
 
