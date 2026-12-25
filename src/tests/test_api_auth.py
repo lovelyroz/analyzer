@@ -132,6 +132,30 @@ def test_user_can_update_own_credentials_and_must_login_again(api_client, monkey
     assert new_login.status_code == 200
 
 
+def test_user_can_change_password_without_changing_username(api_client, monkeypatch):
+    monkeypatch.setenv("ANALYZER_ENV", "development")
+    login = api_client.post(
+        "/api/v1/auth/login",
+        json={"username": "root.admin", "password": "a-very-long-password"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['session_token']}"}
+    changed = api_client.put(
+        "/api/v1/auth/me/credentials",
+        headers=headers,
+        json={
+            "current_password": "a-very-long-password",
+            "new_password": "5",
+        },
+    )
+    assert changed.status_code == 200
+    assert api_client.get("/api/v1/auth/me", headers=headers).status_code == 401
+    new_login = api_client.post(
+        "/api/v1/auth/login",
+        json={"username": "root.admin", "password": "5"},
+    )
+    assert new_login.status_code == 200
+
+
 def test_production_rejects_one_character_password(api_client, monkeypatch):
     monkeypatch.setenv("ANALYZER_ENV", "production")
     login = api_client.post(
