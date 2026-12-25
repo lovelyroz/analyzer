@@ -110,7 +110,7 @@ def test_candidate_rehearsal_refuses_wrong_lineage_without_creating_candidate(tm
     candidate = tmp_path / "candidate.db"
     engine = create_engine(f"sqlite:///{source.as_posix()}")
     try:
-        assert MigrationRunner(engine).upgrade() == 28
+        assert MigrationRunner(engine).upgrade() == 29
     finally:
         engine.dispose()
 
@@ -125,7 +125,7 @@ def test_candidate_rehearsal_refuses_existing_destination(tmp_path):
     candidate = tmp_path / "candidate.db"
     engine = create_engine(f"sqlite:///{source.as_posix()}")
     try:
-        assert MigrationRunner(engine).upgrade() == 28
+        assert MigrationRunner(engine).upgrade() == 29
     finally:
         engine.dispose()
     candidate.write_bytes(b"preserve-me")
