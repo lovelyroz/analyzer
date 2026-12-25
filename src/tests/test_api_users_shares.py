@@ -191,6 +191,40 @@ def test_share_correction_rejects_different_effective_date_with_conflict(api_cli
     assert mismatch.json()["detail"] == "SHARE_SUPERSESSION_IDENTITY_MISMATCH"
 
 
+def test_share_observation_can_be_voided_with_audit_and_replaced(api_client):
+    company_id = _register_company(api_client)
+    base_path = f"/api/v1/companies/{company_id}/share-history"
+    original = api_client.get(base_path).json()[0]
+
+    voided = api_client.post(
+        f"{base_path}/{original['share_observation_id']}/void",
+        json={"reason": "Wrong source document"},
+    )
+    assert voided.status_code == 200, voided.text
+    assert voided.json()["voided_by"] == "user:1:root.admin"
+    assert voided.json()["void_reason"] == "Wrong source document"
+    assert voided.json()["voided_at_utc"]
+
+    repeated = api_client.post(
+        f"{base_path}/{original['share_observation_id']}/void",
+        json={"reason": "Repeated void"},
+    )
+    assert repeated.status_code == 409
+    assert repeated.json()["detail"] == "SHARE_OBSERVATION_ALREADY_VOIDED"
+
+    replacement = api_client.post(base_path, json={
+        "shares_outstanding": 1100000,
+        "effective_jalali_date": [1404, 1, 1],
+        "change_reason": "Replacement after void",
+        "supersedes_observation_id": original["share_observation_id"],
+    })
+    assert replacement.status_code == 201, replacement.text
+    history = api_client.get(base_path).json()
+    assert len(history) == 2
+    assert history[0]["voided_at_utc"]
+    assert history[1]["voided_at_utc"] is None
+
+
 def test_viewer_cannot_manage_users_or_share_history(api_client):
     created = api_client.post("/api/v1/users", json={
         "username": "read.only",
