@@ -360,14 +360,14 @@ def test_migration_runner_upgrades_empty_database_and_is_idempotent():
     runner = MigrationRunner(migration_engine)
     assert runner.current_version() == 0
     assert runner.upgrade() == 30
-    assert runner.current_version() == 29
+    assert runner.current_version() == 30
     tables = set(inspect(migration_engine).get_table_names())
     assert {"schema_migrations", "mapping_rules", "derived_financial_facts", "normalized_financial_fact_inputs"}.issubset(tables)
     assert runner.upgrade() == 30
     with migration_engine.connect() as connection:
         migration_rows = connection.execute(text("SELECT COUNT(*) FROM schema_migrations")).scalar_one()
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert migration_rows == 29
+    assert migration_rows == 30
     assert versions == list(range(1, 31))
 
 
