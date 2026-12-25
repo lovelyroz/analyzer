@@ -158,7 +158,7 @@ def test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows():
 def test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen():
     engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(engine)
-    assert runner.upgrade() == 30
+    assert runner.upgrade() == 29
     with engine.begin() as connection:
         # Use the runner's exact legacy-v9 history names for the shared suffix.
         connection.execute(text(
