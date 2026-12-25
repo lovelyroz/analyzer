@@ -8,7 +8,8 @@ import httpx
 
 class ApiClientError(RuntimeError):
     def __init__(self, status_code: int, code: str) -> None:
-        super().__init__(code)
+        message = f"HTTP {status_code}: {code}" if status_code else code
+        super().__init__(message)
         self.status_code = status_code
         self.code = code
 
@@ -43,11 +44,19 @@ class ApiClient:
             raise ApiClientError(0, "API_UNAVAILABLE") from exc
         try:
             payload = response.json()
+            valid_json = True
         except ValueError:
             payload = {}
+            valid_json = False
         if not response.is_success:
-            detail = payload.get("detail", "API_REQUEST_FAILED") if isinstance(payload, dict) else "API_REQUEST_FAILED"
-            raise ApiClientError(response.status_code, str(detail))
+            if isinstance(payload, dict) and payload.get("detail"):
+                detail = str(payload["detail"])
+            elif not valid_json:
+                detail = "NON_JSON_ERROR_RESPONSE"
+            else:
+                detail = "HTTP_ERROR_WITHOUT_DETAIL"
+            detail = detail.replace("\r", " ").replace("\n", " ")[:300]
+            raise ApiClientError(response.status_code, detail)
         return payload
 
     def login(self, username: str, password: str) -> ApiPrincipal:
