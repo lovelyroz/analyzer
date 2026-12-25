@@ -19,7 +19,11 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 
 def _validate_market_filename(filename: str) -> None:
-    _validate_market_filename(filename)
+    source_path = Path(filename)
+    if source_path.suffix.lower() != ".csv":
+        raise HTTPException(status_code=415, detail="MARKET_CSV_REQUIRED")
+    if not source_path.stem.lower().endswith("_price_history"):
+        raise HTTPException(status_code=422, detail="MARKET_PRICE_HISTORY_FILENAME_REQUIRED")
 
 
 async def _save_upload(request: Request, *, suffix: str) -> tuple[Path, str, int]:
@@ -64,11 +68,7 @@ async def ingest_market_csv(
     session: Session = Depends(get_db),
     principal: AuthenticatedPrincipal = Depends(require_permission("market.correction")),
 ) -> IngestionResultResponse:
-    source_path = Path(filename)
-    if source_path.suffix.lower() != ".csv":
-        raise HTTPException(status_code=415, detail="MARKET_CSV_REQUIRED")
-    if not source_path.stem.lower().endswith("_price_history"):
-        raise HTTPException(status_code=422, detail="MARKET_PRICE_HISTORY_FILENAME_REQUIRED")
+    _validate_market_filename(filename)
     path, digest, length = await _save_upload(request, suffix=".csv")
     try:
         result = ingest_ohlc_csv(session, path, principal=principal)
