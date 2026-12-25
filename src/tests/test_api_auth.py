@@ -19,7 +19,7 @@ def api_client():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    assert MigrationRunner(engine).upgrade() == 28
+    assert MigrationRunner(engine).upgrade() == 29
     factory = sessionmaker(bind=engine, expire_on_commit=False)
 
     def override_get_db():
@@ -103,3 +103,50 @@ def test_login_rejects_invalid_credentials(api_client):
     )
     assert response.status_code == 401
     assert response.json()["detail"] == "INVALID_CREDENTIALS"
+
+
+
+def test_user_can_update_own_credentials_and_must_login_again(api_client, monkeypatch):
+    monkeypatch.setenv("ANALYZER_ENV", "development")
+    login = api_client.post(
+        "/api/v1/auth/login",
+        json={"username": "root.admin", "password": "a-very-long-password"},
+    )
+    token = login.json()["session_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    changed = api_client.put(
+        "/api/v1/auth/me/credentials",
+        headers=headers,
+        json={
+            "current_password": "a-very-long-password",
+            "new_username": "new.admin",
+            "new_password": "4",
+        },
+    )
+    assert changed.status_code == 200
+    assert api_client.get("/api/v1/auth/me", headers=headers).status_code == 401
+    new_login = api_client.post(
+        "/api/v1/auth/login",
+        json={"username": "new.admin", "password": "4"},
+    )
+    assert new_login.status_code == 200
+
+
+def test_production_rejects_one_character_password(api_client, monkeypatch):
+    monkeypatch.setenv("ANALYZER_ENV", "production")
+    login = api_client.post(
+        "/api/v1/auth/login",
+        json={"username": "root.admin", "password": "a-very-long-password"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['session_token']}"}
+    response = api_client.put(
+        "/api/v1/auth/me/credentials",
+        headers=headers,
+        json={
+            "current_password": "a-very-long-password",
+            "new_username": "root.admin",
+            "new_password": "4",
+        },
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "PASSWORD_LENGTH_INVALID"
