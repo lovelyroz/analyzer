@@ -20,15 +20,18 @@ def test_managed_api_process_starts_healthy_and_stops_child_process():
     assert process is not None and process.poll() is not None
 
 
-def test_managed_api_process_reports_child_exit_during_startup():
+def test_managed_api_process_reports_child_exit_and_captures_stderr(tmp_path):
+    log_path = tmp_path / "logs" / "api.log"
     manager = ManagedApiProcess(
         startup_timeout=1,
         poll_interval=0.01,
-        command=(sys.executable, "-c", "raise SystemExit(7)"),
+        command=(sys.executable, "-c", "import sys; print('diagnostic-child-error', file=sys.stderr); raise SystemExit(7)"),
+        log_path=log_path,
     )
     with pytest.raises(ApiStartupError, match="API_PROCESS_EXITED_DURING_STARTUP"):
         manager.start()
     assert manager.process is None
+    assert "diagnostic-child-error" in log_path.read_text(encoding="utf-8")
 
 
 def test_managed_api_process_rejects_invalid_timeout():
@@ -60,6 +63,7 @@ def test_managed_api_process_terminates_child_after_health_timeout():
         startup_timeout=0.2,
         poll_interval=0.02,
         command=(sys.executable,"-c","import time; time.sleep(30)"),
+        log_path=tmp_path / "api.log",
     )
     with pytest.raises(ApiStartupError,match="API_HEALTH_TIMEOUT"):
         manager.start()
