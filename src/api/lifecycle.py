@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import socket
 import subprocess
+from pathlib import Path
 import sys
 import time
 from typing import Sequence
@@ -21,12 +22,14 @@ class ManagedApiProcess:
         startup_timeout: float = 12.0,
         poll_interval: float = 0.1,
         command: Sequence[str] | None = None,
+        log_path: str | Path | None = None,
     ) -> None:
         if startup_timeout <= 0 or poll_interval <= 0:
             raise ValueError("API_LIFECYCLE_TIMEOUT_INVALID")
         self.startup_timeout = startup_timeout
         self.poll_interval = poll_interval
         self.command = tuple(command) if command is not None else None
+        self.log_path = Path(log_path) if log_path is not None else Path(__file__).resolve().parents[2] / "logs" / "api.log"
         self.process: subprocess.Popen[bytes] | None = None
         self.base_url: str | None = None
 
@@ -50,13 +53,17 @@ class ManagedApiProcess:
         )
         creation_flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         try:
-            self.process = subprocess.Popen(
-                command,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=creation_flags,
-            )
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.log_path.open("a", encoding="utf-8", buffering=1) as log_handle:
+                log_handle.write("\n--- Analyzer API process starting ---\n")
+                log_handle.flush()
+                self.process = subprocess.Popen(
+                    command,
+                    stdin=subprocess.DEVNULL,
+                    stdout=log_handle,
+                    stderr=subprocess.STDOUT,
+                    creationflags=creation_flags,
+                )
         except OSError as exc:
             raise ApiStartupError("API_PROCESS_START_FAILED") from exc
 
