@@ -75,6 +75,13 @@ class AnalyzerApplication:
             )
             menu_bar.add_cascade(label="مدیریت", menu=management_menu)
 
+        elif self.principal.role == "MARKET_APPROVER":
+            market_menu = tk.Menu(menu_bar, tearoff=False)
+            register_market_fx_import_menu_action(
+                market_menu, self.root, self.principal, self.api_client
+            )
+            menu_bar.add_cascade(label="ورود اطلاعات بازار و ارز", menu=market_menu)
+
         application_menu = tk.Menu(menu_bar, tearoff=False)
         application_menu.add_command(
             label=f"کاربر: {self.principal.display_name} ({self.principal.role})",

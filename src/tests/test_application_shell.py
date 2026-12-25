@@ -62,3 +62,18 @@ def test_non_admin_does_not_receive_management_menu(monkeypatch):
     root,menus,registered,_client=setup(monkeypatch,ApiPrincipal(2,"viewer","Viewer","VIEWER"))
     assert len(menus)==3
     assert [item[0] for item in registered]==["register_report_import_menu_action"]
+
+
+def test_market_approver_receives_market_fx_menu_without_admin_management(monkeypatch):
+    root,menus,registered,_client=setup(
+        monkeypatch,ApiPrincipal(3,"market","Market Approver","MARKET_APPROVER")
+    )
+    assert len(menus)==4
+    assert [item[0] for item in registered]==[
+        "register_report_import_menu_action",
+        "register_market_fx_import_menu_action",
+    ]
+    assert any(
+        item.get("label")=="ورود اطلاعات بازار و ارز"
+        for item in menus[0].cascades
+    )

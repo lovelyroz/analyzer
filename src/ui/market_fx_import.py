@@ -12,8 +12,8 @@ def register_market_fx_import_menu_action(
     menu: tk.Menu, root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
 ) -> None:
     """Register import actions; the API rechecks the live server-side permission."""
-    if principal.role != "ADMIN":
-        raise PermissionError("MARKET_FX_INGEST_ADMIN_REQUIRED")
+    if principal.role not in {"ADMIN", "MARKET_APPROVER"}:
+        raise PermissionError("MARKET_FX_INGEST_PERMISSION_DENIED")
 
     submenu = tk.Menu(menu, tearoff=False)
     submenu.add_command(
