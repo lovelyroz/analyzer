@@ -146,12 +146,14 @@ def update_user_as_admin(
     user.username = normalized_username
     user.display_name = normalized_display
     user.role = role
+    user.updated_at = _utcnow()
     if new_password:
         minimum = 1 if allow_short_password else 12
         if len(new_password) < minimum or len(new_password) > 256:
             raise AuthenticationError("PASSWORD_LENGTH_INVALID")
-        salt = os.urandom(24)
-        user.password_salt = salt.hex()
+        # password_salt is immutable under the account audit policy.
+        # Re-hash with the existing per-user salt instead of rotating it.
+        salt = bytes.fromhex(user.password_salt)
         user.password_hash = _password_material(new_password, salt)
         user.failed_login_attempts = 0
         user.locked_until = None
