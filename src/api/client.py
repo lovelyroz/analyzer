@@ -79,6 +79,16 @@ class ApiClient:
         finally:
             self._session_token = None
 
+    def update_own_credentials(self, current_password: str, new_password: str) -> None:
+        self._request(
+            "PUT", "/api/v1/auth/me/credentials",
+            json={
+                "current_password": current_password,
+                "new_password": new_password,
+            },
+        )
+        self._session_token = None
+
     def create_database_backup(self) -> dict[str, Any]:
         return self._request("POST", "/api/v1/system/backup")
 
@@ -94,6 +104,11 @@ class ApiClient:
     def deactivate_company(self, company_id: int) -> dict[str, Any]:
         return self._request(
             "POST", f"/api/v1/companies/{company_id}/deactivate"
+        )
+
+    def activate_company(self, company_id: int) -> dict[str, Any]:
+        return self._request(
+            "POST", f"/api/v1/companies/{company_id}/activate"
         )
 
     def create_company(self, payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -157,6 +172,15 @@ class ApiClient:
             "POST",
             f"/api/v1/companies/{company_id}/share-history",
             json=dict(payload),
+        )
+
+    def void_share_observation(
+        self, company_id: int, observation_id: int, reason: str
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST",
+            f"/api/v1/companies/{company_id}/share-history/{observation_id}/void",
+            json={"reason": reason},
         )
 
     def set_software_use_start(
