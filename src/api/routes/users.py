@@ -19,6 +19,13 @@ from src.models.application_user import ApplicationUser
 router = APIRouter(prefix="/users", tags=["users"])
 
 
+def _integrity_error_detail(exc: IntegrityError, *, operation: str) -> str:
+    message = str(getattr(exc, "orig", exc)).lower()
+    if "unique constraint failed: application_users.username" in message:
+        return "USERNAME_ALREADY_EXISTS"
+    return f"USER_{operation}_CONSTRAINT_VIOLATION"
+
+
 @router.get("", response_model=list[UserResponse])
 def list_users(
     session: Session = Depends(get_db),
@@ -66,7 +73,7 @@ def create_user(
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except IntegrityError as exc:
         session.rollback()
-        raise HTTPException(status_code=409, detail="USERNAME_ALREADY_EXISTS") from exc
+        raise HTTPException(status_code=409, detail=_integrity_error_detail(exc, operation="CREATE")) from exc
 
     return UserResponse(
         user_id=user.user_id,
@@ -106,7 +113,7 @@ def update_user(
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except IntegrityError as exc:
         session.rollback()
-        raise HTTPException(status_code=409, detail="USERNAME_ALREADY_EXISTS") from exc
+        raise HTTPException(status_code=409, detail=_integrity_error_detail(exc, operation="UPDATE")) from exc
     return UserResponse(
         user_id=user.user_id, username=user.username,
         display_name=user.display_name, role=user.role,
