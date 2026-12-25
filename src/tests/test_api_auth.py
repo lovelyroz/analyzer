@@ -103,3 +103,51 @@ def test_login_rejects_invalid_credentials(api_client):
     )
     assert response.status_code == 401
     assert response.json()["detail"] == "INVALID_CREDENTIALS"
+
+
+
+def test_user_can_change_own_password_and_old_session_is_revoked(api_client):
+    login = api_client.post(
+        "/api/v1/auth/login",
+        json={"username": "root.admin", "password": "a-very-long-password"},
+    )
+    assert login.status_code == 200
+    token = login.json()["session_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    rejected = api_client.put(
+        "/api/v1/auth/me/credentials",
+        headers=headers,
+        json={
+            "current_password": "wrong-current-password",
+            "new_password": "another-very-long-password",
+        },
+    )
+    assert rejected.status_code == 422
+    assert rejected.json()["detail"] == "CURRENT_PASSWORD_INVALID"
+
+    changed = api_client.put(
+        "/api/v1/auth/me/credentials",
+        headers=headers,
+        json={
+            "current_password": "a-very-long-password",
+            "new_password": "another-very-long-password",
+        },
+    )
+    assert changed.status_code == 200
+    assert changed.json()["status"] == "credentials_updated_login_again"
+
+    old_session = api_client.get("/api/v1/auth/me", headers=headers)
+    assert old_session.status_code == 401
+
+    old_password = api_client.post(
+        "/api/v1/auth/login",
+        json={"username": "root.admin", "password": "a-very-long-password"},
+    )
+    assert old_password.status_code == 401
+
+    new_password = api_client.post(
+        "/api/v1/auth/login",
+        json={"username": "root.admin", "password": "another-very-long-password"},
+    )
+    assert new_password.status_code == 200
