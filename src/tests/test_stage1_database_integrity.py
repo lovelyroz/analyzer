@@ -33,7 +33,7 @@ def test_clean_install_migrations_reach_current_head_without_forecast_tables():
     runner = MigrationRunner(engine)
 
     assert runner.upgrade() == 30
-    assert runner.upgrade() == 28
+    assert runner.upgrade() == 30
     tables = set(inspect(engine).get_table_names())
     assert "normalized_financial_fact_inputs" in tables
     assert not ({"forecast_versions", "forecast_input_refs"} & tables)
@@ -198,7 +198,7 @@ def test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen():
             "VALUES (1, 1, 1, 1, 789, 1, 'VALID')"
         ))
     assert runner.upgrade() == 31
-    assert runner.upgrade() == 29
+    assert runner.upgrade() == 31
     assert not ({"forecast_versions", "forecast_input_refs"} & set(inspect(engine).get_table_names()))
     with engine.connect() as connection:
         assert connection.execute(text(
