@@ -73,8 +73,8 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         migration_runner, "_legacy_v9_recovery_migration_list",
         lambda: legacy_migrations,
     )
-    assert MigrationRunner(engine).upgrade() == 29
-    assert MigrationRunner(engine).upgrade() == 29
+    assert MigrationRunner(engine).upgrade() == 30
+    assert MigrationRunner(engine).upgrade() == 30
 
     with engine.connect() as connection:
         ledger = connection.execute(text(
@@ -114,6 +114,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (27, "application_user_authentication_after_legacy_v9"),
         (28, "historical_share_effective_dates_before_onboarding_after_legacy_v9"),
         (29, "ingestion_actor_attribution_after_legacy_v9"),
+        (30, "application_user_admin_editable_identity_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
@@ -178,20 +179,21 @@ def test_unknown_historical_v9_lineage_fails_closed(tmp_path, monkeypatch):
 
 def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 28
+    assert MigrationRunner(engine).upgrade() == 29
     first_ledger = None
     with engine.connect() as connection:
         first_ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
-    assert MigrationRunner(engine).upgrade() == 28
+    assert MigrationRunner(engine).upgrade() == 29
     with engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
     assert ledger[19] == (20, "migration_2_foreign_key_retrofit")
-    assert len(ledger) == 28
-    assert [version for version, _name in ledger] == list(range(1, 29))
+    assert ledger[28] == (29, "application_user_admin_editable_identity")
+    assert len(ledger) == 29
+    assert [version for version, _name in ledger] == list(range(1, 30))
     assert ledger[:13] == first_ledger[:13]
     assert {"canonical_report_types", "company_table_template_version", "template_layout_node"}.issubset(
         set(inspect(engine).get_table_names()))
@@ -244,7 +246,7 @@ def test_template_catalog_preflight_rolls_back_unsupported_report_type(tmp_path,
 def test_clean_lineage_rejects_missing_intermediate_migration_before_applying(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'clean_gap.sqlite'}")
     runner = MigrationRunner(engine)
-    assert runner.upgrade() == 28
+    assert runner.upgrade() == 30
     with engine.begin() as connection:
         connection.execute(text("DELETE FROM schema_migrations WHERE version=7"))
 
