@@ -33,6 +33,40 @@ class ShareObservationReceipt:
     supersedes_observation_id: int | None
 
 
+def void_share_observation(
+    session: Session,
+    *,
+    company_id: int,
+    observation_id: int,
+    voided_by: str,
+    reason: str,
+) -> CanonicalShareObservation:
+    """Logically void the latest observation without deleting its audit trail."""
+    if type(voided_by) is not str or not voided_by.strip() or len(voided_by.strip()) > 120:
+        raise ShareObservationError("SHARE_VOIDED_BY_REQUIRED")
+    if type(reason) is not str or not reason.strip() or len(reason.strip()) > 500:
+        raise ShareObservationError("SHARE_VOID_REASON_REQUIRED")
+    if type(company_id) is not int or company_id <= 0:
+        raise ShareObservationError("SHARE_COMPANY_ID_INVALID")
+    if type(observation_id) is not int or observation_id <= 0:
+        raise ShareObservationError("SHARE_OBSERVATION_ID_INVALID")
+    row = session.get(CanonicalShareObservation, observation_id)
+    if row is None or row.company_id != company_id:
+        raise ShareObservationError("SHARE_OBSERVATION_NOT_FOUND")
+    if row.voided_at is not None:
+        raise ShareObservationError("SHARE_OBSERVATION_ALREADY_VOIDED")
+    successor = session.scalar(select(CanonicalShareObservation.share_observation_id).where(
+        CanonicalShareObservation.supersedes_observation_id == observation_id,
+    ))
+    if successor is not None:
+        raise ShareObservationError("SHARE_OBSERVATION_ALREADY_SUPERSEDED")
+    row.voided_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    row.voided_by = voided_by.strip()
+    row.void_reason = reason.strip()
+    session.flush()
+    return row
+
+
 def record_share_observation(
     session: Session,
     *,
