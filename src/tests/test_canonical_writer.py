@@ -61,7 +61,7 @@ def db(tmp_path):
     def enable_foreign_keys(connection, _record):
         connection.execute("PRAGMA foreign_keys=ON")
 
-    assert MigrationRunner(engine).upgrade() == 28
+    assert MigrationRunner(engine).upgrade() == 29
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
@@ -446,12 +446,12 @@ def test_migration_nine_legacy_lineage_recovers_from_v9_marker(tmp_path, monkeyp
         ))
 
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 29
+    assert MigrationRunner(engine).upgrade() == 30
     with engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version, name FROM schema_migrations ORDER BY version"
         )).all()
-        assert [version for version, _name in ledger] == list(range(1, 30))
+        assert [version for version, _name in ledger] == list(range(1, 31))
         assert ledger[8] == (9, "codal_excel_source_metadata")
         assert ledger[9][1] == "canonical_jalali_excel_writer_after_legacy_v9"
         assert ledger[10][1] == "market_fx_approval_scope_schema_after_legacy_v9"
@@ -472,7 +472,7 @@ def test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent
     assert "uq_market_daily_jalali_identity" in indexes
     assert "uq_fx_jalali_identity" in fx_indexes
     assert "scope_json" in approval_columns and "source_token" in provenance_columns
-    assert versions == list(range(1, 29))
+    assert versions == list(range(1, 30))
     assert MigrationRunner(engine).upgrade() == 28
 
 
