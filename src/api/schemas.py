@@ -172,3 +172,12 @@ class OwnCredentialsUpdateRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=256)
     new_username: str = Field(min_length=3, max_length=80)
     new_password: str = Field(min_length=1, max_length=256)
+
+
+class UserUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(min_length=3, max_length=80)
+    display_name: str = Field(min_length=1, max_length=120)
+    role: str = Field(pattern=r"^(ADMIN|MARKET_APPROVER|VIEWER)$")
+    new_password: str | None = Field(default=None, min_length=1, max_length=256)
