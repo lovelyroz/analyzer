@@ -197,14 +197,16 @@ def change_own_credentials(
     if not hmac.compare_digest(supplied, user.password_hash):
         raise AuthenticationError("CURRENT_PASSWORD_INVALID")
     username = new_username.strip().lower() if isinstance(new_username, str) else ""
-    if not _USERNAME.fullmatch(username):
-        raise AuthenticationError("USERNAME_FORMAT_INVALID")
+    if username:
+        if not _USERNAME.fullmatch(username):
+            raise AuthenticationError("USERNAME_FORMAT_INVALID")
+        if username != user.username:
+            user.username = username
     if not isinstance(new_password, str):
         raise AuthenticationError("PASSWORD_LENGTH_INVALID")
     minimum = 1 if allow_short_password else 12
     if len(new_password) < minimum or len(new_password) > 256:
         raise AuthenticationError("PASSWORD_LENGTH_INVALID")
-    user.username = username
     salt = os.urandom(24)
     user.password_salt = salt.hex()
     user.password_hash = _password_material(new_password, salt)
