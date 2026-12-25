@@ -14,7 +14,7 @@ from src.api.schemas import CompanyCsvCommitRequest, CompanyCsvCommitResponse, C
 from src.authentication import AuthenticatedPrincipal
 from src.companies.service import CompanyConfigurationError, register_company, set_company_fiscal_year_start_month
 from src.companies.profile_service import update_company_profile
-from src.companies.lifecycle_service import deactivate_company
+from src.companies.lifecycle_service import activate_company, deactivate_company
 from src.companies.csv_import import CompanyCsvPreview, preview_company_csv, register_company_csv_batch
 from src.ingestion.share_history import ShareObservationError, set_company_software_use_start
 from src.models.canonical_share import CompanySoftwareLifecycle
@@ -46,7 +46,7 @@ def _company_response(session: Session, company: Company) -> CompanyResponse:
 
 def _raise_company_error(exc: CompanyConfigurationError) -> None:
     conflicts = {"COMPANY_IDENTITY_ALREADY_BOUND", "COMPANY_NOT_FOUND",
-                 "COMPANY_ALREADY_INACTIVE", "COMPANY_IDENTITY_BINDING_MISSING",
+                 "COMPANY_ALREADY_INACTIVE", "COMPANY_ALREADY_ACTIVE", "COMPANY_IDENTITY_BINDING_MISSING",
                  "COMPANY_IDENTITY_BINDING_AMBIGUOUS"}
     raise HTTPException(
         status_code=409 if exc.code in conflicts else 422, detail=exc.code
@@ -97,6 +97,22 @@ def deactivate_company_endpoint(
 ):
     try:
         company = deactivate_company(session, company_id=company_id)
+        session.commit()
+        session.refresh(company)
+        return _company_response(session, company)
+    except CompanyConfigurationError as exc:
+        session.rollback()
+        _raise_company_error(exc)
+
+
+@router.post("/companies/{company_id}/activate", response_model=CompanyResponse)
+def activate_company_endpoint(
+    company_id: int,
+    session: Session = Depends(get_db),
+    _principal: AuthenticatedPrincipal = Depends(require_permission("company.manage")),
+):
+    try:
+        company = activate_company(session, company_id=company_id)
         session.commit()
         session.refresh(company)
         return _company_response(session, company)
