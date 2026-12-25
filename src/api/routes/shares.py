@@ -7,9 +7,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.api.dependencies import get_db, require_permission
-from src.api.schemas import ShareObservationCreateRequest, ShareObservationResponse
+from src.api.schemas import (
+    ShareObservationCreateRequest, ShareObservationResponse,
+    ShareObservationVoidRequest,
+)
 from src.authentication import AuthenticatedPrincipal
-from src.ingestion.share_history import ShareObservationError, record_share_observation
+from src.ingestion.share_history import (
+    ShareObservationError, record_share_observation, void_share_observation,
+)
 from src.models.canonical_share import CanonicalShareObservation
 from src.models.entity import Company
 
@@ -42,6 +47,13 @@ def _response(row: CanonicalShareObservation) -> ShareObservationResponse:
         recorded_by=row.recorded_by,
         change_reason=row.change_reason,
         supersedes_observation_id=row.supersedes_observation_id,
+        voided_at_utc=(
+            row.voided_at.replace(tzinfo=timezone.utc).isoformat()
+            if row.voided_at is not None and row.voided_at.tzinfo is None
+            else row.voided_at.isoformat() if row.voided_at is not None else None
+        ),
+        voided_by=row.voided_by,
+        void_reason=row.void_reason,
     )
 
 
@@ -63,6 +75,38 @@ def list_share_history(
         )
     ).all()
     return [_response(row) for row in rows]
+
+
+@router.post("/{observation_id}/void", response_model=ShareObservationResponse)
+def void_share_observation_endpoint(
+    company_id: int,
+    observation_id: int,
+    payload: ShareObservationVoidRequest,
+    session: Session = Depends(get_db),
+    principal: AuthenticatedPrincipal = Depends(require_permission("company.manage")),
+) -> ShareObservationResponse:
+    _require_active_company(session, company_id)
+    try:
+        row = void_share_observation(
+            session,
+            company_id=company_id,
+            observation_id=observation_id,
+            voided_by=f"user:{principal.user_id}:{principal.username}",
+            reason=payload.reason,
+        )
+        session.commit()
+        session.refresh(row)
+        return _response(row)
+    except ShareObservationError as exc:
+        session.rollback()
+        conflicts = {
+            "SHARE_OBSERVATION_ALREADY_VOIDED",
+            "SHARE_OBSERVATION_ALREADY_SUPERSEDED",
+        }
+        raise HTTPException(
+            status_code=409 if exc.code in conflicts else 422,
+            detail=exc.code,
+        ) from exc
 
 
 @router.post("", response_model=ShareObservationResponse, status_code=201)
