@@ -15,7 +15,7 @@ from src.models.feed_profile import FeedProfileVersion
 def test_clean_migration_installs_feed_profile_catalog_and_nullable_run_binding():
     engine = create_engine("sqlite:///:memory:")
     try:
-        assert MigrationRunner(engine).upgrade() == 28
+        assert MigrationRunner(engine).upgrade() == 29
         inspector = inspect(engine)
         tables = set(inspector.get_table_names())
         assert {
