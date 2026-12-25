@@ -365,8 +365,8 @@ def test_manual_share_date_may_precede_explicit_software_start(share_session):
 def test_migration_eleven_adds_empty_append_only_canonical_store():
     engine = create_engine("sqlite:///:memory:")
     # Migration 11 creates the canonical share store; upgrade() continues to
-    # the current clean-install schema head, which includes migrations 12–28.
-    assert MigrationRunner(engine).upgrade() == 28
+    # the current clean-install schema head, which includes migrations 12–29.
+    assert MigrationRunner(engine).upgrade() == 29
     tables = set(inspect(engine).get_table_names())
     assert "canonical_share_observations" in tables
     assert "company_software_lifecycle" in tables
@@ -378,7 +378,7 @@ def test_migration_eleven_adds_empty_append_only_canonical_store():
             "SELECT name FROM sqlite_master WHERE type='trigger'"
         ))}
     assert version == "canonical_share_history"
-    assert {"trg_share_observations_no_update", "trg_share_observations_no_delete",
+    assert {"trg_share_observations_audited_void_only", "trg_share_observations_no_delete",
             "trg_share_observation_insert_guard", "trg_share_observation_supersedes_guard"}.issubset(triggers)
     assert "share_count_history" in tables and "corporate_actions" in tables
     assert {"recorded_by", "change_reason"}.issubset(
