@@ -306,7 +306,7 @@ def f02_lineage_engine(request, tmp_path, monkeypatch):
         Base.metadata.create_all(engine)
         migration_runner._apply_nullable_integrity_guards(engine)
     elif request.param == "clean":
-        assert MigrationRunner(engine).upgrade() == 28
+        assert MigrationRunner(engine).upgrade() == 30
     else:
         _upgrade_historical_v9_for_f02(engine, monkeypatch)
 
