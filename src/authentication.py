@@ -124,6 +124,8 @@ def update_user_as_admin(
     user = session.get(ApplicationUser, user_id)
     if user is None:
         raise AuthenticationError("USER_NOT_FOUND")
+    if user.user_id == actor.user_id:
+        raise AuthenticationError("USE_SELF_ACCOUNT_SETTINGS")
     normalized_username = username.strip().lower() if isinstance(username, str) else ""
     normalized_display = display_name.strip() if isinstance(display_name, str) else ""
     if not _USERNAME.fullmatch(normalized_username):
@@ -165,6 +167,8 @@ def deactivate_user_as_admin(
     user = session.get(ApplicationUser, user_id)
     if user is None:
         raise AuthenticationError("USER_NOT_FOUND")
+    if user.user_id == actor.user_id:
+        raise AuthenticationError("CANNOT_DEACTIVATE_CURRENT_USER")
     if not user.is_active:
         raise AuthenticationError("USER_ALREADY_INACTIVE")
     if user.role == "ADMIN":
