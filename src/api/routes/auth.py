@@ -87,7 +87,7 @@ def update_own_credentials(
     except Exception as exc:
         from sqlalchemy.exc import IntegrityError
         session.rollback()
-        if isinstance(exc, IntegrityError):
+        if isinstance(exc, IntegrityError) and payload.new_username:
             raise HTTPException(status_code=409, detail="USERNAME_ALREADY_EXISTS") from exc
         raise
     return StatusResponse(status="credentials_updated_login_again")
