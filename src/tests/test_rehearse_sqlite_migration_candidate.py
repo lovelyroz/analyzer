@@ -125,7 +125,7 @@ def test_candidate_rehearsal_refuses_existing_destination(tmp_path):
     candidate = tmp_path / "candidate.db"
     engine = create_engine(f"sqlite:///{source.as_posix()}")
     try:
-        assert MigrationRunner(engine).upgrade() == 29
+        assert MigrationRunner(engine).upgrade() == 30
     finally:
         engine.dispose()
     candidate.write_bytes(b"preserve-me")
