@@ -97,6 +97,7 @@ def create_share_observation(
             "SHARE_OBSERVATION_ALREADY_SUPERSEDED",
             "SHARE_OBSERVATION_DUPLICATE_VALUE",
             "SHARE_OBSERVATION_CONFLICT",
+            "SHARE_SUPERSESSION_IDENTITY_MISMATCH",
         }
         raise HTTPException(
             status_code=409 if exc.code in conflicts else 422,
