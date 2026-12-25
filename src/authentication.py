@@ -9,7 +9,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from src.models.application_user import ApplicationUser
@@ -100,6 +100,90 @@ def create_user_as_admin(
         session, username=username, display_name=display_name,
         password=password, role=role,
     )
+
+
+
+def _revoke_user_sessions(session: Session, user_id: int) -> None:
+    session.execute(
+        update(ApplicationSession)
+        .where(
+            ApplicationSession.user_id == user_id,
+            ApplicationSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=_utcnow())
+    )
+
+
+def update_user_as_admin(
+    session: Session, *, actor: AuthenticatedPrincipal, user_id: int,
+    username: str, display_name: str, role: str,
+    new_password: str | None = None, allow_short_password: bool = False,
+) -> ApplicationUser:
+    _require_live_principal(session, actor, permission="users.manage")
+    user = session.get(ApplicationUser, user_id)
+    if user is None:
+        raise AuthenticationError("USER_NOT_FOUND")
+    if user.user_id == actor.user_id:
+        raise AuthenticationError("USE_SELF_ACCOUNT_SETTINGS")
+    normalized_username = username.strip().lower() if isinstance(username, str) else ""
+    normalized_display = display_name.strip() if isinstance(display_name, str) else ""
+    if not _USERNAME.fullmatch(normalized_username):
+        raise AuthenticationError("USERNAME_FORMAT_INVALID")
+    if not normalized_display or len(normalized_display) > 120:
+        raise AuthenticationError("DISPLAY_NAME_INVALID")
+    if role not in {"ADMIN", "MARKET_APPROVER", "VIEWER"}:
+        raise AuthenticationError("USER_ROLE_INVALID")
+    if user.is_active and user.role == "ADMIN" and role != "ADMIN":
+        active_admins = session.scalar(
+            select(func.count()).select_from(ApplicationUser).where(
+                ApplicationUser.is_active.is_(True),
+                ApplicationUser.role == "ADMIN",
+            )
+        ) or 0
+        if active_admins <= 1:
+            raise AuthenticationError("LAST_ACTIVE_ADMIN_REQUIRED")
+    if new_password is not None:
+        minimum = 1 if allow_short_password else 12
+        if not isinstance(new_password, str) or not minimum <= len(new_password) <= 256:
+            raise AuthenticationError("PASSWORD_LENGTH_INVALID")
+        salt = bytes.fromhex(user.password_salt)
+        user.password_hash = _password_material(new_password, salt)
+        user.failed_login_attempts = 0
+        user.locked_until = None
+    user.username = normalized_username
+    user.display_name = normalized_display
+    user.role = role
+    user.updated_at = _utcnow()
+    _revoke_user_sessions(session, user.user_id)
+    session.flush()
+    return user
+
+
+def deactivate_user_as_admin(
+    session: Session, *, actor: AuthenticatedPrincipal, user_id: int,
+) -> ApplicationUser:
+    _require_live_principal(session, actor, permission="users.manage")
+    user = session.get(ApplicationUser, user_id)
+    if user is None:
+        raise AuthenticationError("USER_NOT_FOUND")
+    if user.user_id == actor.user_id:
+        raise AuthenticationError("CANNOT_DEACTIVATE_CURRENT_USER")
+    if not user.is_active:
+        raise AuthenticationError("USER_ALREADY_INACTIVE")
+    if user.role == "ADMIN":
+        active_admins = session.scalar(
+            select(func.count()).select_from(ApplicationUser).where(
+                ApplicationUser.is_active.is_(True),
+                ApplicationUser.role == "ADMIN",
+            )
+        ) or 0
+        if active_admins <= 1:
+            raise AuthenticationError("LAST_ACTIVE_ADMIN_REQUIRED")
+    user.is_active = False
+    user.updated_at = _utcnow()
+    _revoke_user_sessions(session, user.user_id)
+    session.flush()
+    return user
 
 
 def authenticate(session: Session, *, username: str, password: str) -> AuthenticatedPrincipal:
