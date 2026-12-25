@@ -58,7 +58,7 @@ def test_managed_api_process_handles_port_collision_without_orphan(monkeypatch):
         assert manager.process is None
 
 
-def test_managed_api_process_terminates_child_after_health_timeout():
+def test_managed_api_process_terminates_child_after_health_timeout(tmp_path):
     manager=ManagedApiProcess(
         startup_timeout=0.2,
         poll_interval=0.02,
