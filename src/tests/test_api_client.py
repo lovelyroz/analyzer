@@ -13,6 +13,8 @@ class FakeResponse:
         self.is_success = 200 <= status_code < 300
 
     def json(self):
+        if isinstance(self._payload, BaseException):
+            raise self._payload
         return self._payload
 
 
@@ -163,3 +165,15 @@ def test_api_client_uploads_market_and_fx_bytes_through_http(fake_http):
         "filename": "all_companies_price_history.csv"
     }
     assert http.calls[1][3]["content"] == b"xlsx bytes"
+
+
+def test_api_client_reports_status_when_error_response_is_not_json(fake_http):
+    client = ApiClient("http://127.0.0.1:8765")
+    fake_http[0].responses.append(FakeResponse(ValueError("not json"), 500))
+
+    with pytest.raises(ApiClientError) as error:
+        client.list_companies()
+
+    assert error.value.status_code == 500
+    assert error.value.code == "NON_JSON_ERROR_RESPONSE"
+    assert str(error.value) == "HTTP 500: NON_JSON_ERROR_RESPONSE"
