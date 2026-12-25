@@ -51,6 +51,8 @@ class ShareHistoryWindow:
         self.effective_var = tk.StringVar()
         self.supersedes_var = tk.StringVar()
         self.reason_var = tk.StringVar()
+        self._share_rows_by_id: dict[int, dict] = {}
+        self._superseded_ids: set[int] = set()
         self._build()
         self._load_companies()
 
@@ -77,7 +79,14 @@ class ShareHistoryWindow:
         self.correction_box = ttk.Combobox(frame, textvariable=self.supersedes_var,
                                            state="readonly", width=54)
         self.correction_box.grid(row=5, column=1, columnspan=3, sticky="ew", pady=4)
-        ttk.Button(frame, text="ثبت مشاهده", command=self._save_observation).grid(row=6, column=1, sticky="w", pady=8)
+        self.correction_box.bind(
+            "<<ComboboxSelected>>", lambda _event: self._correction_target_changed()
+        )
+        ttk.Button(
+            frame, text="بارگذاری رکورد انتخابی برای اصلاح",
+            command=self._load_selected_for_correction,
+        ).grid(row=6, column=0, sticky="w", pady=8)
+        ttk.Button(frame, text="ثبت مشاهده / ثبت اصلاح", command=self._save_observation).grid(row=6, column=1, sticky="w", pady=8)
 
         self.history = ttk.Treeview(
             frame, columns=("id", "effective", "shares", "recorded", "operator", "reason", "supersedes"),
@@ -139,8 +148,10 @@ class ShareHistoryWindow:
         else:
             self.start_var.set("")
         choices = []
-        superseded_ids = {row["supersedes_observation_id"] for row in rows
+        self._share_rows_by_id = {int(row["share_observation_id"]): row for row in rows}
+        superseded_ids = {int(row["supersedes_observation_id"]) for row in rows
                           if row["supersedes_observation_id"] is not None}
+        self._superseded_ids = superseded_ids
         for row in rows:
             effective = tuple(row["effective_jalali_date"])
             self.history.insert("", "end", values=(
@@ -152,6 +163,49 @@ class ShareHistoryWindow:
             if row["share_observation_id"] not in superseded_ids:
                 choices.append(f"{row['share_observation_id']} — {'%04d-%02d-%02d' % effective} — {row['shares_outstanding']}")
         self.correction_box.configure(values=choices)
+
+    def _correction_target_changed(self) -> None:
+        choice = self.supersedes_var.get().strip()
+        if not choice:
+            return
+        try:
+            observation_id = int(choice.split(" — ", 1)[0])
+        except (TypeError, ValueError):
+            return
+        row = self._share_rows_by_id.get(observation_id)
+        if row is None:
+            return
+        effective = tuple(row["effective_jalali_date"])
+        self.effective_var.set("%04d-%02d-%02d" % effective)
+        self.count_var.set(str(row["shares_outstanding"]))
+
+    def _load_selected_for_correction(self) -> None:
+        selection = self.history.selection()
+        if not selection:
+            messagebox.showwarning(
+                "انتخاب رکورد", "ابتدا رکورد موردنظر را از تاریخچه انتخاب کنید.",
+                parent=self.window,
+            )
+            return
+        values = self.history.item(selection[0], "values")
+        try:
+            observation_id = int(values[0])
+        except (TypeError, ValueError, IndexError):
+            return
+        if observation_id in self._superseded_ids:
+            messagebox.showwarning(
+                "رکورد قدیمی",
+                "این رکورد قبلاً اصلاح شده است. آخرین نسخهٔ آن را برای اصلاح انتخاب کنید.",
+                parent=self.window,
+            )
+            return
+        choice = next((value for value in self.correction_box.cget("values")
+                       if int(value.split(" — ", 1)[0]) == observation_id), None)
+        if choice is None:
+            return
+        self.supersedes_var.set(choice)
+        self._correction_target_changed()
+        self.reason_var.set("")
 
     def _save_start(self) -> None:
         company_id = self._selected_company_id()
@@ -191,5 +245,16 @@ class ShareHistoryWindow:
                 f"شناسه: {receipt['share_observation_id']}\nثبت UTC: {receipt['recorded_at_utc']}",
                 parent=self.window,
             )
-        except (ValueError, ApiClientError) as exc:
+        except ValueError as exc:
             messagebox.showerror("خطا", str(exc), parent=self.window)
+        except ApiClientError as exc:
+            messages = {
+                "SHARE_SUPERSESSION_IDENTITY_MISMATCH": (
+                    "رکورد انتخاب‌شده متعلق به همین شرکت یا همین تاریخ مؤثر نیست. "
+                    "رکورد را از جدول تاریخچه انتخاب کنید تا تاریخ به‌صورت خودکار تنظیم شود."
+                ),
+                "SHARE_OBSERVATION_ALREADY_SUPERSEDED": "این رکورد قبلاً اصلاح شده است؛ آخرین نسخه را انتخاب کنید.",
+            }
+            messagebox.showerror(
+                "خطا در ثبت سهام", messages.get(exc.code, exc.code), parent=self.window
+            )
