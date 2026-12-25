@@ -20,15 +20,15 @@ def test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate(tmp_path)
     candidate = tmp_path / "candidate-clean.db"
     engine = create_engine(f"sqlite:///{source.as_posix()}")
     try:
-        assert MigrationRunner(engine).upgrade() == 29
+        assert MigrationRunner(engine).upgrade() == 30
     finally:
         engine.dispose()
 
     source_before = source.read_bytes()
     result = rehearse_candidate(source, candidate, lineage="clean")
 
-    assert result["final_version"] == 28
-    assert result["candidate_ledger"][-1] == (28, "ingestion_actor_attribution")
+    assert result["final_version"] == 29
+    assert result["candidate_ledger"][-1] == (30, "application_user_admin_editable_identity")
     assert candidate.is_file()
     assert source.read_bytes() == source_before
 
@@ -83,7 +83,7 @@ def test_historical_v9_v13_source_rehearses_forward_to_v29_on_candidate(tmp_path
         13, "valid_jalali_and_derived_input_guards_after_legacy_v9"
     )
     assert result["candidate_ledger"][-1] == (
-        29, "ingestion_actor_attribution_after_legacy_v9"
+        31, "application_user_admin_editable_identity_after_legacy_v9"
     )
     assert candidate.is_file()
     assert source.read_bytes() == source_before
