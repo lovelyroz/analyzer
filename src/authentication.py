@@ -9,7 +9,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from src.models.application_user import ApplicationUser
@@ -99,6 +99,41 @@ def create_user_as_admin(
     return _create_user(
         session, username=username, display_name=display_name,
         password=password, role=role,
+    )
+
+
+
+def change_own_credentials(
+    session: Session, *, principal: AuthenticatedPrincipal,
+    current_password: str, new_username: str, new_password: str,
+    allow_short_password: bool = False,
+) -> None:
+    user = _require_live_principal(session, principal, permission=None)
+    supplied = _password_material(current_password, bytes.fromhex(user.password_salt))
+    if not hmac.compare_digest(supplied, user.password_hash):
+        raise AuthenticationError("CURRENT_PASSWORD_INVALID")
+    username = new_username.strip().lower() if isinstance(new_username, str) else ""
+    if not _USERNAME.fullmatch(username):
+        raise AuthenticationError("USERNAME_FORMAT_INVALID")
+    if not isinstance(new_password, str):
+        raise AuthenticationError("PASSWORD_LENGTH_INVALID")
+    minimum = 1 if allow_short_password else 12
+    if len(new_password) < minimum or len(new_password) > 256:
+        raise AuthenticationError("PASSWORD_LENGTH_INVALID")
+    user.username = username
+    salt = os.urandom(24)
+    user.password_salt = salt.hex()
+    user.password_hash = _password_material(new_password, salt)
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    # Revoke every session, including this one; the user must authenticate again.
+    session.execute(
+        update(ApplicationSession)
+        .where(
+            ApplicationSession.user_id == user.user_id,
+            ApplicationSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=_utcnow())
     )
 
 
