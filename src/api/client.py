@@ -174,15 +174,6 @@ class ApiClient:
             json=dict(payload),
         )
 
-    def void_share_observation(
-        self, company_id: int, observation_id: int, reason: str
-    ) -> dict[str, Any]:
-        return self._request(
-            "POST",
-            f"/api/v1/companies/{company_id}/share-history/{observation_id}/void",
-            json={"reason": reason},
-        )
-
     def set_software_use_start(
         self, company_id: int, start_jalali_date: tuple[int, int, int]
     ) -> dict[str, Any]:
