@@ -3236,6 +3236,59 @@ def _apply_ingestion_actor_attribution_connection(connection: Connection) -> Non
         raise RuntimeError("INGESTION_ACTOR_ATTRIBUTION_SCHEMA_MISMATCH")
 
 
+def _apply_share_observation_voiding_connection(connection: Connection) -> None:
+    """Add audited, one-way logical voiding while preserving append-only history."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("SHARE_OBSERVATION_VOID_UNSUPPORTED_DIALECT")
+    columns = {column["name"] for column in inspect(connection).get_columns(
+        "canonical_share_observations"
+    )}
+    additions = {
+        "voided_at": "DATETIME",
+        "voided_by": "VARCHAR(120)",
+        "void_reason": "VARCHAR(500)",
+    }
+    for name, definition in additions.items():
+        if name not in columns:
+            connection.exec_driver_sql(
+                f"ALTER TABLE canonical_share_observations ADD COLUMN {name} {definition}"
+            )
+    connection.exec_driver_sql("DROP TRIGGER IF EXISTS trg_share_observations_no_update")
+    connection.exec_driver_sql(
+        "CREATE TRIGGER trg_share_observations_audited_void_only "
+        "BEFORE UPDATE ON canonical_share_observations "
+        "WHEN OLD.voided_at IS NOT NULL OR NEW.voided_at IS NULL "
+        "OR NEW.voided_by IS NULL OR length(trim(NEW.voided_by)) = 0 "
+        "OR length(NEW.voided_by) > 120 "
+        "OR NEW.void_reason IS NULL OR length(trim(NEW.void_reason)) = 0 "
+        "OR length(NEW.void_reason) > 500 "
+        "OR NEW.share_observation_id IS NOT OLD.share_observation_id "
+        "OR NEW.company_id IS NOT OLD.company_id "
+        "OR NEW.shares_outstanding IS NOT OLD.shares_outstanding "
+        "OR NEW.effective_jalali_year IS NOT OLD.effective_jalali_year "
+        "OR NEW.effective_jalali_month IS NOT OLD.effective_jalali_month "
+        "OR NEW.effective_jalali_day IS NOT OLD.effective_jalali_day "
+        "OR NEW.recorded_at IS NOT OLD.recorded_at "
+        "OR NEW.recorded_by IS NOT OLD.recorded_by "
+        "OR NEW.change_reason IS NOT OLD.change_reason "
+        "OR NEW.supersedes_observation_id IS NOT OLD.supersedes_observation_id "
+        "BEGIN SELECT RAISE(ABORT, 'SHARE_OBSERVATIONS_APPEND_ONLY'); END"
+    )
+    connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_share_observation_void_audit_required "
+        "BEFORE UPDATE ON canonical_share_observations "
+        "WHEN NEW.voided_at IS NOT NULL AND "
+        "(NEW.voided_by IS NULL OR length(trim(NEW.voided_by)) = 0 "
+        "OR NEW.void_reason IS NULL OR length(trim(NEW.void_reason)) = 0) "
+        "BEGIN SELECT RAISE(ABORT, 'SHARE_OBSERVATION_VOID_AUDIT_REQUIRED'); END"
+    )
+    verified = {column["name"] for column in inspect(connection).get_columns(
+        "canonical_share_observations"
+    )}
+    if not set(additions).issubset(verified):
+        raise RuntimeError("SHARE_OBSERVATION_VOID_SCHEMA_MISMATCH")
+
+
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
@@ -3267,6 +3320,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(26, "application_user_authentication", apply_connection=_apply_application_authentication_connection),
         Migration(27, "historical_share_effective_dates_before_onboarding", apply_connection=_apply_historical_share_effective_dates_connection),
         Migration(28, "ingestion_actor_attribution", apply_connection=_apply_ingestion_actor_attribution_connection),
+        Migration(29, "share_observation_audited_voiding", apply_connection=_apply_share_observation_voiding_connection),
     )
 
 
@@ -3293,6 +3347,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(27, "application_user_authentication_after_legacy_v9", apply_connection=_apply_application_authentication_connection),
         Migration(28, "historical_share_effective_dates_before_onboarding_after_legacy_v9", apply_connection=_apply_historical_share_effective_dates_connection),
         Migration(29, "ingestion_actor_attribution_after_legacy_v9", apply_connection=_apply_ingestion_actor_attribution_connection),
+        Migration(30, "share_observation_audited_voiding_after_legacy_v9", apply_connection=_apply_share_observation_voiding_connection),
     )
 
 
