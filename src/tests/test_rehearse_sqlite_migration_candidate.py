@@ -83,7 +83,7 @@ def test_historical_v9_v13_source_rehearses_forward_to_v29_on_candidate(tmp_path
         13, "valid_jalali_and_derived_input_guards_after_legacy_v9"
     )
     assert result["candidate_ledger"][-1] == (
-        29, "ingestion_actor_attribution_after_legacy_v9"
+        30, "application_user_admin_editable_identity_after_legacy_v9"
     )
     assert candidate.is_file()
     assert source.read_bytes() == source_before
