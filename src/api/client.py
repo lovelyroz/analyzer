@@ -96,6 +96,11 @@ class ApiClient:
             "POST", f"/api/v1/companies/{company_id}/deactivate"
         )
 
+    def activate_company(self, company_id: int) -> dict[str, Any]:
+        return self._request(
+            "POST", f"/api/v1/companies/{company_id}/activate"
+        )
+
     def create_company(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/api/v1/companies", json=dict(payload))
 
