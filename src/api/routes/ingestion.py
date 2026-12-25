@@ -18,6 +18,10 @@ router = APIRouter(prefix="/ingestion", tags=["ingestion"])
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 
+def _validate_market_filename(filename: str) -> None:
+    _validate_market_filename(filename)
+
+
 async def _save_upload(request: Request, *, suffix: str) -> tuple[Path, str, int]:
     descriptor, raw_path = tempfile.mkstemp(prefix="analyzer-ingest-", suffix=suffix)
     path = Path(raw_path)
