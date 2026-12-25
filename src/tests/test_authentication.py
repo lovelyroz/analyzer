@@ -133,6 +133,26 @@ def test_user_can_change_own_username_and_short_password_in_development(auth_db)
     assert updated.username == "new.admin"
 
 
+def test_user_can_change_only_password_and_keep_username(auth_db):
+    create_initial_admin(
+        auth_db, username="root.admin", display_name="Root Admin",
+        password="a-very-long-password",
+    )
+    auth_db.commit()
+    principal = authenticate(
+        auth_db, username="root.admin", password="a-very-long-password"
+    )
+    change_own_credentials(
+        auth_db, principal=principal,
+        current_password="a-very-long-password",
+        new_username=None, new_password="6",
+        allow_short_password=True,
+    )
+    auth_db.commit()
+    updated = authenticate(auth_db, username="root.admin", password="6")
+    assert updated.username == "root.admin"
+
+
 def test_short_password_is_rejected_when_not_in_development(auth_db):
     create_initial_admin(
         auth_db, username="root.admin", display_name="Root Admin",
