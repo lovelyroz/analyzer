@@ -234,7 +234,7 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         ).scalars())
         assert preexisting_guards == set()
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations)
-    assert MigrationRunner(clean_engine).upgrade() == 28
+    assert MigrationRunner(clean_engine).upgrade() == 30
     with clean_engine.connect() as connection:
         assert connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
@@ -258,7 +258,7 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         migration_runner, "_legacy_v9_recovery_migration_list",
         lambda: legacy_migrations,
     )
-    assert MigrationRunner(legacy_engine).upgrade() == 29
+    assert MigrationRunner(legacy_engine).upgrade() == 31
     with legacy_engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
