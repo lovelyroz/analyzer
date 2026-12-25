@@ -189,16 +189,12 @@ class ApiClient:
         )
 
     def upload_market_csv(
-        self, filename: str, content: bytes, *, profile_key: str, version_number: int
+        self, filename: str, content: bytes
     ) -> dict[str, Any]:
         return self._request(
             "POST",
             "/api/v1/ingestion/market-csv",
-            params={
-                "filename": filename,
-                "profile_key": profile_key,
-                "version_number": version_number,
-            },
+            params={"filename": filename},
             content=content,
         )
 

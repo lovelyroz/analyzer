@@ -347,3 +347,26 @@ def test_admin_principal_is_snapshotted_on_market_ingestion(db, tmp_path):
         assert result.status == "COMPLETED"
         assert run.actor_user_id == principal.user_id
         assert run.actor_role == "ADMIN"
+
+
+
+def test_market_batch_resolves_multiple_companies_by_ticker(db, tmp_path):
+    _, factory = db
+    with factory() as session:
+        industry = session.query(Industry).filter_by(industry_code="BANK").one()
+        session.add(Company(
+            ticker="MELI", company_name="Melli", industry_id=industry.industry_id,
+            codal_symbol="MELI", status="ACTIVE", is_active=True,
+        ))
+        session.commit()
+        first = market_row(1)
+        second = market_row(1, close="200", volume="20", count="4", value="4000")
+        second[1] = "MELI"
+        result = ingest_ohlc_csv(
+            session, market_csv(tmp_path, [first, second])
+        )
+        assert result.status == "COMPLETED"
+        assert result.records_inserted == 2
+        rows = session.query(MarketDaily).order_by(MarketDaily.company_id).all()
+        assert {row.source_ticker for row in rows} == {"SAMAN", "MELI"}
+        assert len({row.company_id for row in rows}) == 2

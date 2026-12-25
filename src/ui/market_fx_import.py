@@ -59,15 +59,17 @@ def _import_market(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
     )
     if not path:
         return
-    profile = _profile_details(root, "بازار")
-    if profile is None:
+    if not Path(path).stem.lower().endswith("_price_history"):
+        messagebox.showerror(
+            "نام فایل نامعتبر",
+            "نام فایل قیمت سهام باید به _price_history ختم شود؛ مانند saman_price_history.csv",
+            parent=root,
+        )
         return
     try:
         result = api_client.upload_market_csv(
             Path(path).name,
             Path(path).read_bytes(),
-            profile_key=profile[0],
-            version_number=profile[1],
         )
         messagebox.showinfo(
             "نتیجه ورود اطلاعات بازار",

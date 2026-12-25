@@ -12,10 +12,18 @@ from src.api.dependencies import get_db, require_permission
 from src.api.schemas import IngestionResultResponse
 from src.authentication import AuthenticatedPrincipal
 from src.ingestion.fx.ingestion import ingest_fx_xlsx_for_profile
-from src.ingestion.market.ingestion import ingest_ohlc_csv_for_profile
+from src.ingestion.market.ingestion import ingest_ohlc_csv
 
 router = APIRouter(prefix="/ingestion", tags=["ingestion"])
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+
+def _validate_market_filename(filename: str) -> None:
+    source_path = Path(filename)
+    if source_path.suffix.lower() != ".csv":
+        raise HTTPException(status_code=415, detail="MARKET_CSV_REQUIRED")
+    if not source_path.stem.lower().endswith("_price_history"):
+        raise HTTPException(status_code=422, detail="MARKET_PRICE_HISTORY_FILENAME_REQUIRED")
 
 
 async def _save_upload(request: Request, *, suffix: str) -> tuple[Path, str, int]:
@@ -57,22 +65,13 @@ def _response(result: object, *, sha256: str, byte_length: int) -> IngestionResu
 async def ingest_market_csv(
     request: Request,
     filename: str = Query(min_length=1, max_length=255),
-    profile_key: str = Query(min_length=1, max_length=100),
-    version_number: int = Query(ge=1),
     session: Session = Depends(get_db),
     principal: AuthenticatedPrincipal = Depends(require_permission("market.correction")),
 ) -> IngestionResultResponse:
-    if Path(filename).suffix.lower() != ".csv":
-        raise HTTPException(status_code=415, detail="MARKET_CSV_REQUIRED")
+    _validate_market_filename(filename)
     path, digest, length = await _save_upload(request, suffix=".csv")
     try:
-        result = ingest_ohlc_csv_for_profile(
-            session,
-            path,
-            profile_key=profile_key,
-            version_number=version_number,
-            principal=principal,
-        )
+        result = ingest_ohlc_csv(session, path, principal=principal)
         return _response(result, sha256=digest, byte_length=length)
     except ValueError as exc:
         session.rollback()
