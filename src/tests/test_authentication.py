@@ -108,7 +108,7 @@ def test_initial_admin_can_only_be_bootstrapped_once(auth_db):
 
 
 
-def test_user_can_change_own_username_and_short_password_in_development(auth_db):
+def test_user_can_change_own_password_and_keep_username_in_development(auth_db):
     create_initial_admin(
         auth_db, username="root.admin", display_name="Root Admin",
         password="a-very-long-password",
@@ -119,8 +119,7 @@ def test_user_can_change_own_username_and_short_password_in_development(auth_db)
     )
     change_own_credentials(
         auth_db, principal=principal,
-        current_password="a-very-long-password",
-        new_username="new.admin", new_password="7",
+        current_password="a-very-long-password", new_password="7",
         allow_short_password=True,
     )
     auth_db.commit()
@@ -128,9 +127,9 @@ def test_user_can_change_own_username_and_short_password_in_development(auth_db)
         from src.authentication import validate_principal
         validate_principal(auth_db, principal)
     with pytest.raises(AuthenticationError, match="INVALID_CREDENTIALS"):
-        authenticate(auth_db, username="root.admin", password="7")
-    updated = authenticate(auth_db, username="new.admin", password="7")
-    assert updated.username == "new.admin"
+        authenticate(auth_db, username="root.admin", password="a-very-long-password")
+    updated = authenticate(auth_db, username="root.admin", password="7")
+    assert updated.username == "root.admin"
 
 
 def test_user_can_change_only_password_and_keep_username(auth_db):
@@ -145,7 +144,7 @@ def test_user_can_change_only_password_and_keep_username(auth_db):
     change_own_credentials(
         auth_db, principal=principal,
         current_password="a-very-long-password",
-        new_username=None, new_password="6",
+        new_password="6",
         allow_short_password=True,
     )
     auth_db.commit()
@@ -166,7 +165,7 @@ def test_short_password_is_rejected_when_not_in_development(auth_db):
         change_own_credentials(
             auth_db, principal=principal,
             current_password="a-very-long-password",
-            new_username="root.admin", new_password="7",
+            new_password="7",
             allow_short_password=False,
         )
 
@@ -184,5 +183,5 @@ def test_wrong_current_password_cannot_change_credentials(auth_db):
         change_own_credentials(
             auth_db, principal=principal,
             current_password="incorrect-password",
-            new_username="new.admin", new_password="another-long-password",
+            new_password="another-long-password",
         )
