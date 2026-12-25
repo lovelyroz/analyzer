@@ -436,7 +436,7 @@ def test_migration_nine_legacy_lineage_recovers_from_v9_marker(tmp_path, monkeyp
 
     # Construct a valid clean v1-v8 prefix, then add the historical v9 marker.
     # This lineage intentionally continues with the recovery migrations at
-    # versions 10-29; it must not be subjected to the clean-lineage v10 preflight.
+    # versions 10-30; it must not be subjected to the clean-lineage v10 preflight.
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:8])
     assert MigrationRunner(engine).upgrade() == 8
     with engine.begin() as connection:
