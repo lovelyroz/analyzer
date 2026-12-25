@@ -594,7 +594,7 @@ _MIGRATION_TRIGGER_POLICY_BY_TABLE = {
     ),
     "application_users": (
         "DB-POL-AUTH-01",
-        "Application-user identity is immutable and users cannot be deleted.",
+        "Password salts and creation timestamps are immutable; admin profile changes are permitted and users cannot be deleted.",
     ),
     "application_sessions": (
         "DB-POL-AUTH-02",
