@@ -105,15 +105,6 @@ class ShareObservationResponse(BaseModel):
     recorded_by: str | None = None
     change_reason: str | None = None
     supersedes_observation_id: int | None = None
-    voided_at_utc: str | None = None
-    voided_by: str | None = None
-    void_reason: str | None = None
-
-
-class ShareObservationVoidRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    reason: str = Field(min_length=1, max_length=500)
 
 
 class SoftwareUseStartUpdateRequest(BaseModel):
