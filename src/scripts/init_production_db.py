@@ -67,7 +67,7 @@ def provision_production_database(
     try:
         # Apply the same ordered, forward-only schema history as the application.
         final_version = MigrationRunner(temporary_engine).upgrade()
-        if final_version not in {28, 29}:
+        if final_version not in {29, 30}:
             raise RuntimeError("PRODUCTION_SCHEMA_VERSION_UNEXPECTED")
 
         Session = sessionmaker(autocommit=False, autoflush=False, bind=temporary_engine)
