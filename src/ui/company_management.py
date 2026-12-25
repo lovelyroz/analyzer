@@ -184,7 +184,7 @@ class CompanyManagementWindow:
         confirmed = messagebox.askyesno(
             "تأیید فعال‌سازی مجدد",
             (
-                f"شرکت «{company.get('company_name') or company_id}» دوباره فعال شود؟\\n\\n"
+                f"شرکت «{company.get('company_name') or company_id}» دوباره فعال شود؟\n\n"
                 "شرکت به فهرست فعال بازمی‌گردد؛ سوابق تاریخی و گزارش‌های قبلی "
                 "بدون تغییر حفظ می‌شوند."
             ),
