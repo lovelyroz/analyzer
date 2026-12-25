@@ -43,7 +43,7 @@ def _upgrade_historical_v9(engine, monkeypatch):
     monkeypatch.setattr(
         migration_runner, "_migration_list", lambda: migrations
     )
-    assert MigrationRunner(engine).upgrade() == 29
+    assert MigrationRunner(engine).upgrade() == 30
 
 
 def _foreign_key_signature(inspector, table_name):
@@ -236,7 +236,7 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
         f"sqlite:///{tmp_path / 'task001_constraints_historical_v9.sqlite'}"
     )
     try:
-        assert MigrationRunner(clean_engine).upgrade() == 28
+        assert MigrationRunner(clean_engine).upgrade() == 29
         _upgrade_historical_v9(historical_engine, monkeypatch)
         clean = _sqlite_constraint_inventory(clean_engine)
         historical = _sqlite_constraint_inventory(
@@ -255,7 +255,7 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
 def test_compiled_base_metadata_matches_clean_migration_lineage(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'task001_clean.sqlite'}")
     try:
-        assert MigrationRunner(engine).upgrade() == 28
+        assert MigrationRunner(engine).upgrade() == 29
         _assert_metadata_shape_matches(engine, "clean")
     finally:
         engine.dispose()
@@ -446,7 +446,7 @@ def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
         ),
     }
     try:
-        assert MigrationRunner(engines["clean"]).upgrade() == 28
+        assert MigrationRunner(engines["clean"]).upgrade() == 29
         _upgrade_historical_v9(engines["historical_v9"], monkeypatch)
 
         for lineage, engine in engines.items():
@@ -616,7 +616,7 @@ def test_migration_owned_triggers_have_explicit_policy_dispositions(
         ),
     }
     try:
-        assert MigrationRunner(engines["clean"]).upgrade() == 28
+        assert MigrationRunner(engines["clean"]).upgrade() == 29
         _upgrade_historical_v9(engines["historical_v9"], monkeypatch)
 
         for lineage, engine in engines.items():

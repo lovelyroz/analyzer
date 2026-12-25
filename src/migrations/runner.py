@@ -3236,6 +3236,28 @@ def _apply_ingestion_actor_attribution_connection(connection: Connection) -> Non
         raise RuntimeError("INGESTION_ACTOR_ATTRIBUTION_SCHEMA_MISMATCH")
 
 
+
+def _apply_application_user_admin_editing_connection(connection: Connection) -> None:
+    """Allow admin-managed identity fields while keeping salt and creation time immutable."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("APPLICATION_USER_ADMIN_EDIT_UNSUPPORTED_DIALECT")
+    if "application_users" not in set(inspect(connection).get_table_names()):
+        raise RuntimeError("APPLICATION_USER_ADMIN_EDIT_BASE_SCHEMA_MISSING")
+    connection.exec_driver_sql(
+        "DROP TRIGGER IF EXISTS trg_application_user_identity_immutable"
+    )
+    connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_application_user_protected_fields "
+        "BEFORE UPDATE OF password_salt, created_at ON application_users "
+        "BEGIN SELECT RAISE(ABORT,'APPLICATION_USER_PROTECTED_FIELDS_IMMUTABLE'); END"
+    )
+    triggers = set(connection.execute(text(
+        "SELECT name FROM sqlite_master WHERE type='trigger'"
+    )).scalars())
+    if "trg_application_user_identity_immutable" in triggers or "trg_application_user_protected_fields" not in triggers:
+        raise RuntimeError("APPLICATION_USER_ADMIN_EDIT_TRIGGER_MISMATCH")
+
+
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
@@ -3267,6 +3289,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(26, "application_user_authentication", apply_connection=_apply_application_authentication_connection),
         Migration(27, "historical_share_effective_dates_before_onboarding", apply_connection=_apply_historical_share_effective_dates_connection),
         Migration(28, "ingestion_actor_attribution", apply_connection=_apply_ingestion_actor_attribution_connection),
+        Migration(29, "application_user_admin_editable_identity", apply_connection=_apply_application_user_admin_editing_connection),
     )
 
 
@@ -3293,6 +3316,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(27, "application_user_authentication_after_legacy_v9", apply_connection=_apply_application_authentication_connection),
         Migration(28, "historical_share_effective_dates_before_onboarding_after_legacy_v9", apply_connection=_apply_historical_share_effective_dates_connection),
         Migration(29, "ingestion_actor_attribution_after_legacy_v9", apply_connection=_apply_ingestion_actor_attribution_connection),
+        Migration(30, "application_user_admin_editable_identity_after_legacy_v9", apply_connection=_apply_application_user_admin_editing_connection),
     )
 
 

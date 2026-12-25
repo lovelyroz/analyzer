@@ -79,6 +79,16 @@ class ApiClient:
         finally:
             self._session_token = None
 
+    def update_own_credentials(self, current_password: str, new_password: str) -> None:
+        self._request(
+            "PUT", "/api/v1/auth/me/credentials",
+            json={
+                "current_password": current_password,
+                "new_password": new_password,
+            },
+        )
+        self._session_token = None
+
     def create_database_backup(self) -> dict[str, Any]:
         return self._request("POST", "/api/v1/system/backup")
 
@@ -94,6 +104,11 @@ class ApiClient:
     def deactivate_company(self, company_id: int) -> dict[str, Any]:
         return self._request(
             "POST", f"/api/v1/companies/{company_id}/deactivate"
+        )
+
+    def activate_company(self, company_id: int) -> dict[str, Any]:
+        return self._request(
+            "POST", f"/api/v1/companies/{company_id}/activate"
         )
 
     def create_company(self, payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -138,6 +153,12 @@ class ApiClient:
 
     def create_user(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/api/v1/users", json=dict(payload))
+
+    def update_user(self, user_id: int, payload: Mapping[str, Any]) -> dict[str, Any]:
+        return self._request("PUT", f"/api/v1/users/{user_id}", json=dict(payload))
+
+    def deactivate_user(self, user_id: int) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/users/{user_id}/deactivate")
 
     def list_share_history(self, company_id: int) -> list[dict[str, Any]]:
         return self._request(

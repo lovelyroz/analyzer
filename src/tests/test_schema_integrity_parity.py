@@ -140,7 +140,7 @@ def test_canonical_approval_database_defaults_match_metadata_and_both_migrations
     metadata_engine = create_engine(f"sqlite:///{tmp_path / 'metadata.sqlite'}")
     CanonicalApproval.__table__.create(metadata_engine)
     clean_engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
-    assert MigrationRunner(clean_engine).upgrade() == 28
+    assert MigrationRunner(clean_engine).upgrade() == 29
     historical_engine = create_engine(f"sqlite:///{tmp_path / 'historical.sqlite'}")
     _upgrade_historical_v9_for_f02(historical_engine, monkeypatch)
 
@@ -195,7 +195,7 @@ def _upgrade_historical_v9(engine, monkeypatch):
             "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
         ))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 29
+    assert MigrationRunner(engine).upgrade() == 30
 
 
 @pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
@@ -205,7 +205,7 @@ def test_jalali_guards_reject_invalid_direct_sql_insert_and_update(
 ):
     engine = create_engine(f"sqlite:///{tmp_path / f'{lineage}_{table}.sqlite'}")
     if lineage == "clean":
-        assert MigrationRunner(engine).upgrade() == 28
+        assert MigrationRunner(engine).upgrade() == 29
     else:
         _upgrade_historical_v9(engine, monkeypatch)
 
@@ -294,7 +294,7 @@ def _upgrade_historical_v9_for_f02(engine, monkeypatch):
             "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
         ))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 29
+    assert MigrationRunner(engine).upgrade() == 30
 
 
 @pytest.fixture(params=("metadata", "clean", "historical_v9"))
@@ -306,7 +306,7 @@ def f02_lineage_engine(request, tmp_path, monkeypatch):
         Base.metadata.create_all(engine)
         migration_runner._apply_nullable_integrity_guards(engine)
     elif request.param == "clean":
-        assert MigrationRunner(engine).upgrade() == 28
+        assert MigrationRunner(engine).upgrade() == 29
     else:
         _upgrade_historical_v9_for_f02(engine, monkeypatch)
 

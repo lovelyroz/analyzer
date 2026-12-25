@@ -20,7 +20,7 @@ def api_client():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    assert MigrationRunner(engine).upgrade() == 28
+    assert MigrationRunner(engine).upgrade() == 29
     factory = sessionmaker(bind=engine, expire_on_commit=False)
 
     def override_get_db():
@@ -202,3 +202,76 @@ def test_viewer_cannot_manage_users_or_share_history(api_client):
     )
     assert shares.status_code == 403
     assert shares.json()["detail"] == "APPLICATION_PERMISSION_DENIED"
+
+
+def test_admin_can_edit_and_deactivate_user_without_deleting_history(api_client):
+    created = api_client.post("/api/v1/users", json={
+        "username": "staff.user",
+        "display_name": "Staff User",
+        "password": "initial-long-password",
+        "role": "VIEWER",
+    })
+    assert created.status_code == 201, created.text
+    user_id = created.json()["user_id"]
+
+    updated = api_client.put(f"/api/v1/users/{user_id}", json={
+        "username": "staff.editor",
+        "display_name": "Updated Staff",
+        "role": "MARKET_APPROVER",
+        "new_password": "replacement-long-password",
+    })
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["username"] == "staff.editor"
+    assert updated.json()["display_name"] == "Updated Staff"
+    assert updated.json()["role"] == "MARKET_APPROVER"
+    assert updated.json()["is_active"] is True
+
+    login = api_client.post("/api/v1/auth/login", json={
+        "username": "staff.editor",
+        "password": "replacement-long-password",
+    })
+    assert login.status_code == 200
+
+    deactivated = api_client.post(f"/api/v1/users/{user_id}/deactivate")
+    assert deactivated.status_code == 200, deactivated.text
+    assert deactivated.json()["is_active"] is False
+    rejected_login = api_client.post("/api/v1/auth/login", json={
+        "username": "staff.editor",
+        "password": "replacement-long-password",
+    })
+    assert rejected_login.status_code == 401
+    assert rejected_login.json()["detail"] == "ACCOUNT_INACTIVE"
+    listed = api_client.get("/api/v1/users")
+    assert any(row["user_id"] == user_id and not row["is_active"] for row in listed.json())
+
+
+def test_duplicate_username_has_specific_conflict_and_other_constraints_are_not_mislabeled(api_client):
+    for username in ("first.user", "second.user"):
+        response = api_client.post("/api/v1/users", json={
+            "username": username,
+            "display_name": username,
+            "password": "valid-long-password",
+            "role": "VIEWER",
+        })
+        assert response.status_code == 201
+    duplicate = api_client.put("/api/v1/users/3", json={
+        "username": "first.user",
+        "display_name": "Second User",
+        "role": "VIEWER",
+    })
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"] == "USERNAME_ALREADY_EXISTS"
+
+
+def test_admin_cannot_demote_last_active_admin_or_edit_own_profile(api_client):
+    admin_id = api_client.get("/api/v1/users").json()[0]["user_id"]
+    response = api_client.put(f"/api/v1/users/{admin_id}", json={
+        "username": "root.admin",
+        "display_name": "Root Admin",
+        "role": "VIEWER",
+    })
+    assert response.status_code == 422
+    assert response.json()["detail"] == "USE_SELF_ACCOUNT_SETTINGS"
+    deactivated = api_client.post(f"/api/v1/users/{admin_id}/deactivate")
+    assert deactivated.status_code == 409
+    assert deactivated.json()["detail"] == "CANNOT_DEACTIVATE_CURRENT_USER"

@@ -4,12 +4,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from src.api.dependencies import get_current_principal, get_db
-from src.api.schemas import LoginRequest, LoginResponse, PrincipalResponse, StatusResponse
+from src.api.schemas import LoginRequest, LoginResponse, PrincipalResponse, StatusResponse, OwnCredentialsUpdateRequest
 from src.authentication import (
     AuthenticatedPrincipal,
     AuthenticationError,
     authenticate,
     revoke_session,
+    change_own_credentials,
 )
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -56,3 +57,30 @@ def logout(
 ) -> StatusResponse:
     revoke_session(session, principal)
     return StatusResponse(status="revoked")
+
+
+@router.put("/me/credentials", response_model=StatusResponse)
+def update_own_credentials(
+    payload: OwnCredentialsUpdateRequest,
+    principal: AuthenticatedPrincipal = Depends(get_current_principal),
+    session: Session = Depends(get_db),
+) -> StatusResponse:
+    import os
+
+    allow_short_password = os.environ.get("ANALYZER_ENV", "development").strip().lower() in {"development", "test"}
+    try:
+        change_own_credentials(
+            session,
+            principal=principal,
+            current_password=payload.current_password,
+            new_password=payload.new_password,
+            allow_short_password=allow_short_password,
+        )
+        session.commit()
+    except AuthenticationError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except PermissionError as exc:
+        session.rollback()
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    return StatusResponse(status="credentials_updated_login_again")

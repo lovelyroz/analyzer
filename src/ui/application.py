@@ -5,6 +5,7 @@ Database lifecycle remains an explicit operational responsibility.
 """
 from __future__ import annotations
 
+import os
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -16,6 +17,7 @@ from src.ui.company_management import CompanyManagementWindow
 from src.ui.share_history import register_share_history_menu_action
 from src.ui.report_import import register_report_import_menu_action
 from src.ui.login import LoginDialog
+from src.ui.account_settings import AccountSettingsDialog
 from src.ui.user_management import register_user_management_menu_action
 from src.ui.market_fx_import import register_market_fx_import_menu_action
 
@@ -74,11 +76,20 @@ class AnalyzerApplication:
             )
             menu_bar.add_cascade(label="مدیریت", menu=management_menu)
 
+        elif self.principal.role == "MARKET_APPROVER":
+            market_menu = tk.Menu(menu_bar, tearoff=False)
+            register_market_fx_import_menu_action(
+                market_menu, self.root, self.principal, self.api_client
+            )
+            menu_bar.add_cascade(label="ورود اطلاعات بازار و ارز", menu=market_menu)
+
         application_menu = tk.Menu(menu_bar, tearoff=False)
         application_menu.add_command(
             label=f"کاربر: {self.principal.display_name} ({self.principal.role})",
             state="disabled",
         )
+        application_menu.add_command(label="تغییر نام کاربری و گذرواژه", command=self._open_account_settings)
+        application_menu.add_separator()
         application_menu.add_command(label="خروج", command=self._logout)
         menu_bar.add_cascade(label="برنامه", menu=application_menu)
 
@@ -162,6 +173,9 @@ class AnalyzerApplication:
             return
         self.root.after(60_000, self._check_session)
 
+    def _open_account_settings(self) -> None:
+        AccountSettingsDialog(self.root, self.principal, self.api_client)
+
     def _logout(self) -> None:
         try:
             self.api_client.logout()
@@ -177,6 +191,19 @@ class AnalyzerApplication:
             text="سامانه تحلیل مالی",
             font=("TkDefaultFont", 18, "bold"),
         ).pack(pady=(36, 12))
+
+        # The UI reads launch configuration without importing database infrastructure.
+        # The managed API validates the environment before the desktop UI is shown.
+        database_environment = os.environ.get("ANALYZER_ENV", "development").strip().lower()
+        environment_label = {
+            "development": "محیط آزمایشی / توسعه",
+            "test": "محیط آزمون",
+            "production": "محیط اصلی",
+        }.get(database_environment, "محیط نامعتبر")
+        ttk.Label(
+            frame,
+            text=f"پایگاه داده فعال: {environment_label}",
+        ).pack(pady=(0, 12))
 
         ttk.Label(
             frame,
