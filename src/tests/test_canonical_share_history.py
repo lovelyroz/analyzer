@@ -6,7 +6,9 @@ from sqlalchemy import inspect, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
-from src.ingestion.share_history import ShareObservationError, record_share_observation
+from src.ingestion.share_history import (
+    ShareObservationError, record_share_observation, void_share_observation,
+)
 from src.ingestion import share_history as share_history_service
 from src.forecast.canonical_adapter import load_canonical_weighted_shares
 from src.forecast.canonical_queries import load_canonical_share_history
@@ -38,6 +40,61 @@ def share_session():
         session.flush()
         yield session, company.company_id
     engine.dispose()
+
+
+def test_voided_terminal_share_observation_is_excluded_but_audited(share_session):
+    session, company_id = share_session
+    receipt = record_share_observation(
+        session, company_id=company_id, shares_outstanding=1250,
+        effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="initial entry",
+    )
+    row = void_share_observation(
+        session, company_id=company_id,
+        observation_id=receipt.share_observation_id,
+        voided_by="test-operator", reason="entered against wrong source",
+    )
+    assert row.voided_by == "test-operator"
+    assert row.void_reason == "entered against wrong source"
+    assert row.voided_at is not None
+
+    cutoff = datetime.now(timezone.utc) + timedelta(seconds=1)
+    history = load_canonical_share_history(session, company_id, cutoff=cutoff)
+    assert history.observations == ()
+
+    replacement = record_share_observation(
+        session, company_id=company_id, shares_outstanding=1400,
+        effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="replacement after void",
+        supersedes_observation_id=receipt.share_observation_id,
+    )
+    history = load_canonical_share_history(
+        session, company_id,
+        cutoff=datetime.fromisoformat(replacement.recorded_at_utc) + timedelta(seconds=1),
+    )
+    assert len(history.observations) == 1
+    assert history.observations[0].shares_outstanding == 1400
+
+
+def test_share_observation_cannot_be_voided_twice_or_after_supersession(share_session):
+    session, company_id = share_session
+    original = record_share_observation(
+        session, company_id=company_id, shares_outstanding=1250,
+        effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="initial entry",
+    )
+    record_share_observation(
+        session, company_id=company_id, shares_outstanding=1300,
+        effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="correction",
+        supersedes_observation_id=original.share_observation_id,
+    )
+    with pytest.raises(ShareObservationError, match="SHARE_OBSERVATION_ALREADY_SUPERSEDED"):
+        void_share_observation(
+            session, company_id=company_id,
+            observation_id=original.share_observation_id,
+            voided_by="test-operator", reason="should not void predecessor",
+        )
 
 
 def test_default_stage5_share_reader_uses_manual_canonical_history(share_session):
