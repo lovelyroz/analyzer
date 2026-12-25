@@ -254,7 +254,7 @@ def test_duplicate_username_has_specific_conflict_and_other_constraints_are_not_
             "role": "VIEWER",
         })
         assert response.status_code == 201
-    duplicate = api_client.put("/api/v1/users/2", json={
+    duplicate = api_client.put("/api/v1/users/3", json={
         "username": "first.user",
         "display_name": "Second User",
         "role": "VIEWER",
