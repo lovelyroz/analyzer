@@ -27,6 +27,9 @@ class CanonicalShareObservation(Base):
         ForeignKey("canonical_share_observations.share_observation_id"),
         nullable=True,
     )
+    voided_at = Column(DateTime, nullable=True)
+    voided_by = Column(String(120), nullable=True)
+    void_reason = Column(String(500), nullable=True)
 
     __table_args__ = (
         CheckConstraint("shares_outstanding >= 0", name="chk_share_observation_nonnegative"),
