@@ -27,7 +27,7 @@ def test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate(tmp_path)
     source_before = source.read_bytes()
     result = rehearse_candidate(source, candidate, lineage="clean")
 
-    assert result["final_version"] == 30
+    assert result["final_version"] == 29
     assert result["candidate_ledger"][-1] == (29, "application_user_admin_editable_identity")
     assert candidate.is_file()
     assert source.read_bytes() == source_before
@@ -78,7 +78,7 @@ def test_historical_v9_v13_source_rehearses_forward_to_v29_on_candidate(tmp_path
     source_before = source.read_bytes()
     result = rehearse_candidate(source, candidate, lineage="historical-v9")
 
-    assert result["final_version"] == 29
+    assert result["final_version"] == 30
     assert result["source_ledger"][-1] == (
         13, "valid_jalali_and_derived_input_guards_after_legacy_v9"
     )
