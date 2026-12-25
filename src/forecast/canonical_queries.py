@@ -69,6 +69,7 @@ class CanonicalShareObservationAtCutoff:
     effective_jalali: tuple[int, int, int]
     recorded_at_utc: datetime
     supersedes_observation_id: int | None
+    voided: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,6 +142,11 @@ def load_canonical_share_history(
         if (type(row.shares_outstanding) is not int or row.shares_outstanding < 0
                 or row.recorded_at is None):
             raise CanonicalShareReadError("CANONICAL_SHARE_OBSERVATION_INVALID")
+        if row.voided_at is not None and (
+            row.voided_by is None or not row.voided_by.strip()
+            or row.void_reason is None or not row.void_reason.strip()
+        ):
+            raise CanonicalShareReadError("CANONICAL_SHARE_VOID_AUDIT_INVALID")
         if effective < start:
             raise CanonicalShareReadError("CANONICAL_SHARE_OUTSIDE_USE_START")
         # A future-effective value is neither part of today's series nor a
@@ -159,6 +165,12 @@ def load_canonical_share_history(
             effective_jalali=effective,
             recorded_at_utc=recorded,
             supersedes_observation_id=row.supersedes_observation_id,
+            voided=(
+                row.voided_at is not None
+                and (row.voided_at.replace(tzinfo=timezone.utc)
+                     if row.voided_at.tzinfo is None else row.voided_at.astimezone(timezone.utc))
+                <= cutoff_utc
+            ),
         )
 
     children: dict[int, list[int]] = {}
@@ -179,10 +191,15 @@ def load_canonical_share_history(
     for effective, dated in by_date.items():
         roots = [row for row in dated if row.supersedes_observation_id is None]
         leaves = [row for row in dated if not children.get(row.share_observation_id)]
-        if len(roots) != 1 or len(leaves) != 1:
+        active_leaves = [row for row in leaves if not row.voided]
+        if len(roots) != 1 or len(leaves) != 1 or len(active_leaves) > 1:
             raise CanonicalShareReadError("CANONICAL_SHARE_CORRECTION_CHAIN_INVALID")
+        if not active_leaves:
+            # A voided terminal observation removes this effective date from
+            # the active share series without erasing its audit lineage.
+            continue
         visited: set[int] = set()
-        current = leaves[0]
+        current = active_leaves[0]
         while True:
             if current.share_observation_id in visited:
                 raise CanonicalShareReadError("CANONICAL_SHARE_CORRECTION_CYCLE")
@@ -195,7 +212,7 @@ def load_canonical_share_history(
             current = parent
         if len(visited) != len(dated):
             raise CanonicalShareReadError("CANONICAL_SHARE_CORRECTION_CHAIN_INVALID")
-        resolved.append(leaves[0])
+        resolved.append(active_leaves[0])
 
     return CanonicalShareHistoryAtCutoff(
         company_id=company_id,
