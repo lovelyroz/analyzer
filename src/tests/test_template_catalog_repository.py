@@ -225,7 +225,7 @@ def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_
 
 def test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope_rollback.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 28
+    assert MigrationRunner(engine).upgrade() == 29
     with engine.connect() as connection:
         connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
         connection.commit()
@@ -1317,8 +1317,8 @@ def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tm
 
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
     runner = MigrationRunner(engine)
-    assert runner.upgrade() == 28
-    assert runner.upgrade() == 28
+    assert runner.upgrade() == 29
+    assert runner.upgrade() == 29
 
     with engine.begin() as connection:
         connection.execute(text(
