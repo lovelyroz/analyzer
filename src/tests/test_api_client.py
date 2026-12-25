@@ -151,7 +151,7 @@ def test_api_client_uploads_market_and_fx_bytes_through_http(fake_http):
     ])
 
     market = client.upload_market_csv(
-        "market.csv", b"date,ticker\n", profile_key="market-v1", version_number=2
+        "all_companies_price_history.csv", b"date,ticker\n"
     )
     fx = client.upload_fx_xlsx(
         "fx.xlsx", b"xlsx bytes", profile_key="fx-v1", version_number=3
@@ -160,6 +160,6 @@ def test_api_client_uploads_market_and_fx_bytes_through_http(fake_http):
     assert market["status"] == fx["status"] == "COMPLETED"
     assert http.calls[0][3]["content"] == b"date,ticker\n"
     assert http.calls[0][3]["params"] == {
-        "filename": "market.csv", "profile_key": "market-v1", "version_number": 2
+        "filename": "all_companies_price_history.csv"
     }
     assert http.calls[1][3]["content"] == b"xlsx bytes"
