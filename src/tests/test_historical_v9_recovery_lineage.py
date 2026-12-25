@@ -74,7 +74,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         lambda: legacy_migrations,
     )
     assert MigrationRunner(engine).upgrade() == 31
-    assert MigrationRunner(engine).upgrade() == 30
+    assert MigrationRunner(engine).upgrade() == 31
 
     with engine.connect() as connection:
         ledger = connection.execute(text(
