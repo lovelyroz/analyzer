@@ -119,7 +119,6 @@ def test_user_can_update_own_credentials_and_must_login_again(api_client, monkey
         headers=headers,
         json={
             "current_password": "a-very-long-password",
-            "new_username": "new.admin",
             "new_password": "4",
         },
     )
@@ -127,7 +126,7 @@ def test_user_can_update_own_credentials_and_must_login_again(api_client, monkey
     assert api_client.get("/api/v1/auth/me", headers=headers).status_code == 401
     new_login = api_client.post(
         "/api/v1/auth/login",
-        json={"username": "new.admin", "password": "4"},
+        json={"username": "root.admin", "password": "4"},
     )
     assert new_login.status_code == 200
 
@@ -168,7 +167,6 @@ def test_production_rejects_one_character_password(api_client, monkeypatch):
         headers=headers,
         json={
             "current_password": "a-very-long-password",
-            "new_username": "root.admin",
             "new_password": "4",
         },
     )
