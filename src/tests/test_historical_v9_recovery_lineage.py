@@ -73,7 +73,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         migration_runner, "_legacy_v9_recovery_migration_list",
         lambda: legacy_migrations,
     )
-    assert MigrationRunner(engine).upgrade() == 29
+    assert MigrationRunner(engine).upgrade() == 30
     assert MigrationRunner(engine).upgrade() == 29
 
     with engine.connect() as connection:
@@ -178,7 +178,7 @@ def test_unknown_historical_v9_lineage_fails_closed(tmp_path, monkeypatch):
 
 def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 28
+    assert MigrationRunner(engine).upgrade() == 29
     first_ledger = None
     with engine.connect() as connection:
         first_ledger = connection.execute(text(
