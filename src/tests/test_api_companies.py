@@ -190,3 +190,25 @@ def _create_company(client, ticker: str) -> int:
     })
     assert response.status_code == 201, response.text
     return response.json()["company_id"]
+
+
+
+def test_company_can_be_reactivated_without_losing_its_identity(api_client):
+    company_id = _create_company(api_client, ticker="REACTIVATE")
+
+    deactivated = api_client.post(f"/api/v1/companies/{company_id}/deactivate")
+    assert deactivated.status_code == 200, deactivated.text
+    assert deactivated.json()["is_active"] is False
+
+    inactive = api_client.get("/api/v1/companies/inactive")
+    assert inactive.status_code == 200
+    assert any(row["company_id"] == company_id for row in inactive.json())
+
+    activated = api_client.post(f"/api/v1/companies/{company_id}/activate")
+    assert activated.status_code == 200, activated.text
+    assert activated.json()["is_active"] is True
+    assert activated.json()["ticker"] == "REACTIVATE"
+
+    active = api_client.get("/api/v1/companies")
+    assert active.status_code == 200
+    assert any(row["company_id"] == company_id for row in active.json())
