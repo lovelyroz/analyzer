@@ -234,12 +234,12 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         ).scalars())
         assert preexisting_guards == set()
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations)
-    assert MigrationRunner(clean_engine).upgrade() == 28
+    assert MigrationRunner(clean_engine).upgrade() == 29
     with clean_engine.connect() as connection:
         assert connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()[19] == (20, "migration_2_foreign_key_retrofit")
-    assert MigrationRunner(clean_engine).upgrade() == 28
+    assert MigrationRunner(clean_engine).upgrade() == 29
     with clean_engine.connect() as connection:
         assert "industry_catalog_seed_history" in inspect(connection).get_table_names()
         _assert_industry_seed_history_schema(connection)
@@ -258,7 +258,7 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         migration_runner, "_legacy_v9_recovery_migration_list",
         lambda: legacy_migrations,
     )
-    assert MigrationRunner(legacy_engine).upgrade() == 29
+    assert MigrationRunner(legacy_engine).upgrade() == 30
     with legacy_engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
@@ -267,13 +267,13 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
             22, "industry_catalog_seed_history_after_legacy_v9"
         )
         assert ledger[-1] == (
-            29, "ingestion_actor_attribution_after_legacy_v9"
+            30, "application_user_admin_editable_identity_after_legacy_v9"
         )
-        assert [row[0] for row in ledger] == list(range(1, 30))
+        assert [row[0] for row in ledger] == list(range(1, 31))
         assert ledger[20] == (21, "migration_2_foreign_key_retrofit_after_legacy_v9")
         assert "industry_catalog_seed_history" in inspect(legacy_engine).get_table_names()
         _assert_industry_seed_history_schema(connection)
-    assert MigrationRunner(legacy_engine).upgrade() == 29
+    assert MigrationRunner(legacy_engine).upgrade() == 30
     legacy_engine.dispose()
 
 
