@@ -14,7 +14,7 @@ from src.models.application_user import ApplicationUser
 @pytest.fixture
 def auth_db():
     engine = create_engine("sqlite:///:memory:")
-    assert MigrationRunner(engine).upgrade() == 28
+    assert MigrationRunner(engine).upgrade() == 29
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory() as session:
         yield session
