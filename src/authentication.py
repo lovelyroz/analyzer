@@ -189,26 +189,21 @@ def deactivate_user_as_admin(
 
 def change_own_credentials(
     session: Session, *, principal: AuthenticatedPrincipal,
-    current_password: str, new_username: str, new_password: str,
+    current_password: str, new_password: str,
     allow_short_password: bool = False,
 ) -> None:
     user = _require_live_principal(session, principal, permission=None)
     supplied = _password_material(current_password, bytes.fromhex(user.password_salt))
     if not hmac.compare_digest(supplied, user.password_hash):
         raise AuthenticationError("CURRENT_PASSWORD_INVALID")
-    username = new_username.strip().lower() if isinstance(new_username, str) else ""
-    if username:
-        if not _USERNAME.fullmatch(username):
-            raise AuthenticationError("USERNAME_FORMAT_INVALID")
-        if username != user.username:
-            user.username = username
     if not isinstance(new_password, str):
         raise AuthenticationError("PASSWORD_LENGTH_INVALID")
     minimum = 1 if allow_short_password else 12
     if len(new_password) < minimum or len(new_password) > 256:
         raise AuthenticationError("PASSWORD_LENGTH_INVALID")
-    salt = os.urandom(24)
-    user.password_salt = salt.hex()
+    # The existing salt is immutable by the database audit trigger; rotating
+    # it is unnecessary for a password change. Re-hash with the existing salt.
+    salt = bytes.fromhex(user.password_salt)
     user.password_hash = _password_material(new_password, salt)
     user.failed_login_attempts = 0
     user.locked_until = None
