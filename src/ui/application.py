@@ -17,6 +17,7 @@ from src.ui.company_management import CompanyManagementWindow
 from src.ui.share_history import register_share_history_menu_action
 from src.ui.report_import import register_report_import_menu_action
 from src.ui.login import LoginDialog
+from src.ui.account_settings import AccountSettingsDialog
 from src.ui.user_management import register_user_management_menu_action
 from src.ui.market_fx_import import register_market_fx_import_menu_action
 
@@ -87,6 +88,8 @@ class AnalyzerApplication:
             label=f"کاربر: {self.principal.display_name} ({self.principal.role})",
             state="disabled",
         )
+        application_menu.add_command(label="تغییر نام کاربری و گذرواژه", command=self._open_account_settings)
+        application_menu.add_separator()
         application_menu.add_command(label="خروج", command=self._logout)
         menu_bar.add_cascade(label="برنامه", menu=application_menu)
 
@@ -169,6 +172,9 @@ class AnalyzerApplication:
             self.root.destroy()
             return
         self.root.after(60_000, self._check_session)
+
+    def _open_account_settings(self) -> None:
+        AccountSettingsDialog(self.root, self.principal, self.api_client)
 
     def _logout(self) -> None:
         try:
