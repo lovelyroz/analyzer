@@ -20,7 +20,7 @@ def api_client():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    assert MigrationRunner(engine).upgrade() == 28
+    assert MigrationRunner(engine).upgrade() == 29
     factory = sessionmaker(bind=engine, expire_on_commit=False)
 
     def override_get_db():
