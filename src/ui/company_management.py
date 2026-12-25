@@ -59,6 +59,11 @@ class CompanyManagementWindow:
             toolbar, text="غیرفعال‌سازی شرکت", command=self._deactivate_selected
         )
         self.deactivate_button.pack(side="left", padx=4)
+        self.activate_button = ttk.Button(
+            toolbar, text="فعال‌سازی مجدد شرکت", command=self._activate_selected,
+            state="disabled",
+        )
+        self.activate_button.pack(side="left", padx=4)
 
         columns = ("ticker", "company_name", "codal_symbol", "national_id")
         self.tree = ttk.Treeview(
@@ -107,6 +112,9 @@ class CompanyManagementWindow:
         self.deactivate_button.configure(
             state="disabled" if self._show_inactive else "normal"
         )
+        self.activate_button.configure(
+            state="normal" if self._show_inactive else "disabled"
+        )
         self.refresh()
 
     def _deactivate_selected(self) -> None:
@@ -151,6 +159,51 @@ class CompanyManagementWindow:
         self.refresh()
         messagebox.showinfo(
             "انجام شد", "شرکت غیرفعال شد و سوابق آن حفظ شدند.",
+            parent=self.window,
+        )
+
+    def _activate_selected(self) -> None:
+        if not self._show_inactive:
+            return
+        selection = self.tree.selection()
+        if not selection or not selection[0].startswith("company:"):
+            messagebox.showwarning(
+                "انتخاب شرکت", "ابتدا یک شرکت غیرفعال را انتخاب کنید.",
+                parent=self.window,
+            )
+            return
+        company_id = int(selection[0].split(":", 1)[1])
+        company = next(
+            (row for row in self._companies
+             if int(row["company_id"]) == company_id),
+            None,
+        )
+        if company is None:
+            self.refresh()
+            return
+        confirmed = messagebox.askyesno(
+            "تأیید فعال‌سازی مجدد",
+            (
+                f"شرکت «{company.get('company_name') or company_id}» دوباره فعال شود؟\n\n"
+                "شرکت به فهرست فعال بازمی‌گردد؛ سوابق تاریخی و گزارش‌های قبلی "
+                "بدون تغییر حفظ می‌شوند."
+            ),
+            parent=self.window,
+        )
+        if not confirmed:
+            return
+        try:
+            self.api_client.activate_company(company_id)
+        except ApiClientError as exc:
+            messagebox.showerror(
+                "فعال‌سازی ناموفق",
+                f"عملیات انجام نشد: {exc.code}",
+                parent=self.window,
+            )
+            return
+        self.refresh()
+        messagebox.showinfo(
+            "انجام شد", "شرکت دوباره فعال شد و به فهرست شرکت‌های فعال بازگشت.",
             parent=self.window,
         )
 
