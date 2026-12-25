@@ -15,9 +15,8 @@ class AccountSettingsDialog:
         self.api_client = api_client
         self.window = tk.Toplevel(root)
         self.window.title("تنظیمات حساب کاربری")
-        self.window.geometry("500x310")
+        self.window.geometry("470x270")
         self.window.resizable(False, False)
-        self.username = tk.StringVar()
         self.current_password = tk.StringVar()
         self.new_password = tk.StringVar()
         self.confirm_password = tk.StringVar()
@@ -29,7 +28,6 @@ class AccountSettingsDialog:
         frame = ttk.Frame(self.window, padding=18)
         frame.pack(fill="both", expand=True)
         fields = (
-            ("نام کاربری جدید (اختیاری)", self.username, False),
             ("گذرواژه فعلی", self.current_password, True),
             (f"گذرواژه جدید ({minimum})", self.new_password, True),
             ("تکرار گذرواژه جدید", self.confirm_password, True),
@@ -66,7 +64,6 @@ class AccountSettingsDialog:
             self.api_client.update_own_credentials(
                 self.current_password.get(),
                 self.new_password.get(),
-                self.username.get() or None,
             )
         except ApiClientError as exc:
             messagebox.showerror("تغییر حساب ناموفق", exc.code, parent=self.window)
@@ -76,7 +73,7 @@ class AccountSettingsDialog:
         self.confirm_password.set("")
         messagebox.showinfo(
             "تغییر انجام شد",
-            "گذرواژه (و در صورت وارد کردن، نام کاربری) تغییر کرد. برنامه بسته می‌شود؛ دوباره وارد شوید.",
+            "گذرواژه تغییر کرد. برنامه بسته می‌شود؛ دوباره وارد شوید.",
             parent=self.window,
         )
         self.root.destroy()
