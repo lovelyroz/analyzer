@@ -27,7 +27,7 @@ def test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate(tmp_path)
     source_before = source.read_bytes()
     result = rehearse_candidate(source, candidate, lineage="clean")
 
-    assert result["final_version"] == 29
+    assert result["final_version"] == 30
     assert result["candidate_ledger"][-1] == (30, "application_user_admin_editable_identity")
     assert candidate.is_file()
     assert source.read_bytes() == source_before
@@ -110,7 +110,7 @@ def test_candidate_rehearsal_refuses_wrong_lineage_without_creating_candidate(tm
     candidate = tmp_path / "candidate.db"
     engine = create_engine(f"sqlite:///{source.as_posix()}")
     try:
-        assert MigrationRunner(engine).upgrade() == 29
+        assert MigrationRunner(engine).upgrade() == 30
     finally:
         engine.dispose()
 
