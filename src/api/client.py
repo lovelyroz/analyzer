@@ -139,6 +139,12 @@ class ApiClient:
     def create_user(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/api/v1/users", json=dict(payload))
 
+    def update_user(self, user_id: int, payload: Mapping[str, Any]) -> dict[str, Any]:
+        return self._request("PUT", f"/api/v1/users/{user_id}", json=dict(payload))
+
+    def deactivate_user(self, user_id: int) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/users/{user_id}/deactivate")
+
     def list_share_history(self, company_id: int) -> list[dict[str, Any]]:
         return self._request(
             "GET", f"/api/v1/companies/{company_id}/share-history"
