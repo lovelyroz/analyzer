@@ -152,6 +152,34 @@ def test_company_csv_preview_and_commit_revalidate_exact_bytes_and_bind_actor(ap
     assert history.json()[0]["recorded_by"] == "user:1:root.admin"
 
 
+def test_company_can_be_reactivated_without_changing_its_identity(api_client):
+    company_id = _create_company(api_client, ticker="REACTIVATE")
+    deactivated = api_client.post(f"/api/v1/companies/{company_id}/deactivate")
+    assert deactivated.status_code == 200, deactivated.text
+    assert deactivated.json()["is_active"] is False
+    assert all(
+        row["company_id"] != company_id
+        for row in api_client.get("/api/v1/companies").json()
+    )
+
+    inactive = api_client.get("/api/v1/companies/inactive")
+    assert inactive.status_code == 200
+    original = next(row for row in inactive.json() if row["company_id"] == company_id)
+    activated = api_client.post(f"/api/v1/companies/{company_id}/activate")
+    assert activated.status_code == 200, activated.text
+    assert activated.json()["is_active"] is True
+    assert activated.json()["ticker"] == original["ticker"]
+    assert activated.json()["company_name"] == original["company_name"]
+    assert any(
+        row["company_id"] == company_id
+        for row in api_client.get("/api/v1/companies").json()
+    )
+
+    repeated = api_client.post(f"/api/v1/companies/{company_id}/activate")
+    assert repeated.status_code == 409
+    assert repeated.json()["detail"] == "COMPANY_ALREADY_ACTIVE"
+
+
 def test_software_use_start_is_updated_and_read_through_api(api_client):
     company_id = _create_company(api_client, ticker="SOFTSTART")
     updated = api_client.put(
