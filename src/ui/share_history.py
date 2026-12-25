@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from src.api.client import ApiClient, ApiClientError
 
 
@@ -87,16 +87,19 @@ class ShareHistoryWindow:
             command=self._load_selected_for_correction,
         ).grid(row=6, column=0, sticky="w", pady=8)
         ttk.Button(frame, text="ثبت مشاهده / ثبت اصلاح", command=self._save_observation).grid(row=6, column=1, sticky="w", pady=8)
+        ttk.Button(
+            frame, text="ابطال رکورد انتخابی", command=self._void_selected_observation
+        ).grid(row=6, column=2, sticky="w", pady=8)
 
         self.history = ttk.Treeview(
-            frame, columns=("id", "effective", "shares", "recorded", "operator", "reason", "supersedes"),
+            frame, columns=("id", "effective", "shares", "recorded", "operator", "reason", "supersedes", "status"),
             show="headings", height=15,
         )
         for key, title, width in (
             ("id", "شناسه", 70), ("effective", "تاریخ مؤثر جلالی", 150),
             ("shares", "تعداد سهام", 150), ("recorded", "ثبت‌شده در UTC", 210),
             ("operator", "شناسه اپراتور", 130), ("reason", "دلیل", 220),
-            ("supersedes", "اصلاح رکورد", 90),
+            ("supersedes", "اصلاح رکورد", 90), ("status", "وضعیت", 100),
         ):
             self.history.heading(key, text=title)
             self.history.column(key, width=width, anchor="center")
@@ -159,6 +162,7 @@ class ShareHistoryWindow:
                 row["shares_outstanding"], row["recorded_at_utc"],
                 row["recorded_by"] or "(legacy)", row["change_reason"] or "(legacy)",
                 row["supersedes_observation_id"] or "",
+                "باطل" if row.get("voided_at_utc") else "معتبر",
             ))
             if row["share_observation_id"] not in superseded_ids:
                 choices.append(f"{row['share_observation_id']} — {'%04d-%02d-%02d' % effective} — {row['shares_outstanding']}")
@@ -206,6 +210,61 @@ class ShareHistoryWindow:
         self.supersedes_var.set(choice)
         self._correction_target_changed()
         self.reason_var.set("")
+
+    def _void_selected_observation(self) -> None:
+        company_id = self._selected_company_id()
+        selection = self.history.selection()
+        if company_id is None or not selection:
+            messagebox.showwarning(
+                "انتخاب رکورد", "ابتدا یک رکورد از تاریخچه انتخاب کنید.",
+                parent=self.window,
+            )
+            return
+        values = self.history.item(selection[0], "values")
+        try:
+            observation_id = int(values[0])
+        except (TypeError, ValueError, IndexError):
+            return
+        row = self._share_rows_by_id.get(observation_id)
+        if row is None:
+            return
+        if row.get("voided_at_utc"):
+            messagebox.showwarning(
+                "رکورد باطل‌شده", "این رکورد قبلاً باطل شده است.", parent=self.window
+            )
+            return
+        if observation_id in self._superseded_ids:
+            messagebox.showwarning(
+                "رکورد اصلاح‌شده",
+                "این رکورد قبلاً با نسخهٔ جدیدتری اصلاح شده است؛ فقط آخرین نسخه قابل ابطال است.",
+                parent=self.window,
+            )
+            return
+        reason = simpledialog.askstring(
+            "دلیل ابطال رکورد", "دلیل ابطال را وارد کنید (الزامی):",
+            parent=self.window,
+        )
+        if reason is None:
+            return
+        reason = reason.strip()
+        if not reason:
+            messagebox.showerror("دلیل الزامی است", "برای ابطال باید دلیل وارد شود.", parent=self.window)
+            return
+        if not messagebox.askyesno(
+            "تأیید ابطال",
+            "رکورد از وضعیت معتبر خارج می‌شود، اما برای حسابرسی باقی می‌ماند. ادامه می‌دهید؟",
+            parent=self.window,
+        ):
+            return
+        try:
+            self.api_client.void_share_observation(company_id, observation_id, reason)
+            self._company_changed()
+            messagebox.showinfo(
+                "ابطال ثبت شد", "رکورد باطل شد و در تاریخچهٔ حسابرسی باقی ماند.",
+                parent=self.window,
+            )
+        except ApiClientError as exc:
+            messagebox.showerror("خطا در ابطال", exc.code, parent=self.window)
 
     def _save_start(self) -> None:
         company_id = self._selected_company_id()
