@@ -87,15 +87,6 @@ class UserResponse(BaseModel):
     is_active: bool
 
 
-class UserUpdateRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    username: str = Field(min_length=3, max_length=80)
-    display_name: str = Field(min_length=1, max_length=120)
-    role: str = Field(pattern=r"^(ADMIN|MARKET_APPROVER|VIEWER)$")
-    new_password: str | None = Field(default=None, min_length=1, max_length=256)
-
-
 class ShareObservationCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -114,6 +105,15 @@ class ShareObservationResponse(BaseModel):
     recorded_by: str | None = None
     change_reason: str | None = None
     supersedes_observation_id: int | None = None
+    voided_at_utc: str | None = None
+    voided_by: str | None = None
+    void_reason: str | None = None
+
+
+class ShareObservationVoidRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class SoftwareUseStartUpdateRequest(BaseModel):
@@ -164,3 +164,19 @@ class IngestionResultResponse(BaseModel):
     records_invalid: int = 0
     source_sha256: str
     source_byte_length: int
+
+
+class OwnCredentialsUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=1, max_length=256)
+
+
+class UserUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(min_length=3, max_length=80)
+    display_name: str = Field(min_length=1, max_length=120)
+    role: str = Field(pattern=r"^(ADMIN|MARKET_APPROVER|VIEWER)$")
+    new_password: str | None = Field(default=None, min_length=1, max_length=256)
