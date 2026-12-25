@@ -175,6 +175,22 @@ def test_share_history_rejects_unqualified_duplicate_and_invalid_date(api_client
     assert invalid_date.json()["detail"] == "SHARE_EFFECTIVE_DATE_INVALID"
 
 
+def test_share_correction_rejects_different_effective_date_with_conflict(api_client):
+    company_id = _register_company(api_client)
+    base_path = f"/api/v1/companies/{company_id}/share-history"
+    original = api_client.get(base_path).json()[0]
+
+    mismatch = api_client.post(base_path, json={
+        "shares_outstanding": 1200000,
+        "effective_jalali_date": [1404, 2, 1],
+        "change_reason": "Wrong date correction attempt",
+        "supersedes_observation_id": original["share_observation_id"],
+    })
+
+    assert mismatch.status_code == 409
+    assert mismatch.json()["detail"] == "SHARE_SUPERSESSION_IDENTITY_MISMATCH"
+
+
 def test_viewer_cannot_manage_users_or_share_history(api_client):
     created = api_client.post("/api/v1/users", json={
         "username": "read.only",
