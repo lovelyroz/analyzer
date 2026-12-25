@@ -359,15 +359,15 @@ def test_migration_runner_upgrades_empty_database_and_is_idempotent():
     migration_engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(migration_engine)
     assert runner.current_version() == 0
-    assert runner.upgrade() == 28
-    assert runner.current_version() == 28
+    assert runner.upgrade() == 29
+    assert runner.current_version() == 29
     tables = set(inspect(migration_engine).get_table_names())
     assert {"schema_migrations", "mapping_rules", "derived_financial_facts", "normalized_financial_fact_inputs"}.issubset(tables)
-    assert runner.upgrade() == 28
+    assert runner.upgrade() == 29
     with migration_engine.connect() as connection:
         migration_rows = connection.execute(text("SELECT COUNT(*) FROM schema_migrations")).scalar_one()
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert migration_rows == 28
+    assert migration_rows == 29
     assert versions == list(range(1, 29))
 
 
