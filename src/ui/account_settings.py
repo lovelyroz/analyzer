@@ -15,9 +15,9 @@ class AccountSettingsDialog:
         self.api_client = api_client
         self.window = tk.Toplevel(root)
         self.window.title("تنظیمات حساب کاربری")
-        self.window.geometry("470x310")
+        self.window.geometry("500x310")
         self.window.resizable(False, False)
-        self.username = tk.StringVar(value=principal.username)
+        self.username = tk.StringVar()
         self.current_password = tk.StringVar()
         self.new_password = tk.StringVar()
         self.confirm_password = tk.StringVar()
@@ -29,7 +29,7 @@ class AccountSettingsDialog:
         frame = ttk.Frame(self.window, padding=18)
         frame.pack(fill="both", expand=True)
         fields = (
-            ("نام کاربری جدید", self.username, False),
+            ("نام کاربری جدید (اختیاری)", self.username, False),
             ("گذرواژه فعلی", self.current_password, True),
             (f"گذرواژه جدید ({minimum})", self.new_password, True),
             ("تکرار گذرواژه جدید", self.confirm_password, True),
@@ -53,8 +53,8 @@ class AccountSettingsDialog:
         if self.new_password.get() != self.confirm_password.get():
             messagebox.showerror("خطا", "تکرار گذرواژه با گذرواژه جدید یکسان نیست.", parent=self.window)
             return
-        if not self.username.get().strip() or not self.current_password.get() or not self.new_password.get():
-            messagebox.showerror("خطا", "همه فیلدها الزامی هستند.", parent=self.window)
+        if not self.current_password.get() or not self.new_password.get():
+            messagebox.showerror("خطا", "گذرواژه فعلی و گذرواژه جدید الزامی هستند.", parent=self.window)
             return
         if not messagebox.askyesno(
             "تأیید تغییر حساب",
@@ -65,8 +65,8 @@ class AccountSettingsDialog:
         try:
             self.api_client.update_own_credentials(
                 self.current_password.get(),
-                self.username.get(),
                 self.new_password.get(),
+                self.username.get() or None,
             )
         except ApiClientError as exc:
             messagebox.showerror("تغییر حساب ناموفق", exc.code, parent=self.window)
@@ -76,7 +76,7 @@ class AccountSettingsDialog:
         self.confirm_password.set("")
         messagebox.showinfo(
             "تغییر انجام شد",
-            "نام کاربری و گذرواژه تغییر کرد. برنامه بسته می‌شود؛ با اطلاعات جدید وارد شوید.",
+            "گذرواژه (و در صورت وارد کردن، نام کاربری) تغییر کرد. برنامه بسته می‌شود؛ دوباره وارد شوید.",
             parent=self.window,
         )
         self.root.destroy()
