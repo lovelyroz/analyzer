@@ -29,6 +29,25 @@ def test_share_history_menu_uses_shared_api_client(monkeypatch):
     assert calls["parent"] is parent and calls["client"] is client
 
 
+def test_selecting_correction_target_syncs_effective_date_and_count():
+    ui = share_history.ShareHistoryWindow.__new__(share_history.ShareHistoryWindow)
+    ui.supersedes_var = Value("31 — 1404-01-01 — 1000000")
+    ui.effective_var = Value("1405-01-01")
+    ui.count_var = Value("2000000")
+    ui._share_rows_by_id = {
+        31: {
+            "share_observation_id": 31,
+            "effective_jalali_date": [1404, 1, 1],
+            "shares_outstanding": 1000000,
+        }
+    }
+
+    ui._correction_target_changed()
+
+    assert ui.effective_var.get() == "1404-01-01"
+    assert ui.count_var.get() == "1000000"
+
+
 def test_share_history_saves_lifecycle_and_share_observation_via_api(monkeypatch):
     client=Client(); ui=share_history.ShareHistoryWindow.__new__(share_history.ShareHistoryWindow)
     ui.api_client=client; ui.window=object(); ui.companies={"Bank (BANK)":9}; ui.company_var=Value("Bank (BANK)")
