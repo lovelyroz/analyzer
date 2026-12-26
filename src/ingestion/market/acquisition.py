@@ -64,6 +64,7 @@ class IndustryAcquisition:
     extraction_status: str
     persistence_status: str
     symbols: tuple[SymbolAcquisition, ...]
+    detail: str | None = None
 
 
 def extraction_end_date(*, today: date | None = None) -> str:
@@ -126,7 +127,13 @@ def acquire_industry(
             ))
             continue
 
-        fetched = provider(company.ticker, start_text, end_text)
+        try:
+            fetched = provider(company.ticker, start_text, end_text)
+        except Exception as exc:
+            fetched = StrictSymbolResult(
+                company.ticker, "PROVIDER_ERROR",
+                detail=f"PROVIDER_CALL_RAISED:{type(exc).__name__}",
+            )
         if fetched.status != "SUCCESS":
             results.append(SymbolAcquisition(
                 company_id=company.company_id, ticker=company.ticker,
@@ -179,3 +186,47 @@ def _jalali_to_gregorian(value: str) -> date:
         return jdatetime.date(*(int(part) for part in parts)).togregorian()
     except Exception as exc:
         raise ValueError("INVALID_INITIAL_JALALI_DATE") from exc
+
+
+def acquire_all_industries(
+    session: Session,
+    *,
+    initial_start_date: str,
+    calendar: IranExchangeCalendar,
+    provider: Callable[..., StrictSymbolResult] = fetch_tsetmc_symbol_history,
+    today: date | None = None,
+) -> tuple[IndustryAcquisition, ...]:
+    """Run each industry independently; one industry's failure does not stop others."""
+    industry_ids = [
+        row[0] for row in session.query(Industry.industry_id)
+        .order_by(Industry.industry_id).all()
+    ]
+    outcomes: list[IndustryAcquisition] = []
+    initial = jdatetime.date.fromgregorian(date=_jalali_to_gregorian(initial_start_date))
+    initial_text = _format_jalali(initial)
+    end_text = extraction_end_date(today=today)
+    for industry_id in industry_ids:
+        try:
+            outcome = acquire_industry(
+                session,
+                industry_id,
+                initial_start_date=initial_text,
+                calendar=calendar,
+                provider=provider,
+                today=today,
+            )
+        except Exception as exc:
+            outcomes.append(IndustryAcquisition(
+                industry_id=industry_id,
+                start_date=initial_text,
+                end_date=end_text,
+                symbols_expected=0,
+                symbols_resolved=0,
+                extraction_status="FAILED",
+                persistence_status="NOT_ATTEMPTED",
+                symbols=(),
+                detail=f"INDUSTRY_ACQUISITION_FAILED:{type(exc).__name__}",
+            ))
+            continue
+        outcomes.append(outcome)
+    return tuple(outcomes)
