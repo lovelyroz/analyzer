@@ -10692,3 +10692,18 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
 - No authoritative, complete 1405 exchange-closure ledger has yet been curated and approved; the calendar engine intentionally leaves that coverage unverified.
 - Industry orchestration, calendar-backed daily coverage evaluation, watermark advancement, and persistence transaction coordination remain pending.
 - No database migration or database write has been performed.
+
+
+## §9.386 — Per-symbol interval coverage validation (2026-12-26)
+
+- Extended `src/ingestion/market/calendar.py` with `validate_symbol_calendar_coverage`.
+- The validator walks every Jalali calendar date in the requested interval and compares it with actual price rows and raw zero-trade observations.
+- Thursday/Friday and individually sourced exchange closures are classified as known non-session dates only when no provider row contradicts the calendar.
+- Actual price rows are direct evidence of trading, unless they fall on a known non-session (then the provider/calendar conflict is recorded).
+- A zero-trade observation is confirmed only for a potential session in a year whose exchange-closure calendar has been reviewed and marked complete.
+- Any date with no provider observation on a potential session remains unresolved. It is never converted to zero price, copied forward, or silently treated as no trade.
+- Contradictions and unresolved dates prevent the symbol interval from being complete and therefore block per-symbol progress and the industry watermark.
+- Added tests for confirmed zero-trade observations on reviewed session dates, missing-row blocking, incomplete-year blocking, and provider rows on weekly closure dates.
+- The raw provider result field is `zero_trade_observations`, not `confirmed_no_trade_dates`, to prevent premature semantic promotion.
+- CI run #4970 was still executing targeted migration/onboarding tests when this entry was recorded; full-suite result is pending.
+- No migration or database operation was performed.
