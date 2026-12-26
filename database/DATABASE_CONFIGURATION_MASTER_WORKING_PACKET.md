@@ -10666,3 +10666,29 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
 - Important limitation remains: a date absent from the provider response is not proven to be a no-trade date. An authoritative exchange trading calendar is still required to establish full interval coverage and permit watermark advancement.
 - CI run #4959 was observed in progress at the time of this entry; no passing result is claimed here.
 - No database migration or database write has been performed.
+
+
+## §9.385 — Conservative Iran exchange calendar and zero-trade evidence semantics (2026-12-26)
+
+### Calendar research and design
+
+- The annual Iranian civil calendar is published at `https://www.time.ir/event-year`; it provides annual dates and observances but is not itself a complete exchange-session ledger.
+- TSETMC's public endpoints are unofficial/undocumented and do not provide a documented authoritative historical exchange-calendar endpoint. Reference material reviewed: `https://github.com/msmahdinejad/iran-bourse-mcp/blob/main/docs/DATA_SOURCES.fa.md` and `https://github.com/sepehr071/tsetmc-mcp`.
+- Weekly exchange closure is Saturday-Wednesday sessions, with Thursday and Friday as weekly non-sessions. The implementation converts Jalali dates through `jdatetime` and applies this weekly rule.
+- Public holidays and exceptional exchange closures require dated provenance and a reviewed year-coverage declaration. No unverified holiday list is treated as complete. No generic lunar-date calculation is used to infer closures.
+- A missing provider row on a potential session remains unresolved. A missing row on a known weekly/official exchange closure is a known non-session. Explicit `zTotTran == 0` is only a zero-trade observation until calendar coverage confirms that the date was a session.
+- For a year without complete, reviewed exchange-closure coverage, zero-trade observations remain unresolved; this prevents an unverified calendar from turning a holiday into a per-symbol no-trade result.
+
+### Code and tests
+
+- Added `src/ingestion/market/calendar.py` with `IranExchangeCalendar`, sourced closure/coverage metadata, weekly closure classification, and fail-closed handling for incomplete annual coverage.
+- Added `src/tests/test_market_calendar.py` for weekly closures, sourced exceptional closures, incomplete calendar coverage, missing-row semantics, explicit zero-trade semantics, and invalid Jalali dates.
+- Renamed the provider output field from `confirmed_no_trade_dates` to `zero_trade_observations`; raw provider zero-trade rows are not declared confirmed before calendar validation.
+- Corrected the remaining old migration ledger count in `test_stage1_rules.py` from 29 to 30.
+- CI run #4966 passed the three targeted workflow groups and was running the full test suite when this section was written. No full-suite pass is claimed yet.
+
+### Boundaries
+
+- No authoritative, complete 1405 exchange-closure ledger has yet been curated and approved; the calendar engine intentionally leaves that coverage unverified.
+- Industry orchestration, calendar-backed daily coverage evaluation, watermark advancement, and persistence transaction coordination remain pending.
+- No database migration or database write has been performed.
