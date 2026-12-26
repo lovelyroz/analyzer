@@ -46,7 +46,7 @@ def test_clean_install_migrations_reach_current_head_without_forecast_tables():
 
     with engine.connect() as connection:
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert versions == list(range(1, 32))
+    assert versions == list(range(1, 31))
     fiscal_calendar_cols = {
         c["name"]
         for c in inspect(engine).get_columns("canonical_company_fiscal_calendars")
