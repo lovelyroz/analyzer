@@ -3,7 +3,9 @@ from src.ingestion.market.calendar import (
     CalendarStatus,
     CalendarYearCoverage,
     IranExchangeCalendar,
+    validate_symbol_calendar_coverage,
 )
+from types import SimpleNamespace
 
 
 def test_weekly_closure_is_saturday_wednesday_exchange_weekend():
@@ -67,3 +69,69 @@ def test_complete_calendar_allows_potential_session_but_missing_row_stays_unreso
 def test_invalid_jalali_date_fails_closed():
     calendar = IranExchangeCalendar()
     assert calendar.classify(1405, 12, 30) == CalendarStatus.INVALID_DATE
+
+
+
+def test_coverage_accepts_explicit_zero_trade_only_on_reviewed_potential_session():
+    calendar = IranExchangeCalendar(
+        year_coverage={
+            1405: CalendarYearCoverage(
+                source="owner-reviewed exchange calendar",
+                reviewed_on="2026-12-26",
+                complete=True,
+            )
+        }
+    )
+    provider_result = SimpleNamespace(
+        rows=[],
+        zero_trade_observations=[(1405, 10, 5)],
+    )
+    result = validate_symbol_calendar_coverage(
+        provider_result, "1405-10-03", "1405-10-05", calendar,
+    )
+    assert result.complete is True
+    assert result.confirmed_no_trade_dates == ((1405, 10, 5),)
+    assert result.known_non_session_dates == ((1405, 10, 3), (1405, 10, 4))
+    assert result.unresolved_dates == ()
+
+
+def test_missing_row_on_potential_session_blocks_coverage_even_with_complete_calendar():
+    calendar = IranExchangeCalendar(
+        year_coverage={
+            1405: CalendarYearCoverage(
+                source="owner-reviewed exchange calendar",
+                reviewed_on="2026-12-26",
+                complete=True,
+            )
+        }
+    )
+    result = validate_symbol_calendar_coverage(
+        SimpleNamespace(rows=[], zero_trade_observations=[]),
+        "1405-10-03", "1405-10-05", calendar,
+    )
+    assert result.complete is False
+    assert result.unresolved_dates == ((1405, 10, 5),)
+
+
+def test_zero_trade_observation_on_unverified_year_stays_unresolved():
+    calendar = IranExchangeCalendar()
+    result = validate_symbol_calendar_coverage(
+        SimpleNamespace(rows=[], zero_trade_observations=[(1405, 10, 5)]),
+        "1405-10-05", "1405-10-05", calendar,
+    )
+    assert result.complete is False
+    assert result.unresolved_dates == ((1405, 10, 5),)
+    assert result.confirmed_no_trade_dates == ()
+
+
+def test_price_row_on_weekly_closure_is_a_provider_calendar_contradiction():
+    calendar = IranExchangeCalendar()
+    result = validate_symbol_calendar_coverage(
+        SimpleNamespace(
+            rows=[SimpleNamespace(jalali_year=1405, jalali_month=10, jalali_day=3)],
+            zero_trade_observations=[],
+        ),
+        "1405-10-03", "1405-10-03", calendar,
+    )
+    assert result.complete is False
+    assert result.contradictory_dates == ((1405, 10, 3),)
