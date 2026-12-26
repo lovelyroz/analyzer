@@ -78,8 +78,8 @@ def test_industry_acquisition_uses_symbol_progress_and_only_active_companies():
         assert len(result.symbols) == 1
         assert result.symbols[0].status == "PROVIDER_ERROR"
         assert calls == [("AAA", "1405-10-03", "1405-10-03")]
-        assert session.dirty == set()
-        assert session.new == set()
+        assert len(session.dirty) == 0
+        assert len(session.new) == 0
 
     engine.dispose()
 
