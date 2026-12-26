@@ -40,7 +40,7 @@ def fetch_symbol_history(
     if provider is None:
         try:
             import finpy_tse as fpy
-            provider = fpy.Get_Price_History
+            provider = fpy.get_price_history
         except Exception as exc:
             return ProviderSymbolResult(ticker, "PROVIDER_ERROR",
                                          detail=f"FINPY_TSE_UNAVAILABLE:{type(exc).__name__}")
