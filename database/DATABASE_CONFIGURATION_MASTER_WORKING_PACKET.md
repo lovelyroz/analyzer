@@ -10655,3 +10655,14 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
 - Provider completeness/no-trade limitation documented; robust classification and industry orchestration remain pending.
 - No migration was executed. No development or production database was accessed or changed.
 - No production write or production migration is authorized by this entry.
+
+
+## §9.384 — Strict TSETMC transport adapter (2026-12-26)
+
+- Added `src/ingestion/market/tsetmc_provider.py`, a testable adapter over the same TSETMC instrument-search and closing-price endpoints used by finpy_tse.
+- Unlike the package's public DataFrame helper, this adapter uses HTTPS, explicit request timeouts, propagates transport/schema failures as structured outcomes, requires an exact normalized ticker match, rejects ambiguous instrument IDs, and preserves explicit `zTotTran == 0` dates as confirmed no-trade observations.
+- Only approved raw fields are mapped into `OhlcRow`: open/high/low/close, volume, value, trade count, and source Jalali date. Provider Final/weighted-close and Market labels are intentionally not persisted.
+- Added injected-HTTP tests for traded rows, explicit no-trade rows, timeout classification, and ambiguous instrument identity. No live HTTP call is made by tests.
+- Important limitation remains: a date absent from the provider response is not proven to be a no-trade date. An authoritative exchange trading calendar is still required to establish full interval coverage and permit watermark advancement.
+- CI run #4959 was observed in progress at the time of this entry; no passing result is claimed here.
+- No database migration or database write has been performed.
