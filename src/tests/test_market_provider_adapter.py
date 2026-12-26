@@ -82,3 +82,15 @@ def test_binary_float_values_are_rejected():
                                   provider=lambda **_: bad)
     assert result.status == "INVALID_RESPONSE"
     assert result.detail.startswith("INVALID_REQUIRED_VALUE")
+
+
+def test_csv_duplicate_diagnostics_are_not_counted_as_invalid_rows():
+    from src.ingestion.market.ingestion import _safe_parse_codes
+
+    invalid, codes, duplicates = _safe_parse_codes([
+        "line 3: duplicate economic key for سامان 1405-01-05; prior line 2",
+        "line 4: invalid Jalali date '1405-13-01'",
+    ])
+    assert duplicates == 1
+    assert invalid == 1
+    assert codes == ["ROW_1_IN_BATCH_DUPLICATE_KEY", "ROW_2_INVALID_JALALI_DATE"]
