@@ -24,7 +24,8 @@ class MarketIndustryExtractionState(Base):
     __table_args__ = (
         CheckConstraint(
             "(watermark_year IS NULL AND watermark_month IS NULL AND watermark_day IS NULL) OR "
-            "(watermark_year IS NOT NULL AND watermark_month BETWEEN 1 AND 12 "
+            "(watermark_year IS NOT NULL AND watermark_month IS NOT NULL "
+            "AND watermark_month BETWEEN 1 AND 12 AND watermark_day IS NOT NULL "
             "AND watermark_day BETWEEN 1 AND 31)",
             name="chk_market_industry_watermark_complete",
         ),
@@ -49,13 +50,15 @@ class MarketSymbolExtractionState(Base):
         Index("ix_market_symbol_state_industry", "industry_id"),
         CheckConstraint(
             "(resolved_year IS NULL AND resolved_month IS NULL AND resolved_day IS NULL) OR "
-            "(resolved_year IS NOT NULL AND resolved_month BETWEEN 1 AND 12 "
+            "(resolved_year IS NOT NULL AND resolved_month IS NOT NULL "
+            "AND resolved_month BETWEEN 1 AND 12 AND resolved_day IS NOT NULL "
             "AND resolved_day BETWEEN 1 AND 31)",
             name="chk_market_symbol_resolved_date_complete",
         ),
         CheckConstraint(
             "(last_price_year IS NULL AND last_price_month IS NULL AND last_price_day IS NULL) OR "
-            "(last_price_year IS NOT NULL AND last_price_month BETWEEN 1 AND 12 "
+            "(last_price_year IS NOT NULL AND last_price_month IS NOT NULL "
+            "AND last_price_month BETWEEN 1 AND 12 AND last_price_day IS NOT NULL "
             "AND last_price_day BETWEEN 1 AND 31)",
             name="chk_market_symbol_last_price_date_complete",
         ),
