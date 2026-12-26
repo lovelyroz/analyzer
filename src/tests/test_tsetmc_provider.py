@@ -53,7 +53,7 @@ def test_strict_provider_preserves_zero_trade_dates_and_ignores_final_market():
     assert len(result.rows) == 1
     assert result.rows[0].close_price == Decimal("1250")
     assert result.rows[0].adjusted_close is None
-    assert result.confirmed_no_trade_dates == [(1405, 1, 6)]
+    assert result.zero_trade_observations == [(1405, 1, 6)]
     assert len(calls) == 2
     assert all(call[0].startswith("https://") for call in calls)
     assert all(call[1]["timeout"] == 15.0 for call in calls)
