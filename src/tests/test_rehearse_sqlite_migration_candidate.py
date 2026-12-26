@@ -33,9 +33,9 @@ def test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate(tmp_path)
     assert source.read_bytes() == source_before
 
 
-def test_historical_v9_v13_source_rehearses_forward_to_v29_on_candidate(tmp_path, monkeypatch):
+def test_historical_v9_v13_source_rehearses_forward_to_v31_on_candidate(tmp_path, monkeypatch):
     source = tmp_path / "source-historical-v9-v13.db"
-    candidate = tmp_path / "candidate-historical-v9-v29.db"
+    candidate = tmp_path / "candidate-historical-v9-v31.db"
     clean_migrations = tuple(migration_runner._migration_list())
     legacy_migrations = tuple(migration_runner._legacy_v9_recovery_migration_list())
 
@@ -83,7 +83,7 @@ def test_historical_v9_v13_source_rehearses_forward_to_v29_on_candidate(tmp_path
         13, "valid_jalali_and_derived_input_guards_after_legacy_v9"
     )
     assert result["candidate_ledger"][-1] == (
-        30, "application_user_admin_editable_identity_after_legacy_v9"
+        31, "market_industry_extraction_state_after_legacy_v9"
     )
     assert candidate.is_file()
     assert source.read_bytes() == source_before
