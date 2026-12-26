@@ -10721,3 +10721,13 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
 - The implementation is subject to the calendar coverage rules in §9.385-§9.386; unresolved dates prevent symbol completion.
 - Added tests for Tehran-local cutoff calculation, industry/per-symbol start-date selection, inactive-company exclusion, provider failure reporting, and up-to-date skipping.
 - No database migration or database write has been performed.
+
+
+## §9.388 — Extraction foundation CI verification and migration-test corrections (2026-12-26)
+
+- Corrected legacy test expectations for clean lineage v30 and historical-v9 lineage v31.
+- Scoped the new migration's foreign-key validation to the five newly-created extraction tables. A global `PRAGMA foreign_key_check` was too broad for synthetic/legacy fixtures containing unrelated historical FK violations; the migration must not fail or rewrite unrelated legacy rows.
+- Updated existing Market ingestion tests to assert the intended duplicate accounting: duplicate economic keys increment `records_duplicated`, not `records_invalid`; the whole Market batch remains rejected atomically.
+- Full GitHub Actions run #4989 passed: **3,017 tests passed in 60.70 seconds**. The three targeted workflow groups also passed.
+- CI SHA: `e9382f950579f01cba8d4e5e1d4071632a4f163b`.
+- PR #12 remains draft and unmerged. No database migration was executed and no development or production database was accessed or changed.
