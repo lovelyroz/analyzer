@@ -10552,3 +10552,64 @@ The following remain distinct and are not inferred from ingestion success:
 - No further migration is indicated by this incident.
 - Formal Database Task statuses, acceptance denominators, N1–N3 dispositions, and the 2026-12-24 dashboard are unchanged by this operational verification. This entry is evidence/history only; it does not promote any formal Task to DONE or alter the active Wave Plan.
 
+
+## §9.382 — Owner-approved automated industry-wide market-price extraction policy (2026-12-26)
+
+### Purpose and status
+
+This entry records the owner-approved product and data-integrity decisions for the planned automated daily market-price acquisition workflow. It is a requirements/decision record only: no feature implementation, schema migration, production operation, or market-data write is performed by this entry. The implementation is not yet complete and must be assessed against these acceptance points.
+
+### Scheduling and per-industry watermark
+
+- The extraction end date is calculated automatically as the current date minus two calendar days, to allow for publication/update lag at the market-data source.
+- Each industry has its own persisted last-successful end date (watermark).
+- The next extraction start date for that industry is the calendar day immediately after its last-successful end date.
+- All eligible/active registered companies belonging to a selected industry are processed together as one industry extraction operation. A run across all industries processes each industry independently and retains separate outcomes/watermarks.
+- The industry watermark advances only when every expected symbol in that industry has been successfully resolved for the requested interval (a valid source-confirmed no-trade/no-price day is resolved; a technical failure, ambiguous response, or unresolved manual case is not). Do not advance the watermark merely because the provider request completed or some symbols succeeded.
+- On later runs, outstanding unresolved symbol/date intervals must remain visible and be retried or explicitly resolved; advancing the industry watermark must not silently skip them.
+
+### Separate extraction and persistence outcomes
+
+- Extraction status and persistence/registration status are independent dimensions and must both be reported. A successful provider download does not imply a successful database commit; a rejected database batch does not mean the provider extraction failed.
+- Record per-industry and per-symbol outcomes, requested interval, last date with an actual source price, missing-price dates, provider connectivity/result classification, persistence outcome, and actionable error detail.
+- Provider/network unavailability must produce a distinct technical error and must not be classified as a suspended/no-trade security.
+- A valid provider response that establishes no price/no trade is distinct from a failed request. A genuinely no-trade/suspended interval is left without a market price; do not copy-forward the previous day's price into raw market-price records.
+- Empty, incomplete, malformed, or otherwise ambiguous provider responses must not be guessed to mean suspension. Mark the affected symbol/date interval for manual review/extraction and retain the reason. Where the provider/library cannot reliably distinguish no-trade from missing/failed data, fail closed and request manual review.
+- A connectivity/health check may be used before the industry batch, but a successful general connectivity check alone is not proof that every symbol's response is valid.
+
+### Manual follow-up
+
+- Symbols/date intervals that cannot be reliably extracted must be retained in a visible manual-extraction/review queue, with distinct reason codes (for example provider unavailable, empty/ambiguous response, malformed response).
+- Manual resolution must be explicit and auditable. It must not silently fabricate prices or silently mark unresolved intervals complete.
+- A symbol with a valid source-confirmed no-trade interval is not automatically a manual-extraction case merely because no price exists.
+
+### Duplicate and atomic persistence policy (reaffirmed)
+
+- The owner prefers strict duplicate rejection: if any record in a proposed import batch duplicates an existing company/trading-date identity or duplicates another row in the same batch, reject the entire batch; insert none of its new rows.
+- No silent upsert, overwrite, or partial commit is allowed. Existing-price corrections remain on the separate audited correction workflow.
+- Persistence must be atomic. Extraction outcome must still be retained and reported separately if persistence is rejected (including duplicate rejection).
+- The implementation must report duplicate counts accurately and distinguish duplicates from other invalid records; the previously identified duplicate-count reporting defect in the current ingestion path must be corrected before relying on the report.
+
+### Implementation sequence and boundaries
+
+1. First implementation stage: provider adapter for finpy_tse, per-industry watermark/state, industry-wide acquisition, per-symbol/date classification, manual follow-up queue/report, duplicate preflight, and atomic persistence. Validate actual finpy_tse output schema against a supplied sample export or perform strict runtime schema validation and fail closed for unknown columns/semantics.
+2. Second stage: user-facing market-price history browsing, industry/symbol/date filters, and charts/read APIs.
+3. Keep the existing raw market-price data semantics intact. Do not write carry-forward/synthetic prices into the raw market_daily table. Any future analytical carry-forward series must be derived separately and clearly labelled.
+4. Use a separate development feature branch and tests. Preserve the existing development database and all production data; do not target or modify the production database. Do not run migrations or write production data without separate explicit owner authorization.
+
+### Acceptance criteria
+
+- Per-industry start/end dates are deterministic and persisted independently.
+- End date uses current date minus two calendar days; next start is the day after that industry's last fully resolved successful end date.
+- A valid no-trade/no-price response leaves the raw price absent and is not reported as a provider connectivity failure.
+- Provider unavailability and ambiguous/invalid responses are separately visible and do not advance the affected industry's watermark.
+- Every symbol requiring manual extraction remains queued with a reason and date interval until explicitly resolved.
+- Extraction and persistence statuses are separately represented in UI/API/audit output.
+- A single duplicate rejects the complete persistence batch; no partial inserts or overwrites occur.
+- Industry runs preserve per-symbol outcomes even when some symbols fail; a failure does not erase successful extraction diagnostics for other symbols.
+- No copy-forward prices are stored as actual market observations.
+- Automated tests cover provider outage, valid no-trade response, ambiguous empty response, per-symbol partial failure, watermark advancement/blocking, duplicate batch rejection, and extraction-success/persistence-failure separation.
+
+### Status
+
+Owner-approved requirements recorded. Implementation pending. This entry does not mark any existing formal Database Task or application capability as complete and does not change prior operational evidence or migration history.
