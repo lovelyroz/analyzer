@@ -17,6 +17,10 @@ from src.models import feed_profile as _feed_profile  # noqa: F401
 from src.models.entity import Company, Industry  # noqa: F401
 from src.models.fx import FXConversionRule, FXRate  # noqa: F401
 from src.models.market import MarketDaily, MarketDailyCorrection  # noqa: F401
+from src.models.market_extraction import (  # noqa: F401
+    MarketIndustryExtractionState, MarketSymbolExtractionState, MarketExtractionRun,
+    MarketExtractionSymbolResult, MarketExtractionReviewItem,
+)
 from src.models.normalized import (  # noqa: F401
     DerivedFinancialFact,
     DerivedFinancialFactInput,
@@ -3258,6 +3262,39 @@ def _apply_application_user_admin_editing_connection(connection: Connection) -> 
         raise RuntimeError("APPLICATION_USER_ADMIN_EDIT_TRIGGER_MISMATCH")
 
 
+def _apply_market_industry_extraction_state_connection(connection: Connection) -> None:
+    """Create durable per-industry/per-symbol extraction progress and review audit."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("MARKET_EXTRACTION_STATE_UNSUPPORTED_DIALECT")
+    required = {"industries", "companies", "market_daily"}
+    existing = set(inspect(connection).get_table_names())
+    if not required.issubset(existing):
+        raise RuntimeError("MARKET_EXTRACTION_STATE_BASE_SCHEMA_MISSING")
+    tables = [
+        Base.metadata.tables["market_industry_extraction_state"],
+        Base.metadata.tables["market_symbol_extraction_state"],
+        Base.metadata.tables["market_extraction_runs"],
+        Base.metadata.tables["market_extraction_symbol_results"],
+        Base.metadata.tables["market_extraction_review_items"],
+    ]
+    Base.metadata.create_all(bind=connection, tables=tables)
+    inspector = inspect(connection)
+    expected = {
+        "market_industry_extraction_state": {"industry_id", "watermark_year", "watermark_month", "watermark_day"},
+        "market_symbol_extraction_state": {"company_id", "industry_id", "resolved_year", "resolved_month", "resolved_day", "last_outcome"},
+        "market_extraction_runs": {"run_id", "industry_id", "extraction_status", "persistence_status"},
+        "market_extraction_symbol_results": {"run_id", "company_id", "classification", "persistence_status"},
+        "market_extraction_review_items": {"review_id", "industry_id", "company_id", "classification", "status", "reason"},
+    }
+    for table, columns in expected.items():
+        actual = {column["name"] for column in inspector.get_columns(table)}
+        if not columns.issubset(actual):
+            raise RuntimeError("MARKET_EXTRACTION_STATE_SCHEMA_MISMATCH:" + table)
+    fk_violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+    if fk_violations:
+        raise RuntimeError("MARKET_EXTRACTION_STATE_FOREIGN_KEY_CHECK_FAILED")
+
+
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
@@ -3290,6 +3327,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(27, "historical_share_effective_dates_before_onboarding", apply_connection=_apply_historical_share_effective_dates_connection),
         Migration(28, "ingestion_actor_attribution", apply_connection=_apply_ingestion_actor_attribution_connection),
         Migration(29, "application_user_admin_editable_identity", apply_connection=_apply_application_user_admin_editing_connection),
+        Migration(30, "market_industry_extraction_state", apply_connection=_apply_market_industry_extraction_state_connection),
     )
 
 
@@ -3317,6 +3355,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(28, "historical_share_effective_dates_before_onboarding_after_legacy_v9", apply_connection=_apply_historical_share_effective_dates_connection),
         Migration(29, "ingestion_actor_attribution_after_legacy_v9", apply_connection=_apply_ingestion_actor_attribution_connection),
         Migration(30, "application_user_admin_editable_identity_after_legacy_v9", apply_connection=_apply_application_user_admin_editing_connection),
+        Migration(31, "market_industry_extraction_state_after_legacy_v9", apply_connection=_apply_market_industry_extraction_state_connection),
     )
 
 
