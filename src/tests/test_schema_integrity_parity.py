@@ -294,7 +294,7 @@ def _upgrade_historical_v9_for_f02(engine, monkeypatch):
             "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
         ))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 30
+    assert MigrationRunner(engine).upgrade() == 31
 
 
 @pytest.fixture(params=("metadata", "clean", "historical_v9"))
@@ -306,7 +306,7 @@ def f02_lineage_engine(request, tmp_path, monkeypatch):
         Base.metadata.create_all(engine)
         migration_runner._apply_nullable_integrity_guards(engine)
     elif request.param == "clean":
-        assert MigrationRunner(engine).upgrade() == 29
+        assert MigrationRunner(engine).upgrade() == 30
     else:
         _upgrade_historical_v9_for_f02(engine, monkeypatch)
 
