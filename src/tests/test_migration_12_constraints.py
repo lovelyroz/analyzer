@@ -262,8 +262,8 @@ def test_migration12_is_idempotent_and_preserves_prior_rows_and_schema(tmp_path,
             "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
         )).all())
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 29
-    assert MigrationRunner(engine).upgrade() == 29
+    assert MigrationRunner(engine).upgrade() == 30
+    assert MigrationRunner(engine).upgrade() == 30
     with engine.connect() as connection:
         assert connection.execute(text("SELECT COUNT(*) FROM market_daily WHERE company_id=601")).scalar_one() == 1
         assert connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all() == list(range(1, 31))
