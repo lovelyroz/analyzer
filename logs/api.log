@@ -64,3 +64,5 @@ Traceback (most recent call last):
   File "D:\winprojects\analyzer\src\ingestion\common\atomic.py", line 82, in create_started_run
     raise IngestionAuditError("unable to persist STARTED or FAILED ingestion audit") from None
 src.ingestion.common.atomic.IngestionAuditError: unable to persist STARTED or FAILED ingestion audit
+
+--- Analyzer API process starting ---
