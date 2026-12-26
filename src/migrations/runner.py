@@ -3290,9 +3290,15 @@ def _apply_market_industry_extraction_state_connection(connection: Connection) -
         actual = {column["name"] for column in inspector.get_columns(table)}
         if not columns.issubset(actual):
             raise RuntimeError("MARKET_EXTRACTION_STATE_SCHEMA_MISMATCH:" + table)
-    fk_violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
-    if fk_violations:
-        raise RuntimeError("MARKET_EXTRACTION_STATE_FOREIGN_KEY_CHECK_FAILED")
+    # Validate only the newly-created extraction tables. A global check would
+    # make this additive migration fail because of unrelated historical orphan
+    # rows in legacy databases, which this migration must not rewrite.
+    for table in expected:
+        fk_violations = connection.exec_driver_sql(
+            f"PRAGMA foreign_key_check('{table}')"
+        ).all()
+        if fk_violations:
+            raise RuntimeError("MARKET_EXTRACTION_STATE_FOREIGN_KEY_CHECK_FAILED:" + table)
 
 
 def _migration_list() -> Iterable[Migration]:
