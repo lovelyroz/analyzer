@@ -8,7 +8,7 @@ religious-date arithmetic or from missing price rows.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from enum import Enum
 from typing import Mapping
 
@@ -107,3 +107,79 @@ class IranExchangeCalendar:
         if status == CalendarStatus.CALENDAR_COVERAGE_UNVERIFIED:
             return "UNRESOLVED_CALENDAR_COVERAGE"
         return "CONFIRMED_NO_TRADE"
+
+
+@dataclass(frozen=True)
+class SymbolCalendarCoverage:
+    complete: bool
+    confirmed_no_trade_dates: tuple[tuple[int, int, int], ...]
+    known_non_session_dates: tuple[tuple[int, int, int], ...]
+    unresolved_dates: tuple[tuple[int, int, int], ...]
+    contradictory_dates: tuple[tuple[int, int, int], ...]
+
+
+def validate_symbol_calendar_coverage(
+    provider_result,
+    start_date: str,
+    end_date: str,
+    calendar: IranExchangeCalendar,
+) -> SymbolCalendarCoverage:
+    """Validate all dates in a provider interval without imputing absent prices."""
+    start = parse_jalali_components(start_date)
+    end = parse_jalali_components(end_date)
+    if start is None or end is None or start > end:
+        raise ValueError("INVALID_JALALI_COVERAGE_RANGE")
+
+    from jdatetime import date as jdate
+
+    traded = {
+        (row.jalali_year, row.jalali_month, row.jalali_day)
+        for row in getattr(provider_result, "rows", ())
+    }
+    zero_trade = set(getattr(provider_result, "zero_trade_observations", ()))
+    contradictory: set[tuple[int, int, int]] = set()
+    unresolved: set[tuple[int, int, int]] = set()
+    confirmed_no_trade: set[tuple[int, int, int]] = set()
+    known_non_session: set[tuple[int, int, int]] = set()
+
+    if traded & zero_trade:
+        contradictory.update(traded & zero_trade)
+
+    current = jdate(*start)
+    final = jdate(*end)
+    while current <= final:
+        key = (current.year, current.month, current.day)
+        status = calendar.classify(*key)
+        has_price = key in traded
+        has_zero_trade = key in zero_trade
+
+        if status in {CalendarStatus.WEEKLY_CLOSED, CalendarStatus.CONFIRMED_EXCHANGE_CLOSED}:
+            if has_price or has_zero_trade:
+                contradictory.add(key)
+            else:
+                known_non_session.add(key)
+        elif status == CalendarStatus.INVALID_DATE:
+            contradictory.add(key)
+        elif has_price:
+            # An actual price row is direct evidence of trading, even if the
+            # annual closure register has not yet been fully reviewed.
+            pass
+        elif has_zero_trade:
+            classification = calendar.classify_explicit_zero_trade(*key)
+            if classification == "CONFIRMED_NO_TRADE":
+                confirmed_no_trade.add(key)
+            else:
+                unresolved.add(key)
+        else:
+            # No row never proves no-trade, including on an otherwise expected
+            # exchange session.
+            unresolved.add(key)
+        current += timedelta(days=1)
+
+    return SymbolCalendarCoverage(
+        complete=not unresolved and not contradictory,
+        confirmed_no_trade_dates=tuple(sorted(confirmed_no_trade)),
+        known_non_session_dates=tuple(sorted(known_non_session)),
+        unresolved_dates=tuple(sorted(unresolved)),
+        contradictory_dates=tuple(sorted(contradictory)),
+    )
