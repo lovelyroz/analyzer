@@ -3295,7 +3295,7 @@ def _apply_market_industry_extraction_state_connection(connection: Connection) -
     # rows in legacy databases, which this migration must not rewrite.
     for table in expected:
         fk_violations = connection.exec_driver_sql(
-            f"PRAGMA foreign_key_check('{table}')"
+            f"PRAGMA foreign_key_check({table})"
         ).all()
         if fk_violations:
             raise RuntimeError("MARKET_EXTRACTION_STATE_FOREIGN_KEY_CHECK_FAILED:" + table)
