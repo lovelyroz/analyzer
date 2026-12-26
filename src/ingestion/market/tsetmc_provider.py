@@ -21,7 +21,7 @@ class StrictSymbolResult:
     ticker: str
     status: str
     rows: list[OhlcRow] = field(default_factory=list)
-    confirmed_no_trade_dates: list[tuple[int, int, int]] = field(default_factory=list)
+    zero_trade_observations: list[tuple[int, int, int]] = field(default_factory=list)
     detail: str | None = None
 
 
@@ -130,7 +130,7 @@ def fetch_tsetmc_symbol_history(
             return StrictSymbolResult(ticker, "AMBIGUOUS_EMPTY", detail="EMPTY_RESPONSE_REQUIRES_REVIEW")
 
         rows: list[OhlcRow] = []
-        no_trade: list[tuple[int, int, int]] = []
+        zero_trade: list[tuple[int, int, int]] = []
         seen: set[tuple[int, int, int]] = set()
         for row_number, raw in enumerate(daily, 1):
             if not isinstance(raw, dict):
@@ -152,7 +152,7 @@ def fetch_tsetmc_symbol_history(
                 return StrictSymbolResult(ticker, "INVALID_RESPONSE",
                                           detail=f"INVALID_TRADE_COUNT:{row_number}")
             if trades == 0:
-                no_trade.append(components)
+                zero_trade.append(components)
                 continue
 
             close = _to_decimal(raw.get("pDrCotVal"))
@@ -173,9 +173,9 @@ def fetch_tsetmc_symbol_history(
                 source_jalali_date=f"{components[0]:04}-{components[1]:02}-{components[2]:02}",
             ))
 
-        if not rows and not no_trade:
+        if not rows and not zero_trade:
             return StrictSymbolResult(ticker, "AMBIGUOUS_EMPTY", detail="NO_ROWS_IN_REQUESTED_RANGE")
-        return StrictSymbolResult(ticker, "SUCCESS", rows, no_trade)
+        return StrictSymbolResult(ticker, "SUCCESS", rows, zero_trade)
     except Exception as exc:
         return StrictSymbolResult(ticker, "PROVIDER_ERROR",
                                   detail=f"TSETMC_REQUEST_FAILED:{type(exc).__name__}")
