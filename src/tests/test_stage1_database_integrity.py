@@ -32,7 +32,7 @@ def test_clean_install_migrations_reach_current_head_without_forecast_tables():
     engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(engine)
 
-    assert runner.upgrade() == 29
+    assert runner.upgrade() == 30
     assert runner.upgrade() == 29
     tables = set(inspect(engine).get_table_names())
     assert "normalized_financial_fact_inputs" in tables
@@ -46,7 +46,7 @@ def test_clean_install_migrations_reach_current_head_without_forecast_tables():
 
     with engine.connect() as connection:
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert versions == list(range(1, 30))
+    assert versions == list(range(1, 32))
     fiscal_calendar_cols = {
         c["name"]
         for c in inspect(engine).get_columns("canonical_company_fiscal_calendars")
@@ -197,13 +197,13 @@ def test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen():
             "source_report_version_id, quality_status) "
             "VALUES (1, 1, 1, 1, 789, 1, 'VALID')"
         ))
-    assert runner.upgrade() == 30
-    assert runner.upgrade() == 30
+    assert runner.upgrade() == 31
+    assert runner.upgrade() == 31
     assert not ({"forecast_versions", "forecast_input_refs"} & set(inspect(engine).get_table_names()))
     with engine.connect() as connection:
         assert connection.execute(text(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )).scalars().all() == list(range(1, 31))
+        )).scalars().all() == list(range(1, 32))
         assert connection.execute(text(
             "SELECT name FROM schema_migrations WHERE version=19"
         )).scalar_one() == "forecast_output_persistence_removed_final_after_legacy_v9"
