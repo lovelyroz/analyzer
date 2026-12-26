@@ -115,6 +115,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (28, "historical_share_effective_dates_before_onboarding_after_legacy_v9"),
         (29, "ingestion_actor_attribution_after_legacy_v9"),
         (30, "application_user_admin_editable_identity_after_legacy_v9"),
+        (31, "market_industry_extraction_state_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
@@ -194,7 +195,7 @@ def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
     assert ledger[28] == (29, "application_user_admin_editable_identity")
     assert ledger[29] == (30, "market_industry_extraction_state")
     assert len(ledger) == 30
-    assert [version for version, _name in ledger] == list(range(1, 32))
+    assert [version for version, _name in ledger] == list(range(1, 31))
     assert ledger[:13] == first_ledger[:13]
     assert {"canonical_report_types", "company_table_template_version", "template_layout_node"}.issubset(
         set(inspect(engine).get_table_names()))
