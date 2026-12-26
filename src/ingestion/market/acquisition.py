@@ -7,7 +7,8 @@ advancement are separate, explicit transaction steps.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from typing import Callable
 
 import jdatetime
@@ -67,7 +68,7 @@ class IndustryAcquisition:
 
 def extraction_end_date(*, today: date | None = None) -> str:
     """Return Tehran-calendar today minus two Gregorian calendar days."""
-    current = today or date.today()
+    current = today or datetime.now(ZoneInfo("Asia/Tehran")).date()
     return _format_jalali(_jalali_from_gregorian(current - timedelta(days=2)))
 
 
@@ -81,11 +82,8 @@ def acquire_industry(
     today: date | None = None,
 ) -> IndustryAcquisition:
     """Acquire every active company in one industry without persisting anything."""
-    initial = parse_initial = jdatetime.date.fromgregorian(
-        date=_jalali_to_gregorian(initial_start_date)
-    )
+    initial = jdatetime.date.fromgregorian(date=_jalali_to_gregorian(initial_start_date))
     end_text = extraction_end_date(today=today)
-    end = _jalali_from_gregorian(_jalali_to_gregorian(end_text))
 
     industry = session.get(Industry, industry_id)
     if industry is None:
