@@ -10707,3 +10707,17 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
 - The raw provider result field is `zero_trade_observations`, not `confirmed_no_trade_dates`, to prevent premature semantic promotion.
 - CI run #4970 was still executing targeted migration/onboarding tests when this entry was recorded; full-suite result is pending.
 - No migration or database operation was performed.
+
+
+## §9.387 — Read-only industry acquisition orchestration (2026-12-26)
+
+- Added `src/ingestion/market/acquisition.py` with `acquire_industry` and `acquire_all_industries`.
+- Extraction end date is Tehran-local today minus two Gregorian calendar days; the function uses `Asia/Tehran`, not the workstation's local timezone.
+- For each industry, the first start date is the day after its successful industry watermark, or an explicit configured initial backfill date when no watermark exists.
+- For each company, the next start date is the later of the industry start and the day after that company's own resolved-through date. This avoids re-downloading already-resolved symbol intervals while another symbol blocks the industry watermark.
+- Only companies with `is_active = true` and `status = 'ACTIVE'` are included.
+- Every industry is processed independently; provider exceptions become per-symbol provider failures and do not abort the remaining symbols/industries.
+- Acquisition output keeps extraction status separate from persistence status; persistence remains `NOT_ATTEMPTED`. This module is read-only and does not update MarketDaily, extraction state, or watermarks.
+- The implementation is subject to the calendar coverage rules in §9.385-§9.386; unresolved dates prevent symbol completion.
+- Added tests for Tehran-local cutoff calculation, industry/per-symbol start-date selection, inactive-company exclusion, provider failure reporting, and up-to-date skipping.
+- No database migration or database write has been performed.
