@@ -170,7 +170,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     issue_codes.append(f"ROW_{index}_INVALID_SOURCE_LABEL")
                     continue
                 if key in seen:
-                    invalid_count += 1
+                    duplicate_count += 1
                     issue_codes.append(f"ROW_{index}_IN_BATCH_DUPLICATE_KEY")
                     continue
                 seen[key] = payload
@@ -200,7 +200,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                 existing = find_market_daily_existing(session, company_id=company.company_id,
                     jy=row.jalali_year, jm=row.jalali_month, jd=row.jalali_day)
                 if existing is not None:
-                    invalid_count += 1
+                    duplicate_count += 1
                     issue_codes.append(f"ROW_{index}_EXISTING_KEY_DUPLICATE")
                     continue
                 prepared.append(MarketDaily(company_id=company.company_id, trade_date=None,
@@ -213,7 +213,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     source_ticker=row.ticker, source_name=row.source_name,
                     source=source_label))
 
-        if invalid_count:
+        if invalid_count or duplicate_count:
             session.rollback()
             finish_failed_run(session, run_id, records_found=records_found,
                 duplicate_count=duplicate_count, invalid_count=invalid_count, codes=issue_codes)
