@@ -10613,3 +10613,45 @@ This entry records the owner-approved product and data-integrity decisions for t
 ### Status
 
 Owner-approved requirements recorded. Implementation pending. This entry does not mark any existing formal Database Task or application capability as complete and does not change prior operational evidence or migration history.
+
+
+---
+
+## §9.383 — Automated market extraction implementation: durable state schema and provider limitation (2026-12-26)
+
+### Branch implementation evidence
+
+- Feature branch: `feature/automated-industry-market-extraction`.
+- Added `src/models/market_extraction.py` with five durable entities:
+  1. `market_industry_extraction_state`: industry watermark.
+  2. `market_symbol_extraction_state`: independent per-company resolved-through date and last observed price date.
+  3. `market_extraction_runs`: industry run with separate extraction and persistence statuses.
+  4. `market_extraction_symbol_results`: immutable-per-run symbol classification and persistence result.
+  5. `market_extraction_review_items`: open/resolved manual-review queue.
+- Registered additive SQLite migration after the existing clean lineage version 29 as version 30; historical-v9 lineage continues from version 30 to version 31. The migration is code only and has not been executed against any database.
+- Added migration schema tests in `src/tests/test_market_extraction_state_schema.py`.
+- Existing feature branch provider adapter now calls the current public `finpy_tse.get_price_history` API (not the legacy capitalized API), maps approved OHLC fields, and intentionally ignores `Final` and `Market`.
+- Added pinned dependency `finpy_tse==1.2.10`.
+
+### Critical provider behavior discovered
+
+- The inspected finpy_tse implementation suppresses per-symbol request/parsing exceptions in its internal loop rather than reliably surfacing them to callers.
+- Its history transformation filters rows with `No == 0`. Therefore the public DataFrame cannot distinguish a valid no-trade day from a date omitted by the provider or an internally swallowed request failure.
+- An empty DataFrame is consequently ambiguous; it must never be treated as confirmed no-trade.
+- A non-empty DataFrame also does not prove complete date coverage. Without an authoritative expected-trading-date/no-trade signal, missing dates remain unresolved and must block the relevant watermark.
+- The adapter therefore fails closed on empty, malformed, or mismatched responses. A reliable no-trade classification requires an additional source capability or a separately validated raw-response adapter that preserves zero-trade rows and surfaces per-symbol errors.
+
+### Persistence and progress semantics for the implementation
+
+- Per-symbol progress is required in addition to the per-industry watermark. This prevents already persisted successful symbols from being re-imported while another symbol in the same industry remains unresolved.
+- Successful, fully classified symbol batches may be persisted atomically per industry execution. Only symbols whose price rows commit successfully may advance their per-symbol resolved-through date.
+- Any duplicate within the proposed industry persistence batch rejects that entire batch, inserts none of its new rows, and advances no per-symbol persistence progress for that batch.
+- The industry watermark advances only through the greatest date fully resolved for every active symbol in that industry. A provider outage, ambiguous response, incomplete coverage, or persistence rejection blocks advancement.
+- Extraction outcomes remain separately auditable even if persistence fails.
+
+### Status and boundaries
+
+- Durable schema and migration code added on the feature branch; tests added but CI result pending.
+- Provider completeness/no-trade limitation documented; robust classification and industry orchestration remain pending.
+- No migration was executed. No development or production database was accessed or changed.
+- No production write or production migration is authorized by this entry.
