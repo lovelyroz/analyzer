@@ -85,6 +85,7 @@ def acquire_industry(
     """Acquire every active company in one industry without persisting anything."""
     initial = jdatetime.date.fromgregorian(date=_jalali_to_gregorian(initial_start_date))
     end_text = extraction_end_date(today=today)
+    end = jdatetime.date.fromgregorian(date=_jalali_to_gregorian(end_text))
 
     industry = session.get(Industry, industry_id)
     if industry is None:
