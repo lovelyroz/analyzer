@@ -73,6 +73,7 @@ def test_industry_run_persists_audit_and_review_queue_without_live_provider(extr
     def fake_acquire(session, requested_industry_id, *, initial_start_date, calendar):
         assert requested_industry_id == industry_id
         assert initial_start_date == "1405-01-01"
+        company_id = session.query(Company.company_id).filter_by(ticker="EXTRACT1").scalar()
         return IndustryAcquisition(
             industry_id=industry_id,
             start_date="1405-01-01",
@@ -82,7 +83,7 @@ def test_industry_run_persists_audit_and_review_queue_without_live_provider(extr
             extraction_status="FAILED",
             persistence_status="NOT_ATTEMPTED",
             symbols=(SymbolAcquisition(
-                company_id=1,
+                company_id=company_id,
                 ticker="EXTRACT1",
                 start_date="1405-01-01",
                 end_date="1405-01-03",
