@@ -1,0 +1,173 @@
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from src.core.database import Base
+from src.ingestion.market.acquisition import IndustryAcquisition, SymbolAcquisition
+from src.ingestion.market.adapter import OhlcRow
+from src.ingestion.market.persistence import persist_industry_acquisition
+from src.ingestion.market.tsetmc_provider import StrictSymbolResult
+from src.models.entity import Company, Industry
+from src.models.market import MarketDaily
+from src.models.market_extraction import (
+    MarketExtractionReviewItem,
+    MarketExtractionRun,
+    MarketExtractionSymbolResult,
+    MarketIndustryExtractionState,
+    MarketSymbolExtractionState,
+)
+
+
+TABLES = [
+    Industry.__table__, Company.__table__, MarketDaily.__table__,
+    MarketIndustryExtractionState.__table__, MarketSymbolExtractionState.__table__,
+    MarketExtractionRun.__table__, MarketExtractionSymbolResult.__table__,
+    MarketExtractionReviewItem.__table__,
+]
+
+
+def _row(ticker, day):
+    return OhlcRow(
+        ticker=ticker, jalali_year=1405, jalali_month=10, jalali_day=day,
+        open_price=Decimal("10"), high_price=Decimal("12"),
+        low_price=Decimal("9"), close_price=Decimal("11"),
+        adjusted_close=None, volume=100, value=Decimal("1100"),
+        trade_count=5, line_no=day,
+        source_jalali_date=f"1405-10-{day:02}",
+    )
+
+
+def _setup():
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine, tables=TABLES)
+    session = Session(engine)
+    session.add(Industry(industry_id=1, industry_code="TEST", industry_name="Test"))
+    session.add_all([
+        Company(company_id=1, ticker="AAA", company_name="A", industry_id=1,
+                status="ACTIVE", is_active=True),
+        Company(company_id=2, ticker="BBB", company_name="B", industry_id=1,
+                status="ACTIVE", is_active=True),
+    ])
+    session.commit()
+    return engine, session
+
+
+def _symbol(company_id, ticker, status, rows=(), detail=None):
+    provider = StrictSymbolResult(ticker, "SUCCESS", list(rows)) if status == "RESOLVED" else (
+        StrictSymbolResult(ticker, status, detail=detail)
+        if status != "UP_TO_DATE" else None
+    )
+    return SymbolAcquisition(
+        company_id=company_id, ticker=ticker,
+        start_date="1405-10-01", end_date="1405-10-03",
+        status=status, provider_result=provider, coverage=None, detail=detail,
+    )
+
+
+def _outcome(symbols, *, expected, resolved, extraction_status):
+    return IndustryAcquisition(
+        industry_id=1, start_date="1405-10-01", end_date="1405-10-03",
+        symbols_expected=expected, symbols_resolved=resolved,
+        extraction_status=extraction_status, persistence_status="NOT_ATTEMPTED",
+        symbols=tuple(symbols),
+    )
+
+
+def test_success_persists_prices_symbol_progress_and_industry_watermark_atomically():
+    engine, session = _setup()
+    try:
+        outcome = _outcome([
+            _symbol(1, "AAA", "RESOLVED", [_row("AAA", 1), _row("AAA", 2)]),
+            _symbol(2, "BBB", "RESOLVED", [_row("BBB", 1)]),
+        ], expected=2, resolved=2, extraction_status="COMPLETED")
+
+        result = persist_industry_acquisition(session, outcome)
+
+        assert result["persistence_status"] == "COMPLETED"
+        assert result["rows_inserted"] == 3
+        assert result["industry_watermark_advanced"] is True
+        assert session.query(MarketDaily).count() == 3
+        assert session.query(MarketSymbolExtractionState).count() == 2
+        watermark = session.get(MarketIndustryExtractionState, 1)
+        assert (watermark.watermark_year, watermark.watermark_month, watermark.watermark_day) == (1405, 10, 3)
+        assert session.query(MarketExtractionRun).one().rows_inserted == 3
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_partial_extraction_persists_only_resolved_symbol_and_keeps_review_open():
+    engine, session = _setup()
+    try:
+        outcome = _outcome([
+            _symbol(1, "AAA", "RESOLVED", [_row("AAA", 1)]),
+            _symbol(2, "BBB", "PROVIDER_ERROR", detail="timeout"),
+        ], expected=2, resolved=1, extraction_status="PARTIAL")
+
+        result = persist_industry_acquisition(session, outcome)
+
+        assert result["persistence_status"] == "PARTIAL"
+        assert result["rows_inserted"] == 1
+        assert result["industry_watermark_advanced"] is False
+        assert session.query(MarketDaily).count() == 1
+        assert session.get(MarketSymbolExtractionState, 1) is not None
+        assert session.get(MarketSymbolExtractionState, 2) is None
+        assert session.get(MarketIndustryExtractionState, 1) is None
+        review = session.query(MarketExtractionReviewItem).one()
+        assert review.status == "OPEN"
+        blocked = session.query(MarketExtractionSymbolResult).filter_by(company_id=2).one()
+        assert blocked.persistence_status == "BLOCKED_EXTRACTION"
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_one_existing_duplicate_rejects_entire_batch_without_advancing_state():
+    engine, session = _setup()
+    try:
+        session.add(MarketDaily(
+            company_id=1, trade_date=None, jalali_year=1405, jalali_month=10,
+            jalali_day=1, close_price=Decimal("10"), source="EXISTING",
+        ))
+        session.commit()
+        outcome = _outcome([
+            _symbol(1, "AAA", "RESOLVED", [_row("AAA", 1), _row("AAA", 2)]),
+            _symbol(2, "BBB", "RESOLVED", [_row("BBB", 1)]),
+        ], expected=2, resolved=2, extraction_status="COMPLETED")
+
+        result = persist_industry_acquisition(session, outcome)
+
+        assert result["persistence_status"] == "REJECTED_DUPLICATE"
+        assert result["rows_inserted"] == 0
+        assert result["rows_duplicated"] == 1
+        assert result["industry_watermark_advanced"] is False
+        assert session.query(MarketDaily).count() == 1
+        assert session.query(MarketSymbolExtractionState).count() == 0
+        assert session.get(MarketIndustryExtractionState, 1) is None
+        audit = session.query(MarketExtractionRun).one()
+        assert audit.persistence_status == "REJECTED_DUPLICATE"
+        assert audit.rows_inserted == 0
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_duplicate_inside_candidate_batch_rejects_all_rows():
+    engine, session = _setup()
+    try:
+        outcome = _outcome([
+            _symbol(1, "AAA", "RESOLVED", [_row("AAA", 1), _row("AAA", 1)]),
+            _symbol(2, "BBB", "RESOLVED", [_row("BBB", 2)]),
+        ], expected=2, resolved=2, extraction_status="COMPLETED")
+
+        result = persist_industry_acquisition(session, outcome)
+
+        assert result["persistence_status"] == "REJECTED_DUPLICATE"
+        assert result["rows_inserted"] == 0
+        assert session.query(MarketDaily).count() == 0
+        assert session.query(MarketSymbolExtractionState).count() == 0
+    finally:
+        session.close()
+        engine.dispose()
