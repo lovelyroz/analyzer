@@ -59,6 +59,23 @@ class ApiClient:
             raise ApiClientError(response.status_code, detail)
         return payload
 
+    def _download(self, method: str, path: str, **kwargs: Any) -> tuple[bytes, dict[str, str]]:
+        headers = dict(kwargs.pop("headers", {}))
+        if self._session_token:
+            headers["Authorization"] = f"Bearer {self._session_token}"
+        try:
+            response = self._http.request(method, path, headers=headers, **kwargs)
+        except httpx.HTTPError as exc:
+            raise ApiClientError(0, "API_UNAVAILABLE") from exc
+        if not response.is_success:
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = {}
+            detail = payload.get("detail") if isinstance(payload, dict) else None
+            raise ApiClientError(response.status_code, str(detail or "HTTP_ERROR_WITHOUT_DETAIL")[:300])
+        return response.content, dict(response.headers)
+
     def login(self, username: str, password: str) -> ApiPrincipal:
         payload = self._request(
             "POST",
@@ -199,10 +216,10 @@ class ApiClient:
 
     def run_market_extraction(
         self, industry_id: int, initial_start_date: str
-    ) -> dict[str, Any]:
-        return self._request(
+    ) -> tuple[bytes, dict[str, str]]:
+        return self._download(
             "POST",
-            f"/api/v1/market-extraction/industries/{industry_id}/run",
+            f"/api/v1/market-extraction/industries/{industry_id}/csv",
             json={"initial_start_date": initial_start_date},
             timeout=1800.0,
         )
@@ -229,6 +246,17 @@ class ApiClient:
             "/api/v1/ingestion/market-csv",
             params={"filename": filename},
             content=content,
+        )
+
+    def upload_market_csv_batch(
+        self, filename: str, content: bytes
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST",
+            "/api/v1/ingestion/market-csv-batch",
+            params={"filename": filename},
+            content=content,
+            timeout=1800.0,
         )
 
     def upload_fx_xlsx(
