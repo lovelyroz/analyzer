@@ -83,6 +83,7 @@ class MarketExtractionRun(Base):
     rows_downloaded = Column(Integer, nullable=False, default=0)
     rows_inserted = Column(Integer, nullable=False, default=0)
     rows_duplicated = Column(Integer, nullable=False, default=0)
+    industry_watermark_advanced = Column(Boolean, nullable=False, default=False)
     error_detail = Column(String, nullable=True)
     started_at = Column(DateTime, nullable=False, default=_utc_now_naive)
     finished_at = Column(DateTime, nullable=True)
