@@ -1,4 +1,4 @@
-"""Administrator-only Market CSV and FX workbook import actions."""
+"""Market import and explicitly-triggered industry extraction actions."""
 from __future__ import annotations
 
 import queue
@@ -13,7 +13,7 @@ from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 def register_market_fx_import_menu_action(
     menu: tk.Menu, root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
 ) -> None:
-    """Register import actions; the API rechecks the live server-side permission."""
+    """Register role-appropriate actions; the API rechecks live server permission."""
     if principal.role not in {"ADMIN", "MARKET_APPROVER"}:
         raise PermissionError("MARKET_EXTRACTION_PERMISSION_REQUIRED")
 
