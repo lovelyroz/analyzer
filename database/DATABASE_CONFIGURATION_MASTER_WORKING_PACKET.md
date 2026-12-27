@@ -10702,3 +10702,16 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
 - Any duplicate inside one file, across selected files, or against an existing MarketDaily company/Jalali-date key rejects the complete batch. No partial insert, upsert, or overwrite is permitted. If all checks pass, the complete selected set is committed in one database transaction. Price corrections remain on the separate audited correction workflow.
 - PR #12's extraction-state/audit tables and prior extraction evidence are retained for historical compatibility; the new two-stage flow does not write to those tables. No schema migration is required for this redesign.
 - PR #13 is being revised on branch `fix/use-stock-price-history-script`; it remains open and in draft pending full CI. No merge approval has been given. No live provider request, database migration, or production database write was performed for this redesign.
+
+
+## §9.397 — Two-stage CSV workflow implementation and CI evidence (2026-12-28)
+
+- PR #13 implements the owner-approved two-stage workflow in §9.396. The export preserves the supplied sample's 12 columns, including source `Final` and `Market`; these two columns remain informational and are not mapped into canonical MarketDaily fields.
+- The API export endpoint reads active industry symbols and the latest imported MarketDaily dates, then calls the owner-approved finpy adapter. It performs no database writes. The UI saves one industry CSV and reports partial provider failures.
+- The multi-file import UI accepts several `*_price_history.csv` files and packages them into one ZIP request. The API rejects unsafe archive paths, invalid file names, invalid CSVs, empty files, excessive file counts, and oversized expanded archives before canonical persistence.
+- Valid files are normalized into one batch and passed once through the existing atomic ingestion service. Duplicates within a file, across files, or against existing MarketDaily keys reject the entire batch. The separate audited correction workflow remains unchanged.
+- Incremental progress is derived only from imported canonical MarketDaily rows. Exporting a CSV does not advance progress; importing it does so naturally by creating the actual price rows. No extraction watermark or audit write is performed by Stage 1.
+- GitHub Actions run #5065, code tree at `2b34b11dfc0bf7c0b1e3e654f048503a5b350893`: targeted groups passed (14, 204, and 26 tests), and the full suite passed: **3,016 passed in 55.63 seconds**. Run: https://github.com/lovelyroz/analyzer/actions/runs/52171786177
+- The current branch head `1bb4953c755d12cd50f654c832e88c21386c9950` is an empty CI-trigger commit on the same file tree as the tested code commit; no code changed after the passing run.
+- PR #13 is open and ready for review, not merged. The earlier draft-state note in §9.396 is superseded by this status entry. No merge authorization has been given.
+- No live finpy/TSETMC request, database migration, development-database write, or production-database write was performed for this redesign. Existing PR #12 extraction tables and historical run records remain untouched.
