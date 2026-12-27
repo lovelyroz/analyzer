@@ -44,7 +44,7 @@ class SymbolAcquisition:
     start_date: str
     end_date: str
     status: str
-    provider_result: StrictSymbolResult | None
+    provider_result: ProviderSymbolResult | None
     detail: str | None = None
 
 
@@ -72,7 +72,7 @@ def acquire_industry(
     industry_id: int,
     *,
     initial_start_date: str,
-    provider: Callable[..., StrictSymbolResult] = fetch_tsetmc_symbol_history,
+    provider: Callable[..., ProviderSymbolResult] = fetch_tsetmc_symbol_history,
     today: date | None = None,
 ) -> IndustryAcquisition:
     """Acquire every active company in one industry without persisting anything."""
@@ -142,7 +142,7 @@ def acquire_industry(
         try:
             fetched = provider(ticker, start_text, end_text)
         except Exception as exc:
-            fetched = StrictSymbolResult(
+            fetched = ProviderSymbolResult(
                 ticker, "PROVIDER_ERROR",
                 detail=f"PROVIDER_CALL_RAISED:{type(exc).__name__}",
             )
@@ -199,7 +199,7 @@ def acquire_all_industries(
     session: Session,
     *,
     initial_start_date: str,
-    provider: Callable[..., StrictSymbolResult] = fetch_tsetmc_symbol_history,
+    provider: Callable[..., ProviderSymbolResult] = fetch_tsetmc_symbol_history,
     today: date | None = None,
 ) -> tuple[IndustryAcquisition, ...]:
     """Run each industry independently; one industry's failure does not stop others."""
