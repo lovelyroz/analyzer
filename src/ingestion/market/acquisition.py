@@ -112,46 +112,50 @@ def acquire_industry(
     )
 
     symbol_states = {
-        row.company_id: row
+        row.company_id: (
+            row.resolved_year, row.resolved_month, row.resolved_day
+        )
         for row in session.query(MarketSymbolExtractionState).filter(
             MarketSymbolExtractionState.company_id.in_(
                 [company.company_id for company in companies]
             )
         ).all()
     } if companies else {}
-    # End the read transaction before network I/O. A slow provider must not
-    # retain a SQLite read transaction while the user waits for the response.
+    company_snapshots = [
+        (company.company_id, company.ticker) for company in companies
+    ]
+    # End the read transaction before network I/O. Snapshot primitive values
+    # first because rollback expires ORM instances in the default sessionmaker.
     session.rollback()
 
     results: list[SymbolAcquisition] = []
-    for company in companies:
-        symbol_state = symbol_states.get(company.company_id)
+    for company_id, ticker in company_snapshots:
+        symbol_progress = symbol_states.get(company_id)
         symbol_start = (
-            _next_jalali(symbol_state.resolved_year, symbol_state.resolved_month,
-                         symbol_state.resolved_day)
-            if symbol_state is not None and symbol_state.resolved_year is not None
+            _next_jalali(*symbol_progress)
+            if symbol_progress is not None and symbol_progress[0] is not None
             else industry_start
         )
         start = max(industry_start, symbol_start)
         start_text = _format_jalali(start)
         if start > end:
             results.append(SymbolAcquisition(
-                company_id=company.company_id, ticker=company.ticker,
+                company_id=company_id, ticker=ticker,
                 start_date=start_text, end_date=end_text,
                 status="UP_TO_DATE", provider_result=None, coverage=None,
             ))
             continue
 
         try:
-            fetched = provider(company.ticker, start_text, end_text)
+            fetched = provider(ticker, start_text, end_text)
         except Exception as exc:
             fetched = StrictSymbolResult(
-                company.ticker, "PROVIDER_ERROR",
+                ticker, "PROVIDER_ERROR",
                 detail=f"PROVIDER_CALL_RAISED:{type(exc).__name__}",
             )
         if fetched.status != "SUCCESS":
             results.append(SymbolAcquisition(
-                company_id=company.company_id, ticker=company.ticker,
+                company_id=company_id, ticker=ticker,
                 start_date=start_text, end_date=end_text,
                 status=fetched.status, provider_result=fetched, coverage=None,
                 detail=fetched.detail,
@@ -162,7 +166,7 @@ def acquire_industry(
             fetched, start_text, end_text, calendar,
         )
         results.append(SymbolAcquisition(
-            company_id=company.company_id, ticker=company.ticker,
+            company_id=company_id, ticker=ticker,
             start_date=start_text, end_date=end_text,
             status="RESOLVED" if coverage.complete else "UNRESOLVED_COVERAGE",
             provider_result=fetched, coverage=coverage,
