@@ -204,6 +204,7 @@ class ApiClient:
             "POST",
             f"/api/v1/market-extraction/industries/{industry_id}/run",
             json={"initial_start_date": initial_start_date},
+            timeout=1800.0,
         )
 
     def get_market_extraction_run(self, run_id: int) -> dict[str, Any]:
