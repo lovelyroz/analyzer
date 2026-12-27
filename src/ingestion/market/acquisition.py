@@ -14,11 +14,6 @@ from typing import Callable
 import jdatetime
 from sqlalchemy.orm import Session
 
-from src.ingestion.market.calendar import (
-    IranExchangeCalendar,
-    SymbolCalendarCoverage,
-    validate_symbol_calendar_coverage,
-)
 from src.ingestion.market.tsetmc_provider import (
     StrictSymbolResult,
     fetch_tsetmc_symbol_history,
@@ -50,7 +45,7 @@ class SymbolAcquisition:
     end_date: str
     status: str
     provider_result: StrictSymbolResult | None
-    coverage: SymbolCalendarCoverage | None
+    coverage: object | None
     detail: str | None = None
 
 
@@ -78,7 +73,6 @@ def acquire_industry(
     industry_id: int,
     *,
     initial_start_date: str,
-    calendar: IranExchangeCalendar,
     provider: Callable[..., StrictSymbolResult] = fetch_tsetmc_symbol_history,
     today: date | None = None,
 ) -> IndustryAcquisition:
@@ -162,18 +156,13 @@ def acquire_industry(
             ))
             continue
 
-        coverage = validate_symbol_calendar_coverage(
-            fetched, start_text, end_text, calendar,
-        )
+        # A valid provider response is authoritative for the requested
+        # history interval. Do not infer exchange sessions or missing prices
+        # from a calendar: dates without returned records remain absent.
         results.append(SymbolAcquisition(
             company_id=company_id, ticker=ticker,
             start_date=start_text, end_date=end_text,
-            status="RESOLVED" if coverage.complete else "UNRESOLVED_COVERAGE",
-            provider_result=fetched, coverage=coverage,
-            detail=None if coverage.complete else (
-                f"UNRESOLVED_DATES:{len(coverage.unresolved_dates)};"
-                f"CALENDAR_CONTRADICTIONS:{len(coverage.contradictory_dates)}"
-            ),
+            status="RESOLVED", provider_result=fetched, coverage=None,
         ))
 
     resolved = sum(item.status in {"RESOLVED", "UP_TO_DATE"} for item in results)
@@ -230,7 +219,6 @@ def acquire_all_industries(
                 session,
                 industry_id,
                 initial_start_date=initial_text,
-                calendar=calendar,
                 provider=provider,
                 today=today,
             )
