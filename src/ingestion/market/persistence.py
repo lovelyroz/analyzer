@@ -55,6 +55,42 @@ def _last_price_date(symbol) -> tuple[int, int, int] | None:
     return max(dates) if dates else None
 
 
+def _fits_numeric(value, *, max_integer_digits: int, scale: int) -> bool:
+    if value is None:
+        return False
+    try:
+        number = Decimal(str(value))
+    except Exception:
+        return False
+    if not number.is_finite() or number < 0:
+        return False
+    normalized = number.normalize()
+    exponent = normalized.as_tuple().exponent
+    fractional_digits = max(0, -exponent)
+    integer_digits = max(0, len(normalized.as_tuple().digits) + exponent)
+    return fractional_digits <= scale and integer_digits <= max_integer_digits
+
+
+def _valid_market_row(row) -> bool:
+    if not _fits_numeric(row.close_price, max_integer_digits=16, scale=2):
+        return False
+    if not _fits_numeric(row.value, max_integer_digits=22, scale=2):
+        return False
+    for value in (row.open_price, row.high_price, row.low_price):
+        if value is not None and not _fits_numeric(
+            value, max_integer_digits=16, scale=2
+        ):
+            return False
+    if type(row.volume) is not int or not 0 <= row.volume <= 2_147_483_647:
+        return False
+    if type(row.trade_count) is not int or not 0 <= row.trade_count <= 2_147_483_647:
+        return False
+    if (row.high_price is not None and row.low_price is not None
+            and row.high_price < row.low_price):
+        return False
+    return True
+
+
 def _review_reason(symbol) -> str:
     detail = (symbol.detail or symbol.status or "UNRESOLVED").strip()
     return detail[:500] or "UNRESOLVED"
@@ -165,6 +201,9 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             date_key = (row.jalali_year, row.jalali_month, row.jalali_day)
             if not is_valid_jalali_components(*date_key):
                 invalid_detail = "INVALID_PROVIDER_JALALI_DATE"
+                break
+            if not _valid_market_row(row):
+                invalid_detail = "INVALID_PROVIDER_MARKET_VALUE"
                 break
             key = (symbol.company_id, *date_key)
             if key in batch_keys:
