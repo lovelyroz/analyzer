@@ -25,7 +25,7 @@ def register_market_fx_import_menu_action(
         submenu = tk.Menu(menu, tearoff=False)
         submenu.add_command(
             label="ورود گروهی فایل قیمت بازار (CSV)",
-            command=lambda: _import_market(root, principal, api_client),
+            command=lambda: _import_market(root, api_client),
         )
         submenu.add_command(
             label="ورود فایل نرخ ارز (Excel)",
@@ -66,7 +66,7 @@ def _profile_details(root: tk.Misc, domain_label: str) -> tuple[str, int] | None
     return profile_key.strip(), version_number
 
 
-def _import_market(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient) -> None:
+def _import_market(root: tk.Misc, api_client: ApiClient) -> None:
     paths = filedialog.askopenfilenames(
         parent=root, title="انتخاب یک یا چند فایل قیمت بازار",
         filetypes=[("CSV", "*.csv"), ("All files", "*.*")],
@@ -296,6 +296,10 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
         expected = headers.get("x-symbols-expected", "0")
         resolved = headers.get("x-symbols-resolved", "0")
         rows = headers.get("x-rows-downloaded", "0")
+        try:
+            failed_count = int(headers.get("x-failed-symbols-count", str(len(failed))))
+        except ValueError:
+            failed_count = len(failed)
         date_range = (
             f"{headers.get('x-extraction-start-date', '?')} تا "
             f"{headers.get('x-extraction-end-date', '?')}"
