@@ -68,3 +68,13 @@
 
 - CI for the calendar-independent change is pending; no passing result is claimed until GitHub Actions completes.
 - No live TSETMC request was made. No database migration or database access/write was performed. PR #12 remains draft and unmerged.
+
+
+## §9.395 — Durable audit of explicit provider-confirmed zero-trade dates (2026-12-27)
+
+- Extended `market_extraction_symbol_results` with `zero_trade_observations_json`; the migration validates this column as part of the five-table extraction schema. The field stores only dates explicitly reported by the provider with zero trades.
+- Extraction persistence records these observations in the durable per-symbol run audit independently of canonical price rows. Explicit zero-trade dates do not create synthetic `market_daily` rows, are not forward-filled, and do not imply that any other missing date was a holiday or confirmed no-trade date.
+- The authenticated run-detail API exposes `zero_trade_observations`; the desktop extraction result displays the dates per symbol.
+- Added persistence, schema, and API regression coverage for explicit zero-trade audit retention and zero canonical rows in that case.
+- CI for head `0ff27bf2cc3ad3970573766af214a05d06263779`: **3,019 passed in 82.32 seconds**; all targeted workflow groups and the full suite passed.
+- PR #12 remains open, draft, and unmerged. No database migration, local or production database access/write, or live TSETMC request was performed.
