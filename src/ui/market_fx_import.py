@@ -144,20 +144,30 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
     }
     selected = simpledialog.askstring(
         "انتخاب صنعت",
-        "نام یا کد صنعت را دقیقاً از فهرست زیر وارد کنید:\n\n"
+        "نام، کد یا شماره شناسه صنعت را از فهرست زیر وارد کنید. اعداد فارسی و انگلیسی پذیرفته می‌شوند:\n\n"
         + "\n".join(choices.keys()),
         parent=root,
     )
     if selected is None:
         return
+    def normalize_selection(value: object) -> str:
+        text = str(value).strip()
+        return text.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+
+    normalized_selected = normalize_selection(selected)
     matches = [
         row for label, row in choices.items()
-        if selected.strip() in {label, row["industry_code"], row["industry_name"]}
+        if normalized_selected in {
+            normalize_selection(label),
+            normalize_selection(row["industry_code"]),
+            normalize_selection(row["industry_name"]),
+            normalize_selection(row["industry_id"]),
+        }
     ]
     if len(matches) != 1:
         messagebox.showerror(
             "صنعت نامعتبر",
-            "باید کد یا نام دقیق یکی از صنایع فهرست‌شده را وارد کنید.",
+            "باید نام، کد یا شماره شناسه دقیق یکی از صنایع فهرست‌شده را وارد کنید.",
             parent=root,
         )
         return
