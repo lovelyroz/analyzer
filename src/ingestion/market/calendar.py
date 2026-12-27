@@ -1,9 +1,12 @@
-"""Conservative Tehran exchange calendar primitives.
+"""Conservative Tehran equity-exchange calendar primitives.
 
 The weekly session pattern is Saturday-Wednesday. Thursday and Friday are
 weekly non-sessions. Public holidays and exceptional exchange closures must
 be supplied as dated, sourced overrides; this module never guesses them from
 religious-date arithmetic or from missing price rows.
+
+The built-in 1405 ledger is deliberately partial: it records a few sourced
+historical equity-market suspensions, but does not declare the year complete.
 """
 from __future__ import annotations
 
@@ -45,6 +48,47 @@ class CalendarYearCoverage:
             raise ValueError("CALENDAR_COVERAGE_REQUIRES_PROVENANCE")
 
 
+def reviewed_partial_1405_equity_closures() -> dict[tuple[int, int, int], CalendarClosure]:
+    """Return only specifically evidenced 1405 equity-market suspensions.
+
+    Sources report the equity-market suspension from 1404-12-09 through the
+    reopening on 1405-02-29, a separate 1405-04-13..15 closure, and the
+    1405-10-01 closure. The resulting annual ledger remains incomplete.
+    """
+    from jdatetime import date as jdate
+
+    closures: dict[tuple[int, int, int], CalendarClosure] = {}
+    reopening_source = "https://www.iranintl.com/202605191805"
+    current = jdate(1405, 1, 1)
+    final = jdate(1405, 2, 28)
+    while current <= final:
+        key = (current.year, current.month, current.day)
+        closures[key] = CalendarClosure(
+            reason="Equity-market suspension; market reopening reported for 1405-02-29",
+            source=reopening_source,
+            source_date="2026-05-19",
+        )
+        current += timedelta(days=1)
+
+    july_source = "https://www.tasnimnews.ir/fa/news/1405/04/10/3630449/"
+    for day in (13, 14, 15):
+        closures[(1405, 4, day)] = CalendarClosure(
+            reason="Council-approved suspension of the capital market",
+            source=july_source,
+            source_date="2026-07-01",
+        )
+
+    december_source = (
+        "https://newsmedia.tasnimnews.ir/fa/news/1405/09/30/3778352/"
+    )
+    closures[(1405, 10, 1)] = CalendarClosure(
+        reason="All exchanges closed following nationwide closure decree",
+        source=december_source,
+        source_date="2026-12-21",
+    )
+    return closures
+
+
 class IranExchangeCalendar:
     """Classify dates without converting missing observations into no-trade."""
 
@@ -56,6 +100,23 @@ class IranExchangeCalendar:
     ) -> None:
         self._closures = dict(closures or {})
         self._year_coverage = dict(year_coverage or {})
+
+    @classmethod
+    def for_equity_market(cls) -> "IranExchangeCalendar":
+        """Build a sourced but explicitly incomplete equity-market ledger."""
+        return cls(
+            closures=reviewed_partial_1405_equity_closures(),
+            year_coverage={
+                1405: CalendarYearCoverage(
+                    source=(
+                        "Partial sourced equity-closure ledger; see "
+                        "reviewed_partial_1405_equity_closures"
+                    ),
+                    reviewed_on="2026-12-27",
+                    complete=False,
+                )
+            },
+        )
 
     @staticmethod
     def _gregorian_date(jalali: tuple[int, int, int]) -> date:
