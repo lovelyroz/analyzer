@@ -7,10 +7,12 @@ from src.api.client import ApiClient, ApiClientError
 
 
 class FakeResponse:
-    def __init__(self, payload, status_code=200):
+    def __init__(self, payload, status_code=200, *, content=b"", headers=None):
         self._payload = payload
         self.status_code = status_code
         self.is_success = 200 <= status_code < 300
+        self.content = content
+        self.headers = headers or {}
 
     def json(self):
         if isinstance(self._payload, BaseException):
@@ -177,3 +179,36 @@ def test_api_client_reports_status_when_error_response_is_not_json(fake_http):
     assert error.value.status_code == 500
     assert error.value.code == "NON_JSON_ERROR_RESPONSE"
     assert str(error.value) == "HTTP 500: NON_JSON_ERROR_RESPONSE"
+
+
+
+def test_api_client_downloads_industry_csv_without_json_decoding(fake_http):
+    client = ApiClient("http://127.0.0.1:8765")
+    http = fake_http[0]
+    http.responses.append(FakeResponse(
+        {},
+        content=b"J-Date,Ticker,Close\\n",
+        headers={"X-Extraction-Status": "COMPLETED"},
+    ))
+
+    content, headers = client.run_market_extraction(7, "1405-01-01")
+
+    assert content == b"J-Date,Ticker,Close\\n"
+    assert headers["X-Extraction-Status"] == "COMPLETED"
+    assert http.calls[0][0] == "POST"
+    assert http.calls[0][1] == "/api/v1/market-extraction/industries/7/csv"
+    assert http.calls[0][3]["json"] == {"initial_start_date": "1405-01-01"}
+    assert http.calls[0][3]["timeout"] == 1800.0
+
+
+def test_api_client_uploads_grouped_market_csv_archive(fake_http):
+    client = ApiClient("http://127.0.0.1:8765")
+    http = fake_http[0]
+    http.responses.append(FakeResponse({"status": "COMPLETED"}))
+
+    result = client.upload_market_csv_batch("market_price_history_batch.zip", b"zip bytes")
+
+    assert result["status"] == "COMPLETED"
+    assert http.calls[0][1] == "/api/v1/ingestion/market-csv-batch"
+    assert http.calls[0][3]["params"] == {"filename": "market_price_history_batch.zip"}
+    assert http.calls[0][3]["content"] == b"zip bytes"
