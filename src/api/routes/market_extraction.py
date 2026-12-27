@@ -76,7 +76,7 @@ def export_industry_market_csv(
         if symbol.status not in {"RESOLVED", "UP_TO_DATE"}
     ]
     failed_header = base64.urlsafe_b64encode(
-        json.dumps(failed, ensure_ascii=False).encode("utf-8")
+        json.dumps(failed[:50], ensure_ascii=False).encode("utf-8")
     ).decode("ascii")
     content = buffer.getvalue().encode("utf-8-sig")
     headers = {
@@ -86,6 +86,7 @@ def export_industry_market_csv(
         "X-Symbols-Resolved": str(outcome.symbols_resolved),
         "X-Rows-Downloaded": str(row_count),
         "X-Failed-Symbols": failed_header,
+        "X-Failed-Symbols-Count": str(len(failed)),
         "X-Extraction-Start-Date": outcome.start_date,
         "X-Extraction-End-Date": outcome.end_date,
     }
