@@ -14,7 +14,7 @@ from typing import Callable
 import jdatetime
 from sqlalchemy.orm import Session
 
-from src.ingestion.market.tsetmc_provider import (
+from src.ingestion.market.provider_adapter import (
     ProviderSymbolResult,
     fetch_symbol_history,
 )
