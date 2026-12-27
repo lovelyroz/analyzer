@@ -1,6 +1,8 @@
 """Administrator-only Market CSV and FX workbook import actions."""
 from __future__ import annotations
 
+import queue
+import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog
 from pathlib import Path
@@ -185,10 +187,46 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
     ):
         return
 
-    try:
-        result = api_client.run_market_extraction(
-            int(industry["industry_id"]), start_date
-        )
+    progress_window = tk.Toplevel(root)
+    progress_window.title("استخراج خودکار قیمت بازار")
+    progress_window.transient(root)
+    progress_window.resizable(False, False)
+    tk.Label(
+        progress_window,
+        text="در حال دریافت اطلاعات از TSETMC و ثبت نتیجه...\n"
+             "این عملیات ممکن است برای صنایع بزرگ چند دقیقه طول بکشد.",
+        padx=24, pady=20,
+    ).pack()
+    progress_window.protocol("WM_DELETE_WINDOW", lambda: None)
+    progress_window.grab_set()
+
+    completed: queue.Queue = queue.Queue()
+
+    def perform_request() -> None:
+        try:
+            completed.put(("success", api_client.run_market_extraction(
+                int(industry["industry_id"]), start_date
+            )))
+        except ApiClientError as exc:
+            completed.put(("error", str(exc)))
+        except Exception as exc:
+            completed.put(("error", f"UNEXPECTED_EXTRACTION_ERROR:{type(exc).__name__}"))
+
+    def poll_result() -> None:
+        try:
+            outcome, payload = completed.get_nowait()
+        except queue.Empty:
+            if progress_window.winfo_exists():
+                root.after(250, poll_result)
+            return
+        if progress_window.winfo_exists():
+            progress_window.grab_release()
+            progress_window.destroy()
+        if outcome == "error":
+            messagebox.showerror("خطا در استخراج قیمت بازار", payload, parent=root)
+            return
+
+        result = payload
         symbol_lines = [
             f"{row['ticker']}: {row['classification']} / {row['persistence_status']}"
             for row in result.get("symbols", [])
@@ -211,8 +249,9 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
             if len(symbol_lines) > 30:
                 message += f"\n... و {len(symbol_lines) - 30} نماد دیگر"
         messagebox.showinfo("نتیجه استخراج قیمت بازار", message, parent=root)
-    except ApiClientError as exc:
-        messagebox.showerror("خطا در استخراج قیمت بازار", str(exc), parent=root)
+
+    threading.Thread(target=perform_request, daemon=True).start()
+    root.after(250, poll_result)
 
 
 def _show_market_extraction_review_queue(root: tk.Misc, api_client: ApiClient) -> None:
