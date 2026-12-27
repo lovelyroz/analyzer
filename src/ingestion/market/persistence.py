@@ -253,6 +253,7 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             "REJECTED_DUPLICATE" if "DUPLICATE" in invalid_detail else "REJECTED_INVALID"
         )
         run.rows_duplicated = duplicate_count
+        run.industry_watermark_advanced = False
         run.error_detail = invalid_detail
         run.finished_at = _now()
         session.commit()
@@ -326,6 +327,7 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             and len(outcome.symbols) == outcome.symbols_expected
             and all(item.status in RESOLVED_STATUSES for item in outcome.symbols)
         )
+        watermark_advanced = False
         if all_resolved:
             end = _parts(outcome.end_date)
             state = session.get(MarketIndustryExtractionState, outcome.industry_id)
@@ -338,19 +340,21 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             )
             if current is None or current < end:
                 state.watermark_year, state.watermark_month, state.watermark_day = end
+                watermark_advanced = True
 
         run = session.get(MarketExtractionRun, run_id)
         run.persistence_status = "COMPLETED" if all_resolved else (
             "PARTIAL" if candidates or outcome.symbols_resolved else "NO_ROWS"
         )
         run.rows_inserted = len(inserted)
+        run.industry_watermark_advanced = watermark_advanced
         run.finished_at = _now()
         session.flush()
         session.commit()
         return {
             "run_id": run_id, "extraction_status": outcome.extraction_status,
             "persistence_status": run.persistence_status, "rows_inserted": len(inserted),
-            "rows_duplicated": 0, "industry_watermark_advanced": all_resolved,
+            "rows_duplicated": 0, "industry_watermark_advanced": watermark_advanced,
             "detail": None,
         }
     except IntegrityError as exc:
@@ -371,6 +375,7 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
         if run is not None:
             run.persistence_status = status
             run.error_detail = detail
+            run.industry_watermark_advanced = False
             run.finished_at = _now()
             run.rows_duplicated = max(1, duplicate_count) if is_duplicate else 0
             for record in session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id):
@@ -390,6 +395,7 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
         if run is not None:
             run.persistence_status = "FAILED"
             run.error_detail = f"PERSISTENCE_FAILED:{type(exc).__name__}"
+            run.industry_watermark_advanced = False
             run.finished_at = _now()
             for record in session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id):
                 if record.classification in RESOLVED_STATUSES:
