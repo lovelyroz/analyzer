@@ -20,8 +20,9 @@ class ProviderSymbolResult:
 
 
 def _decimal(raw: object) -> Decimal | None:
-    # Provider floats may already have lost precision: reject rather than guess.
-    if raw is None or isinstance(raw, (bool, float)):
+    # Match the DataFrame values produced by the approved finpy_tse script.
+    # Decimal(str(...)) avoids importing binary floating-point artifacts.
+    if raw is None or isinstance(raw, bool):
         return None
     return to_decimal(str(raw))
 
