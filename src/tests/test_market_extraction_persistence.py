@@ -171,3 +171,37 @@ def test_duplicate_inside_candidate_batch_rejects_all_rows():
     finally:
         session.close()
         engine.dispose()
+
+
+def test_up_to_date_symbol_never_regresses_existing_symbol_or_industry_watermarks():
+    from src.models.market_extraction import MarketIndustryExtractionState
+
+    engine, session = _setup()
+    try:
+        session.add(MarketSymbolExtractionState(
+            company_id=1, industry_id=1,
+            resolved_year=1405, resolved_month=10, resolved_day=10,
+            last_price_year=1405, last_price_month=10, last_price_day=8,
+            last_outcome="RESOLVED",
+        ))
+        session.add(MarketIndustryExtractionState(
+            industry_id=1, watermark_year=1405, watermark_month=10,
+            watermark_day=8,
+        ))
+        session.commit()
+        outcome = _outcome([
+            _symbol(1, "AAA", "UP_TO_DATE"),
+        ], expected=1, resolved=1, extraction_status="COMPLETED")
+
+        result = persist_industry_acquisition(session, outcome)
+
+        assert result["persistence_status"] == "COMPLETED"
+        assert result["industry_watermark_advanced"] is False
+        symbol_state = session.get(MarketSymbolExtractionState, 1)
+        assert (symbol_state.resolved_year, symbol_state.resolved_month, symbol_state.resolved_day) == (1405, 10, 10)
+        assert (symbol_state.last_price_year, symbol_state.last_price_month, symbol_state.last_price_day) == (1405, 10, 8)
+        industry_state = session.get(MarketIndustryExtractionState, 1)
+        assert (industry_state.watermark_year, industry_state.watermark_month, industry_state.watermark_day) == (1405, 10, 8)
+    finally:
+        session.close()
+        engine.dispose()
