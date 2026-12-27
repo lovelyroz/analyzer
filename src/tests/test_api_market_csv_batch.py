@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 import io
 import zipfile
 from decimal import Decimal
