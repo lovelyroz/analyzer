@@ -147,7 +147,8 @@ def test_default_equity_calendar_records_known_partial_1405_closures_only():
     # Public holidays from the final national calendar are known closures.
     assert calendar.classify(1405, 3, 6) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
     assert calendar.classify(1405, 4, 3) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
-    assert calendar.classify(1405, 8, 8) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
+    # 1405-08-08 is Thursday, so weekly closure takes classification precedence.
+    assert calendar.classify(1405, 8, 8) == CalendarStatus.WEEKLY_CLOSED
     assert calendar.classify(1405, 10, 2) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
     assert calendar.classify(1405, 10, 16) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
     assert calendar.classify(1405, 11, 4) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
