@@ -78,6 +78,35 @@ def reviewed_partial_1405_equity_closures() -> dict[tuple[int, int, int], Calend
             source_date="2026-07-01",
         )
 
+    # National calendar: final 1405 calendar prepared by the Calendar
+    # Center of the University of Tehran Institute of Geophysics. These dates
+    # are national public holidays; the annual ledger remains incomplete
+    # because exceptional exchange sessions/closures must also be reviewed.
+    official_calendar_source = (
+        "https://www.avazehgostar.com/file/pdf/calendar_1405"
+    )
+    official_holidays = (
+        (1405, 1, 1), (1405, 1, 2), (1405, 1, 3), (1405, 1, 4),
+        (1405, 1, 12), (1405, 1, 13), (1405, 1, 25),
+        (1405, 3, 6), (1405, 3, 14), (1405, 3, 15),
+        (1405, 4, 3), (1405, 4, 4),
+        (1405, 5, 13), (1405, 5, 21), (1405, 5, 22),
+        (1405, 6, 8), (1405, 8, 22),
+        (1405, 10, 2), (1405, 10, 16),
+        (1405, 11, 4), (1405, 11, 22),
+        (1405, 12, 1), (1405, 12, 19), (1405, 12, 20),
+    )
+    for year, month, day in official_holidays:
+        closures.setdefault(
+            (year, month, day),
+            CalendarClosure(
+                reason="Official national public holiday in the final 1405 calendar",
+                source=official_calendar_source,
+                source_date="2026-01-01",
+            ),
+        )
+
+    # A separate, exceptional nationwide decree closed all exchanges on 1405-10-01.
     december_source = (
         "https://newsmedia.tasnimnews.ir/fa/news/1405/09/30/3778352/"
     )
