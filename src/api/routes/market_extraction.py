@@ -45,11 +45,7 @@ def _run_response(session: Session, run_id: int) -> MarketExtractionRunResponse:
         rows_downloaded=run.rows_downloaded,
         rows_inserted=run.rows_inserted,
         rows_duplicated=run.rows_duplicated,
-        industry_watermark_advanced=(
-            run.persistence_status == "COMPLETED"
-            and run.symbols_expected > 0
-            and run.symbols_resolved == run.symbols_expected
-        ),
+        industry_watermark_advanced=bool(run.industry_watermark_advanced),
         detail=run.error_detail,
         symbols=[
             MarketExtractionSymbolResponse(
