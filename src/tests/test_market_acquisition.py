@@ -57,6 +57,7 @@ def test_industry_acquisition_uses_symbol_progress_and_only_active_companies():
         session.commit()
 
         def provider(ticker, start_date, end_date):
+            assert not session.in_transaction()
             calls.append((ticker, start_date, end_date))
             return StrictSymbolResult(ticker, "PROVIDER_ERROR", detail="test timeout")
 
