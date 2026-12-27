@@ -187,6 +187,7 @@ class MarketExtractionSymbolResponse(BaseModel):
     end_date: str
     classification: str
     rows_downloaded: int
+    zero_trade_observations: list[tuple[int, int, int]] = Field(default_factory=list)
     persistence_status: str
     detail: str | None = None
 
