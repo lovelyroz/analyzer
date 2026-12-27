@@ -70,7 +70,7 @@ def test_industry_run_persists_audit_and_review_queue_without_live_provider(extr
     client, factory, industry_id, monkeypatch = extraction_api
     from src.api.routes import market_extraction as route
 
-    def fake_acquire(session, requested_industry_id, *, initial_start_date, calendar):
+    def fake_acquire(session, requested_industry_id, *, initial_start_date):
         assert requested_industry_id == industry_id
         assert initial_start_date == "1405-01-01"
         company_id = session.query(Company.company_id).filter_by(ticker="EXTRACT1").scalar()
