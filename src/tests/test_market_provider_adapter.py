@@ -37,6 +37,8 @@ def test_provider_maps_only_approved_fields_and_ignores_final_market():
     assert result.rows[0].adjusted_close is None
     assert result.rows[0].source_name == "شرکت نمونه"
     assert result.rows[0].source_jalali_date == "1405-01-05"
+    assert result.rows[0].source_final == "1240"
+    assert result.rows[0].source_market == "فرابورس"
     assert calls[0] == {
         "stock": "سامان",
         "start_date": "1405-01-01",
