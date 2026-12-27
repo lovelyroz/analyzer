@@ -3283,7 +3283,7 @@ def _apply_market_industry_extraction_state_connection(connection: Connection) -
         "market_industry_extraction_state": {"industry_id", "watermark_year", "watermark_month", "watermark_day"},
         "market_symbol_extraction_state": {"company_id", "industry_id", "resolved_year", "resolved_month", "resolved_day", "last_outcome"},
         "market_extraction_runs": {"run_id", "industry_id", "extraction_status", "persistence_status", "industry_watermark_advanced"},
-        "market_extraction_symbol_results": {"run_id", "company_id", "classification", "persistence_status"},
+        "market_extraction_symbol_results": {"run_id", "company_id", "classification", "persistence_status", "zero_trade_observations_json"},
         "market_extraction_review_items": {"review_id", "industry_id", "company_id", "classification", "status", "reason"},
     }
     for table, columns in expected.items():
