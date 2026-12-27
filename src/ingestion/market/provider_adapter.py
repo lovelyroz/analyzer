@@ -65,7 +65,7 @@ def fetch_symbol_history(
         columns = {}
         for original in frame.columns:
             key = normalize_header(str(original))
-            if key in {"jdate", "ticker", "name", "open", "high", "low", "close", "volume", "no", "value"}:
+            if key in {"jdate", "ticker", "name", "open", "high", "low", "close", "final", "volume", "no", "value", "market"}:
                 if key in columns:
                     raise ValueError(f"DUPLICATE_PROVIDER_COLUMN:{key}")
                 columns[key] = original
@@ -121,6 +121,16 @@ def fetch_symbol_history(
                 close_price=close, adjusted_close=None, volume=volume, value=value,
                 trade_count=trade_count, line_no=line_no,
                 source_name=source_name or None, source_jalali_date=date_text,
+                source_final=(
+                    str(record[columns["final"]]).strip()
+                    if "final" in columns and str(record[columns["final"]]).strip().lower() not in {"", "nan", "none", "<na>"}
+                    else None
+                ),
+                source_market=(
+                    str(record[columns["market"]]).strip()
+                    if "market" in columns and str(record[columns["market"]]).strip().lower() not in {"", "nan", "none", "<na>"}
+                    else None
+                ),
             ))
         if not output:
             return ProviderSymbolResult(ticker, "AMBIGUOUS_EMPTY", detail="EMPTY_RESPONSE_REQUIRES_REVIEW")
