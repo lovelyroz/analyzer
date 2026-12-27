@@ -200,7 +200,6 @@ def acquire_all_industries(
     session: Session,
     *,
     initial_start_date: str,
-    calendar: IranExchangeCalendar,
     provider: Callable[..., StrictSymbolResult] = fetch_tsetmc_symbol_history,
     today: date | None = None,
 ) -> tuple[IndustryAcquisition, ...]:
