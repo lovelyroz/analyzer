@@ -109,9 +109,21 @@ def acquire_industry(
         .all()
     )
 
+    symbol_states = {
+        row.company_id: row
+        for row in session.query(MarketSymbolExtractionState).filter(
+            MarketSymbolExtractionState.company_id.in_(
+                [company.company_id for company in companies]
+            )
+        ).all()
+    } if companies else {}
+    # End the read transaction before network I/O. A slow provider must not
+    # retain a SQLite read transaction while the user waits for the response.
+    session.rollback()
+
     results: list[SymbolAcquisition] = []
     for company in companies:
-        symbol_state = session.get(MarketSymbolExtractionState, company.company_id)
+        symbol_state = symbol_states.get(company.company_id)
         symbol_start = (
             _next_jalali(symbol_state.resolved_year, symbol_state.resolved_month,
                          symbol_state.resolved_day)
