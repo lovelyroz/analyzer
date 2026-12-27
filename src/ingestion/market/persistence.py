@@ -302,23 +302,49 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             "rows_duplicated": 0, "industry_watermark_advanced": all_resolved,
             "detail": None,
         }
-    except IntegrityError:
+    except IntegrityError as exc:
         session.rollback()
-        # The independent extraction audit survives. Record the concurrency
-        # conflict in a fresh transaction; never retry as an upsert.
+        # The independent extraction audit survives. Only a genuine unique-key
+        # conflict is classified as a duplicate; CHECK/FK failures are errors.
+        error_text = str(getattr(exc, "orig", exc)).lower()
+        is_duplicate = (
+            "unique constraint" in error_text
+            or "duplicate key" in error_text
+        )
+        status = "REJECTED_DUPLICATE" if is_duplicate else "FAILED"
+        detail = (
+            "UNIQUE_CONSTRAINT_CONFLICT_DURING_PERSISTENCE"
+            if is_duplicate else "INTEGRITY_CONSTRAINT_FAILED_DURING_PERSISTENCE"
+        )
         run = session.get(MarketExtractionRun, run_id)
         if run is not None:
-            run.persistence_status = "REJECTED_DUPLICATE"
-            run.error_detail = "UNIQUE_CONSTRAINT_CONFLICT_DURING_PERSISTENCE"
-            run.rows_duplicated = max(1, duplicate_count)
+            run.persistence_status = status
+            run.error_detail = detail
+            run.rows_duplicated = max(1, duplicate_count) if is_duplicate else 0
             for record in session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id):
                 if record.classification in RESOLVED_STATUSES:
-                    record.persistence_status = "REJECTED_DUPLICATE"
+                    record.persistence_status = status
             session.commit()
         return {
             "run_id": run_id, "extraction_status": outcome.extraction_status,
-            "persistence_status": "REJECTED_DUPLICATE", "rows_inserted": 0,
-            "rows_duplicated": max(1, duplicate_count),
+            "persistence_status": status, "rows_inserted": 0,
+            "rows_duplicated": max(1, duplicate_count) if is_duplicate else 0,
             "industry_watermark_advanced": False,
-            "detail": "UNIQUE_CONSTRAINT_CONFLICT_DURING_PERSISTENCE",
+            "detail": detail,
+        }
+    except Exception as exc:
+        session.rollback()
+        run = session.get(MarketExtractionRun, run_id)
+        if run is not None:
+            run.persistence_status = "FAILED"
+            run.error_detail = f"PERSISTENCE_FAILED:{type(exc).__name__}"
+            for record in session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id):
+                if record.classification in RESOLVED_STATUSES:
+                    record.persistence_status = "FAILED"
+            session.commit()
+        return {
+            "run_id": run_id, "extraction_status": outcome.extraction_status,
+            "persistence_status": "FAILED", "rows_inserted": 0,
+            "rows_duplicated": 0, "industry_watermark_advanced": False,
+            "detail": f"PERSISTENCE_FAILED:{type(exc).__name__}",
         }
