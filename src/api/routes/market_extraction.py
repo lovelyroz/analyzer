@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -54,6 +56,9 @@ def _run_response(session: Session, run_id: int) -> MarketExtractionRunResponse:
                 end_date=f"{row.end_year:04}-{row.end_month:02}-{row.end_day:02}",
                 classification=row.classification,
                 rows_downloaded=row.rows_downloaded,
+                zero_trade_observations=[
+                    tuple(day) for day in json.loads(row.zero_trade_observations_json or "[]")
+                ],
                 persistence_status=row.persistence_status,
                 detail=row.detail,
             )
