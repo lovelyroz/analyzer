@@ -90,11 +90,11 @@ def reviewed_partial_1405_equity_closures() -> dict[tuple[int, int, int], Calend
         (1405, 1, 12), (1405, 1, 13), (1405, 1, 25),
         (1405, 3, 6), (1405, 3, 14), (1405, 3, 15),
         (1405, 4, 3), (1405, 4, 4),
-        (1405, 5, 13), (1405, 5, 21), (1405, 5, 22),
+        (1405, 5, 13), (1405, 5, 21), (1405, 5, 22), (1405, 5, 30),
         (1405, 6, 8), (1405, 8, 22),
         (1405, 10, 2), (1405, 10, 16),
         (1405, 11, 4), (1405, 11, 22),
-        (1405, 12, 1), (1405, 12, 19), (1405, 12, 20),
+        (1405, 12, 1), (1405, 12, 19), (1405, 12, 20), (1405, 12, 29),
     )
     for year, month, day in official_holidays:
         closures.setdefault(
@@ -102,7 +102,7 @@ def reviewed_partial_1405_equity_closures() -> dict[tuple[int, int, int], Calend
             CalendarClosure(
                 reason="Official national public holiday in the final 1405 calendar",
                 source=official_calendar_source,
-                source_date="2026-01-01",
+                source_date="Final 1405 calendar; exact publication day not established",
             ),
         )
 
