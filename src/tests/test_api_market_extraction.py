@@ -91,7 +91,6 @@ def test_industry_run_persists_audit_and_review_queue_without_live_provider(extr
                 provider_result=StrictSymbolResult(
                     "EXTRACT1", "PROVIDER_ERROR", detail="TEST_PROVIDER_UNAVAILABLE"
                 ),
-                coverage=None,
                 detail="TEST_PROVIDER_UNAVAILABLE",
             ),),
         )
