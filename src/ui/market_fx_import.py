@@ -227,10 +227,14 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
             return
 
         result = payload
-        symbol_lines = [
-            f"{row['ticker']}: {row['classification']} / {row['persistence_status']}"
-            for row in result.get("symbols", [])
-        ]
+        symbol_lines = []
+        for row in result.get("symbols", []):
+            line = f"{row['ticker']}: {row['classification']} / {row['persistence_status']}"
+            no_trade = row.get("zero_trade_observations", [])
+            if no_trade:
+                dates = ", ".join(f"{year:04}-{month:02}-{day:02}" for year, month, day in no_trade)
+                line += f" | بدون معامله: {dates}"
+            symbol_lines.append(line)
         message = (
             f"وضعیت استخراج: {result['extraction_status']}\n"
             f"وضعیت ذخیره‌سازی: {result['persistence_status']}\n"
