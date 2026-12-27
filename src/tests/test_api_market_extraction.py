@@ -118,6 +118,49 @@ def test_industry_run_persists_audit_and_review_queue_without_live_provider(extr
         assert session.query(MarketExtractionReviewItem).count() == 1
 
 
+def test_industry_run_exposes_explicit_zero_trade_dates_without_price_rows(extraction_api):
+    client, factory, industry_id, monkeypatch = extraction_api
+    from src.api.routes import market_extraction as route
+
+    def fake_acquire(session, requested_industry_id, *, initial_start_date):
+        company_id = session.query(Company.company_id).filter_by(ticker="EXTRACT1").scalar()
+        return IndustryAcquisition(
+            industry_id=industry_id,
+            start_date="1405-01-01",
+            end_date="1405-01-03",
+            symbols_expected=1,
+            symbols_resolved=1,
+            extraction_status="COMPLETED",
+            persistence_status="NOT_ATTEMPTED",
+            symbols=(SymbolAcquisition(
+                company_id=company_id,
+                ticker="EXTRACT1",
+                start_date="1405-01-01",
+                end_date="1405-01-03",
+                status="RESOLVED",
+                provider_result=StrictSymbolResult(
+                    "EXTRACT1", "SUCCESS",
+                    zero_trade_observations=[(1405, 1, 2), (1405, 1, 3)],
+                ),
+            ),),
+        )
+
+    monkeypatch.setattr(route, "acquire_industry", fake_acquire)
+    response = client.post(
+        f"/api/v1/market-extraction/industries/{industry_id}/run",
+        json={"initial_start_date": "1405-01-01"},
+    )
+    assert response.status_code == 200, response.text
+    symbol = response.json()["symbols"][0]
+    assert symbol["zero_trade_observations"] == [[1405, 1, 2], [1405, 1, 3]]
+    assert symbol["rows_downloaded"] == 0
+    assert response.json()["rows_inserted"] == 0
+
+    with factory() as session:
+        from src.models.market import MarketDaily
+        assert session.query(MarketDaily).count() == 0
+
+
 def test_market_extraction_endpoints_require_market_permission(extraction_api):
     client, _factory, industry_id, _monkeypatch = extraction_api
     client.headers.pop("Authorization", None)
