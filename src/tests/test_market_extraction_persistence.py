@@ -62,7 +62,7 @@ def _symbol(company_id, ticker, status, rows=(), detail=None):
     return SymbolAcquisition(
         company_id=company_id, ticker=ticker,
         start_date="1405-10-01", end_date="1405-10-03",
-        status=status, provider_result=provider, coverage=None, detail=detail,
+        status=status, provider_result=provider, detail=detail,
     )
 
 
