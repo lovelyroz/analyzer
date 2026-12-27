@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     Boolean, CheckConstraint, Column, DateTime, ForeignKey, Index, Integer,
-    String, UniqueConstraint, text,
+    String, Text, UniqueConstraint, text,
 )
 from src.core.database import Base
 
@@ -113,6 +113,7 @@ class MarketExtractionSymbolResult(Base):
     end_day = Column(Integer, nullable=False)
     classification = Column(String(30), nullable=False)
     rows_downloaded = Column(Integer, nullable=False, default=0)
+    zero_trade_observations_json = Column(Text, nullable=False, default="[]")
     last_price_year = Column(Integer, nullable=True)
     last_price_month = Column(Integer, nullable=True)
     last_price_day = Column(Integer, nullable=True)
