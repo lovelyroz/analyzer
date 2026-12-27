@@ -997,6 +997,8 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 
 
 | 2026-11-15 | دریافت transcript کامل owner-run از `excel_table_boundary_audit.py` در `reply.md`: پنج workbook توسط Reader پذیرفته شدند، اما الگوی تکراری Border=medium و Style IDهای workbook-local برای تعیین مرز جدول‌های مجاور Parsian شواهد قطعی نیستند. برای مشاهدهٔ مستقیم literal cell values و topology محدوده‌های merged، ابزار read-only و هدفمند `src/scripts/excel_table_targeted_row_audit.py` اضافه شد؛ پنجره‌های پیش‌فرض 292–302، 306–337، 355–362 و 402–409 هستند. ابزار هیچ header/معنای مالی/مرز جدول را استنباط یا workbook را تغییر نمی‌دهد. گزارش DB-ING-006 بخش 8.10 و فرمان owner-run ثبت شد. Task 033 همچنان PARTIAL است و منتظر خروجی این ممیزی هدفمند می‌ماند؛ دستیار تست اجرا نکرد و XLSX را مستقیماً باز نکرد. | owner-provided `reply.md`; `src/scripts/excel_table_targeted_row_audit.py`; `reports/DB_ING_006_VISUAL_TABLE_REGION_DETECTION.md` section 8.10 |
+
+
 | 2026-11-15 | دریافت و تحلیل خروجی کامل `excel_table_targeted_row_audit.py` در `reply.md` برای Parsian worksheet 1: مرزهای جدول کارکنان/حق‌الوکاله (295/300)، درآمد تسهیلات/خالص سود سرمایه‌گذاری (311/334) و سرمایه‌گذاری/سایر درآمدهای عملیاتی (358/359) با ساختار ردیف‌ها پشتیبانی شدند؛ ردیف 406 نیز شروع بخش بعدی را نشان می‌دهد. مشخص شد ردیف تک‌سلولی به‌تنهایی مرز نیست، زیرا ردیف 314 زیرعنوان داخل جدول درآمد تسهیلات است. بنابراین هیچ split rule در Detector اعمال نشد. گام بعدی، ممیزی read-only الگوی ردیف عنوان تک‌سلولی، یادداشت اختیاری، header چندسلولی all-text و داده‌های بعدی در هر پنج workbook است تا false positiveها قبل از طراحی V2 شناسایی شوند. Task 033 PARTIAL باقی ماند. دستیار تست اجرا نکرد و XLSX را مستقیماً بررسی نکرد. | owner-provided `reply.md`; `src/scripts/excel_table_targeted_row_audit.py`; `reports/DB_ING_006_VISUAL_TABLE_REGION_DETECTION.md` section 8.11 |
 
 
@@ -1997,6 +1999,7 @@ Dimension فقط برای محور اقتصادی value-defining استفاده 
 بررسی دو مرجع فنی عمومیِ غیررسمی دربارهٔ Search API کدال نشان داد پاسخ filing معمولاً شامل `TracingNo` عددی، `Url` دارای `LetterSerial`، `PublishDateTime`، `SentDateTime`، `Title`، `LetterCode` و `ExcelUrl` است. در این منابع `TracingNo` و `LetterSerial` شناسه‌های یکتای filing معرفی شده‌اند؛ LetterSerial کلید دسترسی مستقیم به Excel است. منابع:
 - https://github.com/amirziveh/codal-skill/blob/master/SKILL.md
 - https://mohsenebrahimyir.github.io/codal-tsetmc/codal.html
+
 این‌ها منابع reverse-engineered و غیررسمی‌اند؛ باید payload واقعی CODAL و یک زوج original/correction بررسی شود.
 
 **توصیه به‌روزشده:** `LetterSerial` candidate اصلی `source_revision_key` و `TracingNo` شناسهٔ عددی cross-reference باشد؛ `PublishDateTime` و در صورت نیاز `SentDateTime` از metadata منبع حفظ شوند. SHA-256 فقط fingerprint فایل باقی می‌ماند. رفتار correction و رابطهٔ filing جدید با filing قبلی هنوز اثبات نشده است.
@@ -2995,7 +2998,9 @@ The owner ran `src/scripts/audit_legacy_numeric_storage.py` against the restored
 - The initial audit script's broad type filter also reported INTEGER columns; it has since been narrowed to declared NUMERIC/DECIMAL/REAL/FLOAT/DOUBLE columns only. This refinement is a reporting correction and does not change database contents.
 
 **Interpretation and safety boundary:** This evidence does not establish whether the eight fractional values are legitimate reported values or ingestion artifacts. Do not round, truncate, cast, or rewrite them. Their exact values, decimal precision, source headers/rows, and corresponding source workbook semantics must be inspected read-only before selecting an integer/Decimal policy or proposing any conversion.
+
 **Next bounded action:** run the refined read-only inventory after pulling the latest script, then prepare a source-linked report of the eight fractional records without modifying the database. DB-MIG-003 remains PARTIAL; no migration or data conversion is authorized by this finding.
+
 
 ## 9.61 DB-MIG-003 — Owner decision: integer-only financial persistence — 2026-12-01
 
@@ -3993,9 +3998,11 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 
 
 ## §9.118 — یکپارچه‌سازی سرویس شرکت با تقویم canonical — 2026-12-07
+
 در ادامهٔ §9.116 و §9.117، بازبینی مسیر شرکت نشان داد که فایل قدیمی `src/companies/service.py` هنوز منطق ناسازگاری داشت: ماه شروع سال مالی را مستقیماً روی شیء `Company` می‌خواند/می‌نوشت، درحالی‌که مدل فعلی `Company` چنین ستونی ندارد و محل قطعی تنظیم، جدول `canonical_company_fiscal_calendars` است. همچنین تست قدیمی `test_company_fiscal_calendar.py` به Migration helper حذف‌شده وابسته بود و مسیر canonical را آزمایش نمی‌کرد.
 
 ### اصلاحات انجام‌شده
+
 - `src/companies/service.py` بازنویسی شد تا:
   - `create_company` فقط رکورد پایهٔ شرکت را ایجاد کند و هیچ ماه مالی را در Company ذخیره نکند.
   - `set_company_fiscal_year_start_month` به سرویس canonical موجود در `fiscal_calendar_service.py` واگذار کند.
@@ -4991,10 +4998,12 @@ DB-DES-017 فقط پیشنهاد طراحی فیزیکی است. هیچ ORM، Mi
 7. **واحد و نرمال‌سازی:** قرارداد باید source و canonical unit/currency/basis/scale و approval تبدیل را پوشش دهد. تصمیم مالک دربارهٔ میلیون ریال برای همهٔ مبالغ پولی و عدم مقیاس‌دهی EPS پابرجاست.
 8. **Temporal و PeriodAssignment:** Rule فقط temporal kind و basis مورد انتظار را مشخص می‌کند؛ start/end جلالی واقعی همچنان explicit و per-coordinate از PeriodAssignment می‌آید و باید evidence/origin آن قابل ردگیری بماند.
 9. **Aggregation:** aggregation_role به‌تنهایی جلوی جمع‌زدن subtotal با اجزا را نمی‌گیرد. برای V1 فقط نقش منبع و کنترل duplicate حفظ می‌شود؛ هر aggregation تحلیلی نیازمند قرارداد صریح non-additivity/reconciliation و تست مستقل است. در T07، C272 و C274 نباید با اجزای مربوطه جمع شوند.
+
 ### وضعیت و مرزبندی
 
 - DB-DES-017 §11 به‌عنوان اصلاحات normative اضافه شد و صریحاً بندهای متعارض نسخهٔ اولیه را supersede می‌کند.
-- DB-DES-014 همچنان قرارداد منطقی Header/RowAxis/Semantic Mapping است؛ DB-DES-009 همچنان قرارداد Fact/DimensionSet/Provenance است. DB-DES-017 اکنون با آن‌ها هم‌راستا شده و جایگزین آن‌ها نیست.- هیچ ORM، Migration، Schema، seed، Catalog، Approval، UI، Candidate قفل‌شده یا دیتابیس عملیاتی تغییر نکرده است.
+- DB-DES-014 همچنان قرارداد منطقی Header/RowAxis/Semantic Mapping است؛ DB-DES-009 همچنان قرارداد Fact/DimensionSet/Provenance است. DB-DES-017 اکنون با آن‌ها هم‌راستا شده و جایگزین آن‌ها نیست.
+- هیچ ORM، Migration، Schema، seed، Catalog، Approval، UI، Candidate قفل‌شده یا دیتابیس عملیاتی تغییر نکرده است.
 - هیچ تستی اجرا نشده است؛ این مرحله فقط بازبینی و اصلاح طراحی بود.
 - Task 033 همچنان PARTIAL، معیار Semantic Mapping/Approval باز، و شاخص‌ها بدون تغییرند: 6/8 (75%) و کل پروژه 65%.
 
@@ -5988,12 +5997,14 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 بازبینی DB-DES-037 به‌جای باقی‌ماندن صرفاً در قالب توصیه، به‌صورت اصلاحیهٔ هنجاری §14 در سند DB-DES-036 ادغام شد:
 
 database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md
+
 ### تصمیم‌های تثبیت‌شده
 
 - Phase B فقط snapshot مستقل و پایدار را می‌پذیرد؛ کپی سادهٔ فایل اصلی در حضور WAL، snapshot سازگار محسوب نمی‌شود.
 - mode=ro تضمین عدم ایجاد sidecar نیست؛ محیط verifier باید امکان نوشتن کنار artifact را مسدود کند و هر تغییر sidecar/metadata را BLOCKED گزارش کند.
 - immutable=1 فقط با evidence مستقل تغییرناپذیری snapshot مجاز است و راه‌حل عمومی خطای WAL/read-only نیست.
-- پیش از inventory، نسخه و capabilityهای SQLite ثبت می‌شوند؛ نبود قابلیت introspection لازم، fallback خاموش به inventory ناقص را ممنوع می‌کند.- SQL خام sqlite_schema برای index و virtual table حفظ می‌شود؛ metadataهای index جایگزین expression/predicate نیستند.
+- پیش از inventory، نسخه و capabilityهای SQLite ثبت می‌شوند؛ نبود قابلیت introspection لازم، fallback خاموش به inventory ناقص را ممنوع می‌کند.
+- SQL خام sqlite_schema برای index و virtual table حفظ می‌شود؛ metadataهای index جایگزین expression/predicate نیستند.
 - expression/partial index فقط با parser کامل و versioned قابل canonicalize معنایی است؛ در غیر این صورت نتیجهٔ معنایی INDETERMINATE خواهد بود.
 - virtual table/module و shadow table جداگانه طبقه‌بندی می‌شوند؛ module ناشناخته یا فاقد safe-read contract مانع EXACT_MATCH است.
 - queryها و PRAGMAها allowlist ثابت و versioned دارند؛ اجرای SQL از Manifest و PRAGMAهای تغییردهنده ممنوع است.
@@ -6986,13 +6997,15 @@ Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ این تغی�
 3. اثبات immutable بودن `ResourceProfileV1` با انتظار `FrozenInstanceError` و کنترل signature چهار API عمومی برای اطمینان از نبود پارامتر caller-supplied به نام `profile`.
 
 این موارد فقط قرارداد G9 موجود را آزمایش می‌کنند؛ سقف‌ها یا diagnostic ID جدیدی تعریف نشده است. هیچ production code در این increment تغییر نکرده است.
+
 ### وضعیت پیاده‌سازی و محدودیت‌ها
 
 - فایل تست روی GitHub master ثبت شد؛ commit: `59284f520d895b2e2518e03230bf26d12654de02`.
 - تست‌های افزوده‌شده توسط دستیار اجرا نشده‌اند. فرمان مالک:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py```
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
 
 - با وجود پوشش تکمیلی G9، criterion 6 هنوز تا اجرای تست‌های جدید و اثبات کامل الزامات interruption/supervisor قابل بستن نیست.
 - Task **038 · DB-IMPL-002** همچنان **OPEN، 0/8 معیار رسمی** است؛ تست‌های boundary به‌تنهایی هیچ criterion جامع را نمی‌بندند.
@@ -7984,6 +7997,7 @@ Owner verification after Sync: `pytest src/tests/test_task017_model_constraints.
 
 **Correction to prior Wave closure entries:** §9.249 and the 2026-12-17 administrative closure records incorrectly declared W1 CLOSED while Tasks 013 and 017 remained PARTIAL. Those statements are superseded. W1 is OPEN until both member Task Outcomes are actually met or receive a formally authorized scope disposition. Task 013 AC1/F-01 remains an owner decision gate; Task 017 retains supported-schema, concurrency and production-behavior evidence gaps.
 
+
 ## 9.251 — Task 017 consolidated two-lineage and SQLite boundary coverage (2026-12-17)
 
 The 19-pass focused owner result (3.57s) applies to the source revision before the current expansion. The current Task 017 test module now validates CanonicalFinancialPeriod Jalali triggers through complete clean v1–v20 and historical-v9 v1–v21 migration paths, including valid leap-year Esfand 30, invalid non-leap Esfand 30, invalid month/day, INSERT/UPDATE enforcement and exact contiguous ledger history. It also checks both Migration 12 nullable-source partial unique indexes from independent SQLite connections. The Migration 4 fail-closed fixture now seeds exact registered migration identities and reaches the intended duplicate-current-version preflight.
@@ -7991,7 +8005,8 @@ The 19-pass focused owner result (3.57s) applies to the source revision before t
 The legacy `FinancialPeriod` remains Gregorian SQL Date; Jalali-native date semantics are enforced on `CanonicalFinancialPeriod`. The project has one application SQLite database and no alternate production backend; cross-database equivalence is not a project acceptance requirement. SQLite partial unique indexes provide database-level duplicate rejection across connections; the new test is not a performance/concurrency stress benchmark. No operational DB was opened, migrated or written.
 
 **Latest-revision owner verification — one batch only:**
-```powershellpytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py
+```powershell
+pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py
 ```
 The earlier 19-pass result must not be attributed to this expanded revision. Task 017 and W1 remain PARTIAL/OPEN until this consolidated run is recorded and the W1 closure matrix is reconciled. No Task 017 numbered AC denominator is invented.
 
@@ -8982,6 +8997,7 @@ The full-suite step in run 50685265790 completed with 43 failed / 2747 passed / 
 No operational database, backup, snapshot, WAL/SHM, project DB path, or owner data was opened. No migration, DDL/DML on a project DB, restore, Recovery, or data-invariant execution occurred. The API accepts only in-memory connections or files under its private synthetic temp namespace; attached databases and arbitrary file paths fail closed before query_only is changed. The CLI creates and removes its own fixture and accepts no user-supplied path.
 
 **Gate disposition:** Task 039 is DONE only as a synthetic prototype. G1–G10 are not closed by this task; Phase B remains NOT READY; historical-v9 v28 forward-upgrade hold remains unchanged. Ordinary application use and existing data remain unaffected.
+
 **Dashboard after closure:** 13 DONE / 26 PARTIAL / 0 OPEN across 39 Tasks. Weighted progress = (13 + 0.5 × 26) / 39 = 66.67% (≈67%).
 
 ### §9.339 — Final CI result addendum
@@ -8989,6 +9005,7 @@ No operational database, backup, snapshot, WAL/SHM, project DB path, or owner da
 The dedicated focused step on commit 2f12786b8debfa022d732399467db84c4bf9d5f9 completed with **14 passed, 13 warnings in 0.11s** using the exact command pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py. All 14 test names also passed when included in the subsequent full-suite step.
 
 The full repository suite on the same commit completed with **43 failed, 2747 passed, 13 warnings, 45 errors in 40.02s**. Failures are in other test areas, including legacy migration-head assertions and Company/readiness fixtures; no baseline run of the parent revision was made, so they are not classified as pre-existing. Repository-wide CI remains non-green. The focused Task 039 acceptance command is green and the failures do not originate from the Task 039 test module.
+
 
 ## §9.340 — Task 040 · DB-TEST-001 — Current Migration Head and Company Pre-registration Test Reconciliation (2026-12-21)
 
@@ -9991,6 +10008,7 @@ This should be performed by the owner locally with the backup path, then the out
 ---
 
 ### Absorbed: DB_DES_058_PHASE_B_SYNTHETIC_SCHEMA_INVENTORY_IMPLEMENTATION_TASK_PROPOSAL_2026-12-21.md
+
 # DB-DES-058 — Phase B Synthetic Schema Inventory Implementation Task Proposal
 
 تاریخ: 2026-12-21  
