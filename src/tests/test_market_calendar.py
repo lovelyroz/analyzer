@@ -152,6 +152,7 @@ def test_default_equity_calendar_records_known_partial_1405_closures_only():
     assert calendar.classify(1405, 10, 16) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
     assert calendar.classify(1405, 11, 4) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
     assert calendar.classify(1405, 12, 19) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
+    assert calendar.classify(1405, 12, 29) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
     # The year is not declared complete: ordinary potential sessions remain unresolved.
     assert calendar.classify(1405, 10, 5) == CalendarStatus.CALENDAR_COVERAGE_UNVERIFIED
     assert calendar.classify_explicit_zero_trade(1405, 10, 5) == "UNRESOLVED_CALENDAR_COVERAGE"
