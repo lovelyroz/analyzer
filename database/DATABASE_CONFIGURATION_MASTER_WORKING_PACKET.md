@@ -10690,3 +10690,15 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
 - Added persistence, schema, and API regression coverage for durable no-trade evidence with zero canonical price rows.
 - CI for code head `0ff27bf2cc3ad3970573766af214a05d06263779`: **3,019 passed in 82.32 seconds**; all targeted workflow groups and the full test suite passed.
 - No database migration, local/development/production database access or write, or live TSETMC request was performed. PR #12 remains draft and unmerged.
+
+
+## §9.396 — Owner-approved two-stage industry price extraction and import (2026-12-28)
+
+- Owner approved replacing direct extraction-to-database with a two-stage workflow. This section supersedes the runtime design described in §§9.385, 9.387, and 9.388 for new extraction operations; earlier entries remain as historical implementation evidence.
+- **Stage 1 — CSV extraction only:** call the exact owner-tested `finpy_tse.Get_Price_History` entrypoint and keyword arguments from `stock_price_history.py`. Obtain all active symbols dynamically from the selected industry. Export actual returned price rows to an industry CSV. This stage is read-only with respect to the database: no extraction audit, review queue, symbol state, industry watermark, or MarketDaily writes.
+- Incremental start is derived from imported canonical data only: for each symbol with MarketDaily history, request from the day after its latest imported Jalali price date; use the operator-supplied initial date only when that symbol has no imported price history. An exported but not imported CSV does not advance progress and may be downloaded again.
+- End date remains Tehran-local current date minus two Gregorian calendar days. No exchange calendar inference, synthetic no-trade rows, or forward-filled prices are permitted. Empty/ambiguous provider output remains unresolved and is not labelled confirmed no-trade.
+- **Stage 2 — grouped CSV import:** the desktop UI accepts multiple `*_price_history.csv` files in one operation. The API validates archive paths, file names, CSV structure, row values, and all source files before canonical persistence. Files are normalized into one batch and submitted to the existing market ingestion transaction.
+- Any duplicate inside one file, across selected files, or against an existing MarketDaily company/Jalali-date key rejects the complete batch. No partial insert, upsert, or overwrite is permitted. If all checks pass, the complete selected set is committed in one database transaction. Price corrections remain on the separate audited correction workflow.
+- PR #12's extraction-state/audit tables and prior extraction evidence are retained for historical compatibility; the new two-stage flow does not write to those tables. No schema migration is required for this redesign.
+- PR #13 is being revised on branch `fix/use-stock-price-history-script`; it remains open and in draft pending full CI. No merge approval has been given. No live provider request, database migration, or production database write was performed for this redesign.
