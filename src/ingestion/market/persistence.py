@@ -99,7 +99,22 @@ def _record_extraction_audit(session: Session, outcome: IndustryAcquisition) -> 
             persistence_status="NOT_ATTEMPTED",
             detail=(item.detail or getattr(item.provider_result, "detail", None)),
         ))
-        if item.status not in RESOLVED_STATUSES:
+        if item.status in RESOLVED_STATUSES:
+            # Preserve the review history, but close matching open work once
+            # this exact interval has subsequently become fully resolved.
+            prior_reviews = session.query(MarketExtractionReviewItem).filter_by(
+                industry_id=outcome.industry_id,
+                company_id=item.company_id,
+                start_year=symbol_start[0], start_month=symbol_start[1], start_day=symbol_start[2],
+                end_year=symbol_end[0], end_month=symbol_end[1], end_day=symbol_end[2],
+                status="OPEN",
+            ).all()
+            for prior in prior_reviews:
+                prior.status = "RESOLVED"
+                prior.resolved_at = _now()
+                prior.resolved_by = "SYSTEM_AUTOMATED_EXTRACTION"
+                prior.resolution_note = "The requested interval was subsequently resolved by a complete provider/calendar result."
+        else:
             existing = session.query(MarketExtractionReviewItem).filter_by(
                 industry_id=outcome.industry_id,
                 company_id=item.company_id,
@@ -247,6 +262,12 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             audit_row = result_by_company.get(symbol.company_id)
             if audit_row:
                 audit_row.persistence_status = "COMPLETED"
+
+        for symbol in outcome.symbols:
+            if symbol.status not in RESOLVED_STATUSES:
+                audit_row = result_by_company.get(symbol.company_id)
+                if audit_row:
+                    audit_row.persistence_status = "BLOCKED_EXTRACTION"
 
         # Watermark advances only when every expected symbol has been resolved
         # and persisted; partial successes keep their per-symbol progress only.
