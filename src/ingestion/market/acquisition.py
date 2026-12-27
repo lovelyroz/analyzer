@@ -161,7 +161,7 @@ def acquire_industry(
         results.append(SymbolAcquisition(
             company_id=company_id, ticker=ticker,
             start_date=start_text, end_date=end_text,
-            status="RESOLVED", provider_result=fetched, coverage=None,
+            status="RESOLVED", provider_result=fetched,
         ))
 
     resolved = sum(item.status in {"RESOLVED", "UP_TO_DATE"} for item in results)
