@@ -32,6 +32,8 @@ class OhlcRow:
     line_no: int
     source_name: Optional[str] = None
     source_jalali_date: Optional[str] = None
+    source_final: Optional[str] = None
+    source_market: Optional[str] = None
 
 
 @dataclass
