@@ -245,9 +245,12 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
     # Mark extraction audit and persist a rejected status without touching prices.
     if invalid_detail:
         for record in result_rows:
-            record.persistence_status = (
-                "REJECTED_DUPLICATE" if "DUPLICATE" in invalid_detail else "REJECTED_INVALID"
-            )
+            if record.classification not in RESOLVED_STATUSES:
+                record.persistence_status = "BLOCKED_EXTRACTION"
+            else:
+                record.persistence_status = (
+                    "REJECTED_DUPLICATE" if "DUPLICATE" in invalid_detail else "REJECTED_INVALID"
+                )
         run = session.get(MarketExtractionRun, run_id)
         run.persistence_status = (
             "REJECTED_DUPLICATE" if "DUPLICATE" in invalid_detail else "REJECTED_INVALID"
