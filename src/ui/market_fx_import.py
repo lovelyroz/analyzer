@@ -310,19 +310,23 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
             ).decode("utf-8"))
         except Exception:
             failed = []
+        try:
+            failed_count = int(headers.get("x-failed-symbols-count", str(len(failed))))
+        except ValueError:
+            failed_count = len(failed)
         message = (
             f"وضعیت استخراج: {status}\n"
             f"بازه: {date_range}\n"
             f"نمادهای تعیین‌تکلیف‌شده: {resolved} از {expected}\n"
             f"ردیف‌های دانلودشده: {rows}\n"
-            f"نمادهای ناموفق/نیازمند بررسی: {len(failed)}\n"
+            f"نمادهای ناموفق/نیازمند بررسی: {failed_count}\n"
             f"فایل ذخیره‌شده: {output_path}\n\n"
             "هیچ تغییری در دیتابیس انجام نشد."
         )
         if failed:
             message += "\n\nنمادهای ناموفق:\n" + "\n".join(str(item) for item in failed[:30])
-            if len(failed) > 30:
-                message += f"\n... و {len(failed) - 30} نماد دیگر"
+            if failed_count > min(len(failed), 30):
+                message += f"\n... و {failed_count - min(len(failed), 30)} نماد دیگر"
         messagebox.showinfo("نتیجه استخراج قیمت بازار", message, parent=root)
 
     threading.Thread(target=perform_request, daemon=True).start()
