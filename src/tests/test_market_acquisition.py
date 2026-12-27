@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from src.core.database import Base
 from src.ingestion.market.acquisition import acquire_industry, extraction_end_date
-from src.ingestion.market.tsetmc_provider import StrictSymbolResult
+from src.ingestion.market.provider_adapter import ProviderSymbolResult
 from src.models.entity import Company, Industry
 from src.models.market_extraction import (
     MarketIndustryExtractionState,
@@ -58,7 +58,7 @@ def test_industry_acquisition_uses_symbol_progress_and_only_active_companies():
         def provider(ticker, start_date, end_date):
             assert not session.in_transaction()
             calls.append((ticker, start_date, end_date))
-            return StrictSymbolResult(ticker, "PROVIDER_ERROR", detail="test timeout")
+            return ProviderSymbolResult(ticker, "PROVIDER_ERROR", detail="test timeout")
 
         result = acquire_industry(
             session,
@@ -111,7 +111,7 @@ def test_successful_provider_interval_does_not_require_calendar_day_coverage():
             assert end_date == "1405-10-07"
             # A valid provider response may contain only actual price dates.
             # Missing calendar dates are not interpreted or required.
-            return StrictSymbolResult(
+            return ProviderSymbolResult(
                 ticker, "SUCCESS",
                 rows=[SimpleNamespace(
                     jalali_year=1405, jalali_month=10, jalali_day=1,
