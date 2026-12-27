@@ -10753,9 +10753,9 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
   - `GET /api/v1/market-extraction/runs/{run_id}`
   - `GET /api/v1/market-extraction/review-queue`
 - Execution and review endpoints require the existing `market.correction` permission. A run is initiated only by an explicit API/UI action; there is no automatic background or startup extraction.
-- Added matching `ApiClient` methods and desktop menu actions to select an industry, supply the initial Jalali date, explicitly confirm TSETMC network access, inspect run outcomes, and view open review items.
+- Added matching `ApiClient` methods and desktop menu actions to select an industry, supply the initial Jalali date, explicitly confirm TSETMC network access, inspect run outcomes, and view open review items. The desktop request runs on a worker thread with a bounded 30-minute HTTP timeout so a long industry run does not freeze the Tk event loop.
 - The API constructs an empty/unverified `IranExchangeCalendar` by default. This is intentionally fail-closed: until reviewed year-specific closure coverage is supplied, missing dates and zero-trade observations that depend on that coverage remain unresolved and do not advance progress or become synthetic MarketDaily rows.
-- The acquisition planner now releases its read transaction before provider network I/O and requires a clean dedicated session.
+- The acquisition planner now snapshots primitive company/progress values, requires a clean dedicated session, and releases its read transaction before provider network I/O. This avoids holding a SQLite read transaction while the external provider responds.
 
 ### Tests and operational boundaries
 
