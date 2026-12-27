@@ -1,11 +1,24 @@
 
 
-## §9.390 — End-to-end extraction workflow CI verification (2026-12-27)
+## §9.391 — Partial sourced 1405 equity-market closure ledger (2026-12-27)
 
-- Latest branch head at verification: `e09ce40d367c6a13b4a5f92e4ef1b056f8439534`.
-- GitHub Actions run ID: `52080748806`; workflow job ID: `161036636347`; job conclusion: `success`.
-- Full test suite: **3,025 passed in 64.07 seconds**. All three targeted workflow groups also completed successfully.
-- The run verifies the durable persistence service, API routes, desktop integration, migration schema contracts, provider/calendar/acquisition behavior, and existing regression suite at the tested commit. The final head differs only by a documentation-only update after that run.
-- PR #12 remains open, draft, and unmerged.
-- No migration was executed against any local, development, or production database. No live TSETMC request was made. No database was accessed or changed.
-- Remaining release blocker: curated, sourced, complete year-specific Iranian exchange closure coverage. The default calendar intentionally remains unverified and fail-closed; ambiguous intervals cannot be resolved and the corresponding watermark cannot advance until the ledger is reviewed and supplied.
+### Source findings
+
+- The stock market's extended suspension began on 1404-12-09; trading in shares resumed on 1405-02-29. The dated reopening report is recorded at `https://www.iranintl.com/202605191805`. This is equity-market evidence; it must not be generalized to every commodity or other capital-market instrument.
+- The Council-approved market suspension for 1405-04-13, 1405-04-14, and 1405-04-15 is reported at `https://www.tasnimnews.ir/fa/news/1405/04/10/3630449/`.
+- The closure of all exchanges on 1405-10-01 following the nationwide closure decree is reported at `https://newsmedia.tasnimnews.ir/fa/news/1405/09/30/3778352/`.
+- The 1405-01-08 through 1405-01-11 notice concerned equities and derivatives being suspended while some commodity-backed instruments continued operating; it reinforces that calendar scope must be the equity market, not all instruments. Reference: `https://s4.soumashop.ir/news/6784657/`.
+
+### Implementation
+
+- Added `reviewed_partial_1405_equity_closures()` in `src/ingestion/market/calendar.py`.
+- The built-in equity calendar records the 1405-01-01 through 1405-02-28 suspension interval (the market reopening was reported for 1405-02-29), 1405-04-13..15, and 1405-10-01.
+- API industry extraction now uses `IranExchangeCalendar.for_equity_market()`, so these individually sourced dates are treated as known non-sessions.
+- The 1405 annual coverage flag remains explicitly `complete=False`. Other potential sessions remain calendar-unverified; missing provider rows and zero-trade observations still cannot be promoted to confirmed no-trade. No watermark may advance across unresolved dates.
+- Added a regression test for the partial 1405 ledger and the fail-closed behavior on an ordinary date outside the curated closures.
+
+### Limits and verification
+
+- This is a partial ledger, not a complete official annual calendar. The sources include reporting of exchange decisions, not a machine-readable authoritative historical calendar. Do not mark 1405 complete based on these entries.
+- CI is running for the new calendar changes; results are pending.
+- No live provider request, database migration, or database write was performed.
