@@ -8,6 +8,7 @@ entire proposed industry batch; no upsert is performed.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 from decimal import Decimal
 from typing import Iterable
 
@@ -129,6 +130,10 @@ def _record_extraction_audit(session: Session, outcome: IndustryAcquisition) -> 
             end_year=symbol_end[0], end_month=symbol_end[1], end_day=symbol_end[2],
             classification=item.status,
             rows_downloaded=len(getattr(item.provider_result, "rows", ()) or ()),
+            zero_trade_observations_json=json.dumps(
+                [list(day) for day in (getattr(item.provider_result, "zero_trade_observations", ()) or ())],
+                separators=(",", ":"),
+            ),
             last_price_year=last_price[0] if last_price else None,
             last_price_month=last_price[1] if last_price else None,
             last_price_day=last_price[2] if last_price else None,
@@ -149,7 +154,7 @@ def _record_extraction_audit(session: Session, outcome: IndustryAcquisition) -> 
                 prior.status = "RESOLVED"
                 prior.resolved_at = _now()
                 prior.resolved_by = "SYSTEM_AUTOMATED_EXTRACTION"
-                prior.resolution_note = "The requested interval was subsequently resolved by a complete provider/calendar result."
+                prior.resolution_note = "The requested interval was subsequently resolved by a valid provider response."
         else:
             existing = session.query(MarketExtractionReviewItem).filter_by(
                 industry_id=outcome.industry_id,
