@@ -99,6 +99,7 @@ def test_industry_csv_export_is_read_only_and_uses_provider_rows(extraction_api)
                         "open_price": None, "high_price": None, "low_price": None,
                         "close_price": 123, "volume": 10, "value": 1230,
                         "trade_count": 2, "source_name": "Test Company",
+                        "source_final": "122", "source_market": "فرابورس",
                     })()],
                 ),
             ),),
@@ -115,6 +116,8 @@ def test_industry_csv_export_is_read_only_and_uses_provider_rows(extraction_api)
     assert response.headers["x-rows-downloaded"] == "1"
     assert b"EXTRACT1" in response.content
     assert b"1405-01-02" in response.content
+    assert b"122" in response.content
+    assert "فرابورس".encode("utf-8") in response.content
 
     with factory() as session:
         assert session.query(MarketDaily).count() == 0
