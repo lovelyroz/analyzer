@@ -32,3 +32,13 @@
 - An earlier intermediate run #5019 had one unrelated existing Excel template matching hash assertion failure (3,024 passed); subsequent full runs #5020 and #5021 passed. Do not treat the transient failure as a current failure.
 - The partial 1405 equity closure ledger remains explicitly incomplete. No evidence supports declaring the entire annual exchange calendar complete. The runtime therefore continues to fail closed for unverified sessions.
 - No live TSETMC request, real database migration, or database write was performed. PR #12 remains draft, open, and unmerged.
+
+
+## §9.393 — Final 1405 national-holiday calendar mapped into equity closures (2026-12-27)
+
+- Reviewed the final 1405 national calendar prepared by the Calendar Center of the University of Tehran Institute of Geophysics: `https://www.avazehgostar.com/file/pdf/calendar_1405`.
+- Mapped all 26 official national public-holiday dates into the 1405 equity-calendar closure ledger, including dates that overlap the previously recorded extended equity suspension or the Thursday/Friday weekly closure.
+- Retained separate provenance for the exceptional 1405-10-01 all-exchanges closure: `https://newsmedia.tasnimnews.ir/fa/news/1405/09/30/3778352/`.
+- The annual coverage flag remains `complete=False`. A national holiday calendar does not establish that every extraordinary exchange-specific closure or session change has been captured. No unverified date can be classified as no-trade, and the watermark cannot advance through unresolved sessions.
+- Added regression assertions for representative official holidays across the year, including 1405-03-06, 1405-04-03, 1405-06-08, 1405-10-02, 1405-10-16, 1405-11-04, 1405-12-19, and 1405-12-29.
+- CI for the final date-list correction is pending at time of this entry. No live provider request, database migration, or database write was performed.
