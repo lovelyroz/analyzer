@@ -15,8 +15,8 @@ import jdatetime
 from sqlalchemy.orm import Session
 
 from src.ingestion.market.tsetmc_provider import (
-    StrictSymbolResult,
-    fetch_tsetmc_symbol_history,
+    ProviderSymbolResult,
+    fetch_symbol_history,
 )
 from src.models.entity import Company, Industry
 from src.models.market_extraction import (
