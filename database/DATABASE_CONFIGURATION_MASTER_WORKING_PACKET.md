@@ -22,3 +22,13 @@
 - This is a partial ledger, not a complete official annual calendar. The sources include reporting of exchange decisions, not a machine-readable authoritative historical calendar. Do not mark 1405 complete based on these entries.
 - CI is running for the new calendar changes; results are pending.
 - No live provider request, database migration, or database write was performed.
+
+
+## §9.392 — Partial 1405 equity calendar CI completion (2026-12-27)
+
+- Latest calendar implementation CI run: GitHub Actions run `52081908655`, run number `5021`, job `161040447549`, conclusion `success`.
+- Full test suite: **3,026 passed in 87.03 seconds**. Targeted workflow groups also passed: 14, 204, and 26 tests respectively.
+- Tested code head: `f6fd66b2647cb3de13ae0d7c275b0882d28df505`. Subsequent branch-head update was documentation-only; PR #12 head currently advances beyond this tested SHA.
+- An earlier intermediate run #5019 had one unrelated existing Excel template matching hash assertion failure (3,024 passed); subsequent full runs #5020 and #5021 passed. Do not treat the transient failure as a current failure.
+- The partial 1405 equity closure ledger remains explicitly incomplete. No evidence supports declaring the entire annual exchange calendar complete. The runtime therefore continues to fail closed for unverified sessions.
+- No live TSETMC request, real database migration, or database write was performed. PR #12 remains draft, open, and unmerged.
