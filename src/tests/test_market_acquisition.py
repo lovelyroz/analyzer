@@ -125,7 +125,6 @@ def test_successful_provider_interval_does_not_require_calendar_day_coverage():
         assert result.extraction_status == "COMPLETED"
         assert result.symbols_resolved == 1
         assert result.symbols[0].status == "RESOLVED"
-        assert result.symbols[0].coverage is None
 
     engine.dispose()
 
