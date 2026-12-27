@@ -33,6 +33,11 @@ def test_market_extraction_state_migration_creates_expected_tables_and_foreign_k
             for column in inspect(connection).get_columns("market_extraction_runs")
         }
         assert {"extraction_status", "persistence_status", "industry_id", "industry_watermark_advanced"}.issubset(columns)
+        symbol_result_columns = {
+            column["name"]
+            for column in inspect(connection).get_columns("market_extraction_symbol_results")
+        }
+        assert "zero_trade_observations_json" in symbol_result_columns
 
         fk_errors = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
         assert fk_errors == []
