@@ -45,7 +45,6 @@ class SymbolAcquisition:
     end_date: str
     status: str
     provider_result: StrictSymbolResult | None
-    coverage: object | None
     detail: str | None = None
 
 
@@ -136,7 +135,7 @@ def acquire_industry(
             results.append(SymbolAcquisition(
                 company_id=company_id, ticker=ticker,
                 start_date=start_text, end_date=end_text,
-                status="UP_TO_DATE", provider_result=None, coverage=None,
+                status="UP_TO_DATE", provider_result=None,
             ))
             continue
 
@@ -151,7 +150,7 @@ def acquire_industry(
             results.append(SymbolAcquisition(
                 company_id=company_id, ticker=ticker,
                 start_date=start_text, end_date=end_text,
-                status=fetched.status, provider_result=fetched, coverage=None,
+                status=fetched.status, provider_result=fetched,
                 detail=fetched.detail,
             ))
             continue
