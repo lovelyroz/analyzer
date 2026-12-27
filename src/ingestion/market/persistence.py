@@ -254,6 +254,7 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
         )
         run.rows_duplicated = duplicate_count
         run.error_detail = invalid_detail
+        run.finished_at = _now()
         session.commit()
         return {
             "run_id": run_id, "extraction_status": outcome.extraction_status,
@@ -293,10 +294,20 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
                 )
                 session.add(state)
             state.industry_id = outcome.industry_id
-            state.resolved_year, state.resolved_month, state.resolved_day = resolved
+            current_resolved = (
+                (state.resolved_year, state.resolved_month, state.resolved_day)
+                if state.resolved_year is not None else None
+            )
+            if current_resolved is None or current_resolved < resolved:
+                state.resolved_year, state.resolved_month, state.resolved_day = resolved
             state.last_outcome = symbol.status
             if last_price:
-                state.last_price_year, state.last_price_month, state.last_price_day = last_price
+                current_price = (
+                    (state.last_price_year, state.last_price_month, state.last_price_day)
+                    if state.last_price_year is not None else None
+                )
+                if current_price is None or current_price < last_price:
+                    state.last_price_year, state.last_price_month, state.last_price_day = last_price
 
             audit_row = result_by_company.get(symbol.company_id)
             if audit_row:
@@ -333,6 +344,7 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             "PARTIAL" if candidates or outcome.symbols_resolved else "NO_ROWS"
         )
         run.rows_inserted = len(inserted)
+        run.finished_at = _now()
         session.flush()
         session.commit()
         return {
@@ -359,6 +371,7 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
         if run is not None:
             run.persistence_status = status
             run.error_detail = detail
+            run.finished_at = _now()
             run.rows_duplicated = max(1, duplicate_count) if is_duplicate else 0
             for record in session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id):
                 if record.classification in RESOLVED_STATUSES:
@@ -377,6 +390,7 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
         if run is not None:
             run.persistence_status = "FAILED"
             run.error_detail = f"PERSISTENCE_FAILED:{type(exc).__name__}"
+            run.finished_at = _now()
             for record in session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id):
                 if record.classification in RESOLVED_STATUSES:
                     record.persistence_status = "FAILED"
