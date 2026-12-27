@@ -83,6 +83,53 @@ def test_industry_acquisition_uses_symbol_progress_and_only_active_companies():
     engine.dispose()
 
 
+def test_successful_provider_interval_does_not_require_calendar_day_coverage():
+    from types import SimpleNamespace
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(
+        engine,
+        tables=[
+            Industry.__table__, Company.__table__,
+            MarketIndustryExtractionState.__table__,
+            MarketSymbolExtractionState.__table__,
+        ],
+    )
+    with Session(engine) as session:
+        session.add(Industry(
+            industry_id=1, industry_code="TEST", industry_name="Test Industry",
+        ))
+        session.flush()
+        session.add(Company(
+            company_id=1, ticker="AAA", company_name="Active",
+            industry_id=1, status="ACTIVE", is_active=True,
+        ))
+        session.commit()
+
+        def provider(ticker, start_date, end_date):
+            assert start_date == "1405-10-01"
+            assert end_date == "1405-10-07"
+            # A valid provider response may contain only actual price dates.
+            # Missing calendar dates are not interpreted or required.
+            return StrictSymbolResult(
+                ticker, "SUCCESS",
+                rows=[SimpleNamespace(
+                    jalali_year=1405, jalali_month=10, jalali_day=1,
+                )],
+            )
+
+        result = acquire_industry(
+            session, 1, initial_start_date="1405-10-01",
+            provider=provider, today=date(2026, 12, 30),
+        )
+        assert result.extraction_status == "COMPLETED"
+        assert result.symbols_resolved == 1
+        assert result.symbols[0].status == "RESOLVED"
+        assert result.symbols[0].coverage is None
+
+    engine.dispose()
+
+
 def test_industry_acquisition_does_not_call_provider_when_symbol_is_up_to_date():
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(
@@ -116,7 +163,6 @@ def test_industry_acquisition_does_not_call_provider_when_symbol_is_up_to_date()
             session,
             1,
             initial_start_date="1405-01-01",
-            calendar=IranExchangeCalendar(),
             provider=provider,
             today=date(2026, 12, 26),
         )
