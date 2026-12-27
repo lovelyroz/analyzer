@@ -10,7 +10,7 @@ from src.api.app import create_app
 from src.api.dependencies import get_db
 from src.authentication import create_initial_admin
 from src.ingestion.market.acquisition import IndustryAcquisition, SymbolAcquisition
-from src.ingestion.market.tsetmc_provider import StrictSymbolResult
+from src.ingestion.market.provider_adapter import ProviderSymbolResult
 from src.migrations.runner import MigrationRunner
 from src.models.entity import Company, Industry
 from src.models.market_extraction import MarketExtractionReviewItem, MarketExtractionRun
@@ -88,7 +88,7 @@ def test_industry_run_persists_audit_and_review_queue_without_live_provider(extr
                 start_date="1405-01-01",
                 end_date="1405-01-03",
                 status="PROVIDER_ERROR",
-                provider_result=StrictSymbolResult(
+                provider_result=ProviderSymbolResult(
                     "EXTRACT1", "PROVIDER_ERROR", detail="TEST_PROVIDER_UNAVAILABLE"
                 ),
                 detail="TEST_PROVIDER_UNAVAILABLE",
@@ -138,7 +138,7 @@ def test_industry_run_exposes_explicit_zero_trade_dates_without_price_rows(extra
                 start_date="1405-01-01",
                 end_date="1405-01-03",
                 status="RESOLVED",
-                provider_result=StrictSymbolResult(
+                provider_result=ProviderSymbolResult(
                     "EXTRACT1", "SUCCESS",
                     zero_trade_observations=[(1405, 1, 2), (1405, 1, 3)],
                 ),
