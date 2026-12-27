@@ -42,3 +42,29 @@
 - The annual coverage flag remains `complete=False`. A national holiday calendar does not establish that every extraordinary exchange-specific closure or session change has been captured. No unverified date can be classified as no-trade, and the watermark cannot advance through unresolved sessions.
 - Added regression assertions for representative official holidays across the year, including 1405-03-06, 1405-04-03, 1405-06-08, 1405-10-02, 1405-10-16, 1405-11-04, 1405-12-19, and 1405-12-29.
 - CI for the final date-list correction is pending at time of this entry. No live provider request, database migration, or database write was performed.
+
+
+## §9.394 — Owner decision: market-price extraction is calendar-independent (2026-12-27)
+
+### Decision
+
+- Owner explicitly directed that automated market-price extraction must not depend on exchange calendars, weekly closures, public-holiday lists, or ad-hoc closure notices.
+- No attempt is made to classify a date with no returned price row as a holiday, non-session, or confirmed no-trade. Missing dates simply have no canonical price row.
+- A successful, structurally valid provider response for the requested interval is sufficient to resolve that symbol's acquisition interval. Provider transport errors, invalid/ambiguous responses, and empty/ambiguous responses remain unresolved and enter the existing review workflow.
+- Explicit zero-trade observations may be retained by the transport adapter as provider diagnostics, but they do not create synthetic MarketDaily rows.
+- No forward-filled prices or synthetic non-session rows are created.
+- Per-symbol progress advances only after successful atomic canonical persistence. The industry watermark advances only when every expected active symbol is resolved and persisted. Duplicate-containing batches remain atomically rejected; no upsert/overwrite is allowed.
+
+### Implementation changes on PR #12
+
+- Removed calendar-based daily coverage validation from acquisition.
+- Removed the exchange-calendar parameter from industry acquisition and its API route.
+- The desktop confirmation now explains that extraction is calendar-independent and dates without returned records remain absent.
+- Removed the calendar classifier and its calendar-specific tests; added an acquisition regression test proving that a valid provider response with sparse actual price dates resolves without a calendar.
+- Existing provider failures, malformed responses, ambiguous symbols, and empty responses still fail closed into review; this decision does not equate transport failure or ambiguous empty data with a successful response.
+- Existing TSETMC request cutoff (Tehran today minus two calendar days), independent per-symbol progress, per-industry watermark, atomic persistence, duplicate rejection, and audited extraction outcomes remain unchanged.
+
+### Verification and operational boundaries
+
+- CI for the calendar-independent change is pending; no passing result is claimed until GitHub Actions completes.
+- No live TSETMC request was made. No database migration or database access/write was performed. PR #12 remains draft and unmerged.
