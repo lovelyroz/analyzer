@@ -72,7 +72,7 @@ def acquire_industry(
     industry_id: int,
     *,
     initial_start_date: str,
-    provider: Callable[..., ProviderSymbolResult] = fetch_tsetmc_symbol_history,
+    provider: Callable[..., ProviderSymbolResult] = fetch_symbol_history,
     today: date | None = None,
 ) -> IndustryAcquisition:
     """Acquire every active company in one industry without persisting anything."""
@@ -199,7 +199,7 @@ def acquire_all_industries(
     session: Session,
     *,
     initial_start_date: str,
-    provider: Callable[..., ProviderSymbolResult] = fetch_tsetmc_symbol_history,
+    provider: Callable[..., ProviderSymbolResult] = fetch_symbol_history,
     today: date | None = None,
 ) -> tuple[IndustryAcquisition, ...]:
     """Run each industry independently; one industry's failure does not stop others."""
