@@ -10731,3 +10731,35 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
 - Full GitHub Actions run #4989 passed: **3,017 tests passed in 60.70 seconds**. The three targeted workflow groups also passed.
 - CI SHA: `e9382f950579f01cba8d4e5e1d4071632a4f163b`.
 - PR #12 remains draft and unmerged. No database migration was executed and no development or production database was accessed or changed.
+
+
+## §9.389 — Durable extraction persistence and desktop/API execution path (2026-12-27)
+
+### Persistence service
+
+- Added `src/ingestion/market/persistence.py`.
+- Extraction-run and per-symbol audit records are committed independently before canonical MarketDaily persistence, so a later persistence rejection does not erase provider outcomes.
+- Unresolved symbol intervals create or update an open manual-review item. A later fully resolved result closes the matching interval's open review item while preserving its history.
+- Only fully resolved symbols are candidates for MarketDaily persistence. Candidate dates, numeric precision/ranges, volume/trade-count types, company/industry identity, and ticker identity are validated before writes.
+- Duplicate economic keys within the proposed industry batch or already present in MarketDaily reject the entire batch. No MarketDaily rows are inserted, no per-symbol progress advances, and no industry watermark advances.
+- MarketDaily rows, per-symbol resolved-through progress, and the industry watermark share one transaction. Per-symbol and industry dates never regress. The run audit records whether the watermark actually advanced and when persistence finished.
+- A concurrency-time unique constraint conflict is classified as a duplicate; other integrity or persistence failures remain failures rather than being mislabeled as duplicates.
+- Extraction outcomes remain committed if the second transaction fails.
+
+### API and desktop integration
+
+- Added authenticated API routes in `src/api/routes/market_extraction.py`:
+  - `POST /api/v1/market-extraction/industries/{industry_id}/run`
+  - `GET /api/v1/market-extraction/runs/{run_id}`
+  - `GET /api/v1/market-extraction/review-queue`
+- Execution and review endpoints require the existing `market.correction` permission. A run is initiated only by an explicit API/UI action; there is no automatic background or startup extraction.
+- Added matching `ApiClient` methods and desktop menu actions to select an industry, supply the initial Jalali date, explicitly confirm TSETMC network access, inspect run outcomes, and view open review items.
+- The API constructs an empty/unverified `IranExchangeCalendar` by default. This is intentionally fail-closed: until reviewed year-specific closure coverage is supplied, missing dates and zero-trade observations that depend on that coverage remain unresolved and do not advance progress or become synthetic MarketDaily rows.
+- The acquisition planner now releases its read transaction before provider network I/O and requires a clean dedicated session.
+
+### Tests and operational boundaries
+
+- Added persistence tests for complete success, partial extraction, duplicate rejection (database and in-batch), and non-regression of existing symbol/industry watermarks.
+- Added API tests for durable run/review audit, permission enforcement, and unknown industry handling; the provider is mocked and no live TSETMC request is made.
+- CI is running for the latest branch changes; final result will be recorded after completion.
+- No migration was executed against a development or production database. No live provider request was performed. PR #12 remains draft and unmerged.
