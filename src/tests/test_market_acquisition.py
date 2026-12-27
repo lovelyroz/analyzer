@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 
 from src.core.database import Base
 from src.ingestion.market.acquisition import acquire_industry, extraction_end_date
-from src.ingestion.market.calendar import IranExchangeCalendar
 from src.ingestion.market.tsetmc_provider import StrictSymbolResult
 from src.models.entity import Company, Industry
 from src.models.market_extraction import (
@@ -65,7 +64,6 @@ def test_industry_acquisition_uses_symbol_progress_and_only_active_companies():
             session,
             1,
             initial_start_date="1405-01-01",
-            calendar=IranExchangeCalendar(),
             provider=provider,
             today=date(2026, 12, 26),
         )
