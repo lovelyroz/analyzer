@@ -83,6 +83,8 @@ def acquire_industry(
     today: date | None = None,
 ) -> IndustryAcquisition:
     """Acquire every active company in one industry without persisting anything."""
+    if session.new or session.dirty or session.deleted:
+        raise ValueError("DEDICATED_CLEAN_SESSION_REQUIRED")
     initial = jdatetime.date.fromgregorian(date=_jalali_to_gregorian(initial_start_date))
     end_text = extraction_end_date(today=today)
     end = jdatetime.date.fromgregorian(date=_jalali_to_gregorian(end_text))
