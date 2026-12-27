@@ -71,7 +71,6 @@ def test_invalid_jalali_date_fails_closed():
     assert calendar.classify(1405, 12, 30) == CalendarStatus.INVALID_DATE
 
 
-
 def test_coverage_accepts_explicit_zero_trade_only_on_reviewed_potential_session():
     calendar = IranExchangeCalendar(
         year_coverage={
@@ -135,3 +134,16 @@ def test_price_row_on_weekly_closure_is_a_provider_calendar_contradiction():
     )
     assert result.complete is False
     assert result.contradictory_dates == ((1405, 10, 3),)
+
+
+def test_default_equity_calendar_records_known_partial_1405_closures_only():
+    calendar = IranExchangeCalendar.for_equity_market()
+    assert calendar.classify(1405, 1, 1) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
+    assert calendar.classify(1405, 2, 28) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
+    assert calendar.classify(1405, 4, 13) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
+    assert calendar.classify(1405, 4, 14) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
+    assert calendar.classify(1405, 4, 15) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
+    assert calendar.classify(1405, 10, 1) == CalendarStatus.CONFIRMED_EXCHANGE_CLOSED
+    # The year is not declared complete: ordinary potential sessions remain unresolved.
+    assert calendar.classify(1405, 10, 5) == CalendarStatus.CALENDAR_COVERAGE_UNVERIFIED
+    assert calendar.classify_explicit_zero_trade(1405, 10, 5) == "UNRESOLVED_CALENDAR_COVERAGE"
