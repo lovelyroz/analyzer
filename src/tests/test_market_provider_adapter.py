@@ -100,3 +100,36 @@ def test_csv_duplicate_diagnostics_are_not_counted_as_invalid_rows():
     assert duplicates == 1
     assert invalid == 1
     assert codes == ["ROW_1_IN_BATCH_DUPLICATE_KEY", "ROW_2_INVALID_JALALI_DATE"]
+
+
+
+def test_default_provider_uses_exact_stock_price_history_finpy_entrypoint(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    calls = []
+    expected = sample_frame()
+
+    def get_price_history(**kwargs):
+        calls.append(kwargs)
+        return expected
+
+    monkeypatch.setitem(
+        sys.modules,
+        "finpy_tse",
+        SimpleNamespace(Get_Price_History=get_price_history),
+    )
+
+    result = fetch_symbol_history("سامان", "1405-01-01", "1405-01-10")
+
+    assert result.status == "SUCCESS"
+    assert len(result.rows) == 1
+    assert calls == [{
+        "stock": "سامان",
+        "start_date": "1405-01-01",
+        "end_date": "1405-01-10",
+        "ignore_date": False,
+        "adjust_price": False,
+        "show_weekday": False,
+        "double_date": False,
+    }]
