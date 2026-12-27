@@ -76,13 +76,14 @@ def run_industry_market_extraction(
     if session.get(Industry, industry_id) is None:
         raise HTTPException(status_code=404, detail="INDUSTRY_NOT_FOUND")
     try:
-        # No holiday year is marked complete by default. The calendar therefore
-        # fails closed until reviewed closure coverage is explicitly supplied.
+        # The built-in ledger contains only individually sourced 1405 closures.
+        # It deliberately does not mark the year complete; unresolved sessions
+        # and zero-trade observations still fail closed.
         outcome = acquire_industry(
             session,
             industry_id,
             initial_start_date=payload.initial_start_date,
-            calendar=IranExchangeCalendar(),
+            calendar=IranExchangeCalendar.for_equity_market(),
         )
         result = persist_industry_acquisition(session, outcome)
     except ValueError as exc:
