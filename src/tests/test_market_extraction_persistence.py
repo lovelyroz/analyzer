@@ -98,6 +98,34 @@ def test_success_persists_prices_symbol_progress_and_industry_watermark_atomical
         engine.dispose()
 
 
+def test_explicit_zero_trade_dates_are_audited_without_creating_market_rows():
+    import json
+
+    engine, session = _setup()
+    try:
+        provider = StrictSymbolResult(
+            "AAA", "SUCCESS", rows=[],
+            zero_trade_observations=[(1405, 10, 2), (1405, 10, 3)],
+        )
+        symbol = SymbolAcquisition(
+            company_id=1, ticker="AAA",
+            start_date="1405-10-01", end_date="1405-10-03",
+            status="RESOLVED", provider_result=provider,
+        )
+        outcome = _outcome([symbol], expected=1, resolved=1, extraction_status="COMPLETED")
+
+        result = persist_industry_acquisition(session, outcome)
+
+        audit = session.query(MarketExtractionSymbolResult).one()
+        assert json.loads(audit.zero_trade_observations_json) == [[1405, 10, 2], [1405, 10, 3]]
+        assert session.query(MarketDaily).count() == 0
+        assert result["persistence_status"] == "COMPLETED"
+        assert result["industry_watermark_advanced"] is True
+    finally:
+        session.close()
+        engine.dispose()
+
+
 def test_partial_extraction_persists_only_resolved_symbol_and_keeps_review_open():
     engine, session = _setup()
     try:
