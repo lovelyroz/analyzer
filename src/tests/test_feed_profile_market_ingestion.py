@@ -187,5 +187,6 @@ def test_existing_key_rejects_batch_without_persisting_other_rows(session, tmp_p
 
     assert result.status == "FAILED"
     assert result.records_inserted == 0
-    assert result.records_duplicated == 0
+    assert result.records_duplicated == 1
+    assert result.records_invalid == 0
     assert db.query(MarketDaily).count() == 1

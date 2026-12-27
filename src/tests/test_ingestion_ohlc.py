@@ -298,8 +298,8 @@ def test_ingest_ohlc_replay_rejects_existing_economic_keys(session, tmp_path):
     assert r2.status == "FAILED"
     assert session.query(MarketDaily).count() == 2
     assert r2.records_updated == 0
-    assert r2.records_duplicated == 0
-    assert r2.records_invalid == 2
+    assert r2.records_duplicated == 2
+    assert r2.records_invalid == 0
     selected = select_market_price_as_of(session, company.company_id, (1402, 1, 9))
     assert selected is not None
     assert selected == first_selection

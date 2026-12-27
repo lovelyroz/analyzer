@@ -96,7 +96,7 @@ def test_market_duplicate_keys_and_existing_replays_are_rejected(db, tmp_path):
         duplicate_batch = ingest_ohlc_csv(session, path)
         assert duplicate_batch.status == "FAILED"
         assert duplicate_batch.records_inserted == 0
-        assert duplicate_batch.records_duplicated == 0
+        assert duplicate_batch.records_duplicated == 1
         assert session.query(MarketDaily).count() == 0
     with factory() as session:
         first = ingest_ohlc_csv(session, market_csv(tmp_path, [market_row(1)]))
@@ -104,8 +104,8 @@ def test_market_duplicate_keys_and_existing_replays_are_rejected(db, tmp_path):
     with factory() as session:
         replay = ingest_ohlc_csv(session, market_csv(tmp_path, [market_row(1)]))
         assert replay.status == "FAILED" and replay.records_inserted == 0
-        assert replay.records_duplicated == 0
-        assert replay.records_invalid == 1
+        assert replay.records_duplicated == 1
+        assert replay.records_invalid == 0
         assert session.query(MarketDaily).count() == 1
 
 
@@ -244,8 +244,8 @@ def test_two_independent_sessions_observe_replay_and_conflict(db, tmp_path):
     with factory() as market_session_two:
         replay = ingest_ohlc_csv(market_session_two, market_path)
         assert replay.status == "FAILED"
-        assert replay.records_duplicated == 0 and replay.records_inserted == 0
-        assert replay.records_invalid == 1
+        assert replay.records_duplicated == 1 and replay.records_inserted == 0
+        assert replay.records_invalid == 0
 
 
 

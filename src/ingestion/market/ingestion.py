@@ -73,27 +73,27 @@ def _fits_numeric(value: Decimal, *, max_integer_digits: int, scale: int) -> boo
 
 def _safe_parse_codes(errors: list[str]) -> tuple[int, list[str], int]:
     invalid = 0
-    codes = []
     duplicates = 0
+    codes = []
     for idx, message in enumerate(errors, 1):
-        invalid += 1
-        if "duplicate economic key" in message:
+        if ("duplicate economic key" in message or "identical duplicate" in message
+                or "conflicting duplicate" in message):
+            duplicates += 1
             code = "IN_BATCH_DUPLICATE_KEY"
-        elif "identical duplicate" in message or "conflicting duplicate" in message:
-            code = "IN_BATCH_DUPLICATE_KEY"
-        elif "invalid Jalali date" in message:
-            code = "INVALID_JALALI_DATE"
-        elif "invalid Close" in message:
-            code = "INVALID_MARKET_VALUE"
-        elif "missing date or ticker" in message:
-            code = "MISSING_REQUIRED_VALUE"
-        elif "fewer fields" in message or "more fields" in message:
-            code = "CSV_ROW_WIDTH"
         else:
-            code = "PARSER_ROW_INVALID"
+            invalid += 1
+            if "invalid Jalali date" in message:
+                code = "INVALID_JALALI_DATE"
+            elif "invalid Close" in message:
+                code = "INVALID_MARKET_VALUE"
+            elif "missing date or ticker" in message:
+                code = "MISSING_REQUIRED_VALUE"
+            elif "fewer fields" in message or "more fields" in message:
+                code = "CSV_ROW_WIDTH"
+            else:
+                code = "PARSER_ROW_INVALID"
         codes.append(f"ROW_{idx}_{code}")
     return invalid, codes, duplicates
-
 
 def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     source_label: str = "CSV_OHLC",
@@ -170,7 +170,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     issue_codes.append(f"ROW_{index}_INVALID_SOURCE_LABEL")
                     continue
                 if key in seen:
-                    invalid_count += 1
+                    duplicate_count += 1
                     issue_codes.append(f"ROW_{index}_IN_BATCH_DUPLICATE_KEY")
                     continue
                 seen[key] = payload
@@ -200,7 +200,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                 existing = find_market_daily_existing(session, company_id=company.company_id,
                     jy=row.jalali_year, jm=row.jalali_month, jd=row.jalali_day)
                 if existing is not None:
-                    invalid_count += 1
+                    duplicate_count += 1
                     issue_codes.append(f"ROW_{index}_EXISTING_KEY_DUPLICATE")
                     continue
                 prepared.append(MarketDaily(company_id=company.company_id, trade_date=None,
@@ -213,7 +213,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     source_ticker=row.ticker, source_name=row.source_name,
                     source=source_label))
 
-        if invalid_count:
+        if invalid_count or duplicate_count:
             session.rollback()
             finish_failed_run(session, run_id, records_found=records_found,
                 duplicate_count=duplicate_count, invalid_count=invalid_count, codes=issue_codes)

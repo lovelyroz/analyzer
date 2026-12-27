@@ -171,3 +171,39 @@ class UserUpdateRequest(BaseModel):
     display_name: str = Field(min_length=1, max_length=120)
     role: str = Field(pattern=r"^(ADMIN|MARKET_APPROVER|VIEWER)$")
     new_password: str | None = Field(default=None, min_length=1, max_length=256)
+
+
+
+class MarketExtractionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    initial_start_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class MarketExtractionSymbolResponse(BaseModel):
+    company_id: int
+    ticker: str
+    start_date: str
+    end_date: str
+    classification: str
+    rows_downloaded: int
+    zero_trade_observations: list[tuple[int, int, int]] = Field(default_factory=list)
+    persistence_status: str
+    detail: str | None = None
+
+
+class MarketExtractionRunResponse(BaseModel):
+    run_id: int
+    industry_id: int
+    start_date: str
+    end_date: str
+    extraction_status: str
+    persistence_status: str
+    symbols_expected: int
+    symbols_resolved: int
+    rows_downloaded: int
+    rows_inserted: int
+    rows_duplicated: int
+    industry_watermark_advanced: bool
+    detail: str | None = None
+    symbols: list[MarketExtractionSymbolResponse] = Field(default_factory=list)

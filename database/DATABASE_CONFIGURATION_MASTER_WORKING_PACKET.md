@@ -10613,3 +10613,80 @@ This entry records the owner-approved product and data-integrity decisions for t
 ### Status
 
 Owner-approved requirements recorded. Implementation pending. This entry does not mark any existing formal Database Task or application capability as complete and does not change prior operational evidence or migration history.
+
+## §9.383 — Durable market extraction state schema (2026-12-27)
+
+- PR #12 adds five durable tables: per-industry extraction watermark, per-symbol extraction progress, extraction runs, per-symbol run results, and manual-review items.
+- The schema uses foreign keys, uniqueness constraints, status checks, and Jalali date completeness/range checks. The additive SQLite migration validates the five new tables and their foreign keys without rewriting unrelated historical tables.
+- Clean migration lineage terminal version: 30. Historical-v9 recovery lineage terminal version: 31. Migration code only; no database was migrated.
+
+## §9.384 — Strict TSETMC transport adapter (2026-12-27)
+
+- Added a strict raw HTTPS adapter with finite request timeouts, exact normalized ticker matching, ambiguity detection, surfaced transport/schema failures, and injectable HTTP transport for tests.
+- Preserves explicit provider zero-trade observations rather than losing them through the third-party DataFrame filter. Only approved OHLC/volume/value/trade-count/date fields map to canonical price rows; provider Final/Market fields are not persisted.
+- Empty or ambiguous responses remain unresolved and enter review. No live provider request was performed during development or CI.
+
+## §9.385 — Industry-wide acquisition orchestration (2026-12-27)
+
+- Acquisition processes all active registered symbols in an industry as one operation, with independent per-symbol starting points and an independent per-industry watermark.
+- End date uses Tehran-local current date minus two calendar days. Initial start date is explicit when no prior industry watermark exists.
+- Provider failures are isolated per symbol. Extraction status and persistence status remain separate; acquisition itself performs no canonical database writes.
+
+## §9.386 — Calendar-independent acquisition policy (2026-12-27)
+
+- Owner explicitly directed that extraction must not depend on exchange calendars, weekly closures, national holidays, or exceptional closure notices.
+- A valid, structurally sound provider response resolves the requested symbol interval even if it contains sparse actual price dates. Missing individual dates are not inferred to be holidays or no-trade; no synthetic or forward-filled price rows are created.
+- Invalid, ambiguous, transport-failed, and empty/ambiguous responses remain unresolved and enter manual review.
+
+## §9.387 — Atomic market persistence and duplicate policy (2026-12-27)
+
+- Extraction audit is committed independently so acquisition diagnostics survive canonical persistence rejection.
+- Any duplicate within the industry batch or against existing MarketDaily keys rejects the entire candidate batch; zero canonical rows are inserted and no per-symbol or industry watermark advances. No upsert or overwrite is permitted.
+- For a non-duplicate partial extraction, only resolved symbols can persist and advance their own progress. The industry watermark advances only when every expected active symbol is resolved and persistence commits successfully.
+- Canonical price rows, per-symbol progress, and industry watermark are committed atomically. Corrections remain on the separate audited correction workflow.
+
+## §9.388 — Market extraction API and desktop integration (2026-12-27)
+
+- Added authenticated API endpoints to run an industry extraction, retrieve a run's durable details, and inspect the manual-review queue. Existing market-correction permission is required.
+- Desktop UI adds industry extraction and review-queue actions for ADMIN and MARKET_APPROVER. The operator explicitly confirms network access and persistence before execution.
+- Long-running requests use a worker thread and bounded timeout to keep the Tk UI responsive. Results show extraction/persistence status, interval, expected/resolved symbols, downloaded/inserted/duplicate rows, watermark advancement, run ID, and per-symbol outcomes.
+
+## §9.389 — Calendar-independent extraction regression coverage (2026-12-27)
+
+- Added provider, acquisition, persistence, API, and migration-schema tests. Provider HTTP calls are mocked/injected; tests do not access TSETMC.
+- Regression coverage includes sparse successful provider responses without calendar inference, per-symbol failures, partial success, durable run/review audit, duplicate-containing batch rejection, no watermark advancement on rejection, and no regression of existing progress.
+- Earlier full CI for the calendar-independent implementation passed; subsequent explicit no-trade audit additions are recorded in §9.395.
+
+## §9.390 — Owner policy: explicit no-trade observations are audit-only (2026-12-27)
+
+- An explicit provider zero-trade observation is distinct from an absent date. It may be recorded as provider evidence but must never create a synthetic MarketDaily row or a forward-filled price.
+- An absent date without an explicit provider observation remains unclassified. Calendar-based inference remains prohibited by the owner decision in §9.386.
+
+## §9.391 — Partial sourced 1405 equity closure ledger (historical research)
+
+- A sourced partial 1405 exchange-closure ledger was researched during development. It was never adopted as a runtime dependency and is superseded for extraction behavior by the explicit calendar-independent owner decision in §9.386.
+- The ledger was not treated as complete or authoritative for all extraordinary exchange closures. No extraction acceptance or watermark rule depends on it.
+
+## §9.392 — Historical calendar-stage CI evidence (2026-12-27)
+
+- CI at an earlier calendar-stage head passed 3,026 tests in 87.03 seconds. This is historical evidence only; calendar-dependent runtime behavior was subsequently removed by owner direction.
+
+## §9.393 — Historical national-holiday mapping (2026-12-27)
+
+- National holiday dates were temporarily mapped into a research-only 1405 closure ledger. The ledger remained explicitly incomplete and is not consulted by current extraction logic.
+- This historical research is superseded operationally by §9.386. It does not classify missing provider dates and does not gate watermark progress.
+
+## §9.394 — Owner decision: market-price extraction is calendar-independent (2026-12-27)
+
+- Owner explicitly directed that automated market-price extraction must not depend on exchange calendars, weekly sessions, public-holiday lists, or ad-hoc closure notices.
+- A structurally valid provider response for the requested interval is sufficient to resolve that symbol's acquisition interval even when only actual price dates are returned. Missing dates remain absent and unclassified.
+- Provider transport errors, invalid/ambiguous responses, and empty/ambiguous responses remain unresolved and enter the existing review workflow.
+- No forward-filled prices or synthetic non-session rows are created. The two-calendar-day end cutoff, per-symbol progress, per-industry watermark, atomic persistence, duplicate rejection, and no-upsert policy remain in force.
+
+## §9.395 — Durable audit of explicit provider-confirmed zero-trade dates (2026-12-27)
+
+- Added `zero_trade_observations_json` to `market_extraction_symbol_results`. The migration validates the field as part of the new extraction schema.
+- Explicit provider-confirmed zero-trade dates are persisted in the per-symbol extraction audit, exposed by the run-detail API, and displayed in the desktop result. They do not create MarketDaily rows.
+- Added persistence, schema, and API regression coverage for durable no-trade evidence with zero canonical price rows.
+- CI for code head `0ff27bf2cc3ad3970573766af214a05d06263779`: **3,019 passed in 82.32 seconds**; all targeted workflow groups and the full test suite passed.
+- No database migration, local/development/production database access or write, or live TSETMC request was performed. PR #12 remains draft and unmerged.
