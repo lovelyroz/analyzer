@@ -61,13 +61,13 @@ def export_industry_market_csv(
                 row.high_price if row.high_price is not None else "",
                 row.low_price if row.low_price is not None else "",
                 row.close_price,
-                "",
+                row.source_final or "",
                 row.volume,
                 row.value,
                 row.trade_count,
                 row.ticker,
                 row.source_name or "",
-                "",
+                row.source_market or "",
             ])
             row_count += 1
 
