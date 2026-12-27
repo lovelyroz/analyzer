@@ -8,7 +8,7 @@ from src.core.database import Base
 from src.ingestion.market.acquisition import IndustryAcquisition, SymbolAcquisition
 from src.ingestion.market.adapter import OhlcRow
 from src.ingestion.market.persistence import persist_industry_acquisition
-from src.ingestion.market.tsetmc_provider import StrictSymbolResult
+from src.ingestion.market.provider_adapter import ProviderSymbolResult
 from src.models.entity import Company, Industry
 from src.models.market import MarketDaily
 from src.models.market_extraction import (
@@ -55,8 +55,8 @@ def _setup():
 
 
 def _symbol(company_id, ticker, status, rows=(), detail=None):
-    provider = StrictSymbolResult(ticker, "SUCCESS", list(rows)) if status == "RESOLVED" else (
-        StrictSymbolResult(ticker, status, detail=detail)
+    provider = ProviderSymbolResult(ticker, "SUCCESS", list(rows)) if status == "RESOLVED" else (
+        ProviderSymbolResult(ticker, status, detail=detail)
         if status != "UP_TO_DATE" else None
     )
     return SymbolAcquisition(
@@ -103,7 +103,7 @@ def test_explicit_zero_trade_dates_are_audited_without_creating_market_rows():
 
     engine, session = _setup()
     try:
-        provider = StrictSymbolResult(
+        provider = ProviderSymbolResult(
             "AAA", "SUCCESS", rows=[],
             zero_trade_observations=[(1405, 10, 2), (1405, 10, 3)],
         )
