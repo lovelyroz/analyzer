@@ -12,19 +12,31 @@ def register_market_fx_import_menu_action(
     menu: tk.Menu, root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
 ) -> None:
     """Register import actions; the API rechecks the live server-side permission."""
-    if principal.role != "ADMIN":
-        raise PermissionError("MARKET_FX_INGEST_ADMIN_REQUIRED")
+    if principal.role not in {"ADMIN", "MARKET_APPROVER"}:
+        raise PermissionError("MARKET_EXTRACTION_PERMISSION_REQUIRED")
 
-    submenu = tk.Menu(menu, tearoff=False)
-    submenu.add_command(
-        label="ورود فایل قیمت بازار (CSV)",
-        command=lambda: _import_market(root, principal, api_client),
+    if principal.role == "ADMIN":
+        submenu = tk.Menu(menu, tearoff=False)
+        submenu.add_command(
+            label="ورود فایل قیمت بازار (CSV)",
+            command=lambda: _import_market(root, principal, api_client),
+        )
+        submenu.add_command(
+            label="ورود فایل نرخ ارز (Excel)",
+            command=lambda: _import_fx(root, principal, api_client),
+        )
+        menu.add_cascade(label="ورود اطلاعات بازار و ارز", menu=submenu)
+
+    extraction_menu = tk.Menu(menu, tearoff=False)
+    extraction_menu.add_command(
+        label="استخراج خودکار قیمت یک صنعت",
+        command=lambda: _run_market_extraction(root, api_client),
     )
-    submenu.add_command(
-        label="ورود فایل نرخ ارز (Excel)",
-        command=lambda: _import_fx(root, principal, api_client),
+    extraction_menu.add_command(
+        label="مشاهده صف بازبینی استخراج",
+        command=lambda: _show_market_extraction_review_queue(root, api_client),
     )
-    menu.add_cascade(label="ورود اطلاعات بازار و ارز", menu=submenu)
+    menu.add_cascade(label="استخراج خودکار قیمت بازار", menu=extraction_menu)
 
 
 def _profile_details(root: tk.Misc, domain_label: str) -> tuple[str, int] | None:
@@ -112,3 +124,116 @@ def _import_fx(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient) ->
         )
     except (OSError, ApiClientError) as exc:
         messagebox.showerror("خطا در ورود اطلاعات ارز", str(exc), parent=root)
+
+
+def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
+    try:
+        industries = api_client.list_industries()
+    except ApiClientError as exc:
+        messagebox.showerror("خطا در دریافت صنایع", str(exc), parent=root)
+        return
+    if not industries:
+        messagebox.showinfo("استخراج قیمت بازار", "هیچ صنعتی در سامانه ثبت نشده است.", parent=root)
+        return
+
+    choices = {
+        f"{row['industry_code']} — {row['industry_name']} (شناسه {row['industry_id']})": row
+        for row in industries
+    }
+    selected = simpledialog.askstring(
+        "انتخاب صنعت",
+        "نام یا کد صنعت را دقیقاً از فهرست زیر وارد کنید:\n\n"
+        + "\n".join(choices.keys()),
+        parent=root,
+    )
+    if selected is None:
+        return
+    matches = [
+        row for label, row in choices.items()
+        if selected.strip() in {label, row["industry_code"], row["industry_name"]}
+    ]
+    if len(matches) != 1:
+        messagebox.showerror(
+            "صنعت نامعتبر",
+            "باید کد یا نام دقیق یکی از صنایع فهرست‌شده را وارد کنید.",
+            parent=root,
+        )
+        return
+
+    start_date = simpledialog.askstring(
+        "تاریخ شروع اولیه",
+        "تاریخ شروع شمسی را به شکل YYYY-MM-DD وارد کنید.\n"
+        "در اجراهای بعدی watermark صنعت و پیشرفت نمادها مبنای شروع خواهند بود:",
+        initialvalue="1404-01-01",
+        parent=root,
+    )
+    if start_date is None:
+        return
+    start_date = start_date.strip()
+    import re
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", start_date):
+        messagebox.showerror("تاریخ نامعتبر", "قالب تاریخ باید YYYY-MM-DD باشد.", parent=root)
+        return
+
+    industry = matches[0]
+    if not messagebox.askyesno(
+        "تأیید استخراج خودکار",
+        f"استخراج تاریخچهٔ قیمت برای تمام نمادهای فعال صنعت «{industry['industry_name']}» آغاز شود؟\n\n"
+        "این عملیات به سرویس عمومی TSETMC درخواست شبکه می‌فرستد و نتایج/وضعیت‌ها را در پایگاه داده ثبت می‌کند.\n"
+        "به علت نبود تقویم تعطیلات تأییدشده، بازه‌های دارای روزهای مبهم ممکن است در صف بازبینی بمانند.",
+        parent=root,
+    ):
+        return
+
+    try:
+        result = api_client.run_market_extraction(
+            int(industry["industry_id"]), start_date
+        )
+        symbol_lines = [
+            f"{row['ticker']}: {row['classification']} / {row['persistence_status']}"
+            for row in result.get("symbols", [])
+        ]
+        message = (
+            f"وضعیت استخراج: {result['extraction_status']}\n"
+            f"وضعیت ذخیره‌سازی: {result['persistence_status']}\n"
+            f"بازه: {result['start_date']} تا {result['end_date']}\n"
+            f"نمادهای تعیین‌تکلیف‌شده: {result['symbols_resolved']} از {result['symbols_expected']}\n"
+            f"ردیف دریافتی: {result['rows_downloaded']}\n"
+            f"ردیف ثبت‌شده: {result['rows_inserted']}\n"
+            f"ردیف تکراری: {result['rows_duplicated']}\n"
+            f"پیشروی نشانگر صنعت: {'بله' if result['industry_watermark_advanced'] else 'خیر'}\n"
+            f"شناسه اجرا: {result['run_id']}"
+        )
+        if result.get("detail"):
+            message += f"\nجزئیات: {result['detail']}"
+        if symbol_lines:
+            message += "\n\nنتیجه نمادها:\n" + "\n".join(symbol_lines[:30])
+            if len(symbol_lines) > 30:
+                message += f"\n... و {len(symbol_lines) - 30} نماد دیگر"
+        messagebox.showinfo("نتیجه استخراج قیمت بازار", message, parent=root)
+    except ApiClientError as exc:
+        messagebox.showerror("خطا در استخراج قیمت بازار", str(exc), parent=root)
+
+
+def _show_market_extraction_review_queue(root: tk.Misc, api_client: ApiClient) -> None:
+    try:
+        items = api_client.list_market_extraction_review_queue(status="OPEN", limit=200)
+    except ApiClientError as exc:
+        messagebox.showerror("خطا در دریافت صف بازبینی", str(exc), parent=root)
+        return
+    if not items:
+        messagebox.showinfo("صف بازبینی استخراج", "مورد بازبینی بازی وجود ندارد.", parent=root)
+        return
+    lines = [
+        f"#{item['review_id']} | شرکت {item['company_id']} | "
+        f"{item['start_date']} تا {item['end_date']}\n"
+        f"{item['classification']}: {item['reason']}"
+        for item in items
+    ]
+    messagebox.showinfo(
+        "صف بازبینی استخراج",
+        "\n\n".join(lines[:40]) + (
+            f"\n\n... و {len(lines) - 40} مورد دیگر" if len(lines) > 40 else ""
+        ),
+        parent=root,
+    )
