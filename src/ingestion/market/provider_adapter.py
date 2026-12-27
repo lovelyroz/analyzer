@@ -1,4 +1,4 @@
-"""Adapter for finpy_tse daily history; Final and Market are intentionally ignored."""
+"""Compatibility adapter for the owner-approved stock_price_history.py workflow."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -15,6 +15,7 @@ class ProviderSymbolResult:
     status: str
     rows: list[OhlcRow] = field(default_factory=list)
     records_found: int = 0
+    zero_trade_observations: list[tuple[int, int, int]] = field(default_factory=list)
     detail: str | None = None
 
 
@@ -40,7 +41,7 @@ def fetch_symbol_history(
     if provider is None:
         try:
             import finpy_tse as fpy
-            provider = fpy.get_price_history
+            provider = fpy.Get_Price_History
         except Exception as exc:
             return ProviderSymbolResult(ticker, "PROVIDER_ERROR",
                                          detail=f"FINPY_TSE_UNAVAILABLE:{type(exc).__name__}")
