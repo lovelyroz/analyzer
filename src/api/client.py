@@ -224,20 +224,6 @@ class ApiClient:
             timeout=1800.0,
         )
 
-    def get_market_extraction_run(self, run_id: int) -> dict[str, Any]:
-        return self._request(
-            "GET", f"/api/v1/market-extraction/runs/{run_id}"
-        )
-
-    def list_market_extraction_review_queue(
-        self, *, status: str = "OPEN", limit: int = 200
-    ) -> list[dict[str, Any]]:
-        return self._request(
-            "GET",
-            "/api/v1/market-extraction/review-queue",
-            params={"status": status, "limit": limit},
-        )
-
     def upload_market_csv(
         self, filename: str, content: bytes
     ) -> dict[str, Any]:
