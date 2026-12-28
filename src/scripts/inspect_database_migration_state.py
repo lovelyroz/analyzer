@@ -10,6 +10,7 @@ It never creates a database, backup, temporary artifact, or output file.
 from __future__ import annotations
 
 import ast
+import logging
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,6 +19,11 @@ import sys
 from typing import Any
 
 from sqlalchemy.engine import make_url
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -121,7 +127,7 @@ def _read_configured_database_url() -> str:
     try:
         tree = ast.parse(DATABASE_CONFIG.read_text(encoding="utf-8-sig"))
     except (OSError, SyntaxError, UnicodeError) as exc:
-        raise RuntimeError(f"Cannot safely read {DATABASE_CONFIG}: {exc}") from exc
+        raise RuntimeError("DATABASE_CONFIG_READ_FAILED") from exc
 
     matches: list[ast.expr] = []
     for node in ast.walk(tree):
@@ -149,7 +155,7 @@ def _configured_database_path(url_text: str, cwd: Path) -> Path:
     try:
         url = make_url(url_text)
     except Exception as exc:
-        raise RuntimeError(f"Configured DATABASE_URL is malformed: {exc}") from exc
+        raise RuntimeError("DATABASE_URL_MALFORMED") from exc
     if url.get_backend_name() != "sqlite":
         raise RuntimeError("Configured DATABASE_URL is not a SQLite URL.")
     database = url.database
@@ -161,7 +167,7 @@ def _configured_database_path(url_text: str, cwd: Path) -> Path:
     try:
         return path.resolve(strict=False)
     except OSError as exc:
-        raise RuntimeError(f"Cannot resolve configured SQLite path: {exc}") from exc
+        raise RuntimeError("DATABASE_PATH_RESOLUTION_FAILED") from exc
 
 
 def _quote_identifier(name: str) -> str:
@@ -208,7 +214,7 @@ def _print_schema_and_counts(connection: sqlite3.Connection,
                 ).fetchall()
                 _print_jsonish(f"PRAGMA {pragma}", [dict(row) for row in rows])
         except sqlite3.Error as exc:
-            raise RuntimeError(f"Cannot inventory table {table!r}: {exc}") from exc
+            raise RuntimeError("DATABASE_TABLE_INVENTORY_FAILED") from exc
 
 
 def _print_ledger(connection: sqlite3.Connection,
@@ -338,9 +344,9 @@ def _run_inventory() -> int:
         url_text = _read_configured_database_url()
         database_path = _configured_database_path(url_text, cwd)
     except RuntimeError as exc:
-        print(f"STOP: {exc}")
+        print("STOP: configured database could not be resolved safely.")
         return 2
-    print(f"configured_sqlite_url: {url_text}")
+    print("configured_sqlite_url: [REDACTED]")
     print(f"resolved_database_path: {database_path}")
     if not database_path.is_file():
         print(f"STOP: expected database file does not already exist: {database_path}")
@@ -389,9 +395,24 @@ def _run_inventory() -> int:
         finally:
             connection.close()
     except (OSError, sqlite3.Error, RuntimeError) as exc:
-        print(f"STOP: read-only inventory failed safely: {exc}")
+        print("STOP: read-only inventory failed safely; consult the application log.")
         return 2
 
 
+@service_operation("cli.inspect_database_migration_state.run_inventory")
+def _run_logged_inventory() -> int:
+    status = _run_inventory()
+    if status != 0:
+        raise RuntimeError("CLI_OPERATION_FAILED")
+    return status
+
+
 if __name__ == "__main__":
-    raise SystemExit(_run_inventory())
+    configure_logging("cli")
+    install_exception_hooks("cli")
+    try:
+        raise SystemExit(_run_logged_inventory())
+    except Exception:
+        _logger.error("cli_operation_failed operation=cli.inspect_database_migration_state.run_inventory")
+        print("STOP: inventory failed safely; consult the application log.")
+        raise SystemExit(2)
