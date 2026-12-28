@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
+import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -17,7 +18,7 @@ from src.api.routes.market_extraction import router as market_extraction_router
 from src.api.codal_service import CodalDraftStore
 
 
-ingestion_request_logger = logging.getLogger("analyzer.ingestion_requests")
+request_logger = logging.getLogger("analyzer.api.requests")
 
 
 def create_app() -> FastAPI:
@@ -26,10 +27,12 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.codal_drafts = draft_store
+        request_logger.info("api_lifespan_started")
         try:
             yield
         finally:
             draft_store.close()
+            request_logger.info("api_lifespan_stopped")
 
     app = FastAPI(
         title="Analyzer API",
@@ -40,33 +43,39 @@ def create_app() -> FastAPI:
     )
 
     @app.middleware("http")
-    async def log_ingestion_requests(request: Request, call_next):
-        # Log only the route, method, status, duration, and exception class.
-        # Never log query strings, headers, request bodies, filenames, or user data.
-        if not request.url.path.startswith("/api/v1/ingestion/"):
+    async def log_api_requests(request: Request, call_next):
+        # Exclude frequent health probes; never log query strings, headers or bodies.
+        if request.url.path == "/health" or not request.url.path.startswith("/api/"):
             return await call_next(request)
 
+        request_id = request.headers.get("X-Request-ID", "").strip()
+        if not request_id or len(request_id) > 80 or not request_id.isascii():
+            request_id = uuid.uuid4().hex
+        request.state.request_id = request_id
         started = time.perf_counter()
+        request_logger.info(
+            "api_request_started request_id=%s method=%s path=%s",
+            request_id, request.method, request.url.path,
+        )
         try:
             response = await call_next(request)
         except Exception as exc:
             duration_ms = (time.perf_counter() - started) * 1000
-            ingestion_request_logger.error(
-                "Ingestion HTTP request raised method=%s path=%s exception_type=%s duration_ms=%.1f",
-                request.method,
-                request.url.path,
-                type(exc).__name__,
-                duration_ms,
+            request_logger.exception(
+                "api_request_failed request_id=%s method=%s path=%s exception_type=%s duration_ms=%.1f",
+                request_id, request.method, request.url.path, type(exc).__name__, duration_ms,
             )
             raise
 
         duration_ms = (time.perf_counter() - started) * 1000
-        ingestion_request_logger.warning(
-            "Ingestion HTTP request completed method=%s path=%s status=%s duration_ms=%.1f",
-            request.method,
-            request.url.path,
-            response.status_code,
-            duration_ms,
+        response.headers["X-Request-ID"] = request_id
+        level = logging.ERROR if response.status_code >= 500 else (
+            logging.WARNING if response.status_code >= 400 else logging.INFO
+        )
+        request_logger.log(
+            level,
+            "api_request_completed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+            request_id, request.method, request.url.path, response.status_code, duration_ms,
         )
         return response
 
