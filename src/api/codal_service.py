@@ -1,6 +1,7 @@
 """Server-owned temporary XLSX draft lifecycle for CODAL canonical admission."""
 from __future__ import annotations
 
+from src.core.service_operation_logging import service_operation
 from dataclasses import dataclass, field
 from pathlib import Path
 import hashlib
@@ -56,6 +57,7 @@ class CodalDraftStore:
         )
         self._worker.start()
 
+    @service_operation("api.codal_draft.create")
     def create(self, *, content: bytes, **metadata: object) -> CodalDraft:
         if not content:
             raise ValueError("CODAL_UPLOAD_EMPTY")
@@ -74,6 +76,7 @@ class CodalDraftStore:
             self._drafts[draft_id] = draft
         return draft
 
+    @service_operation("api.codal_draft.get")
     def get(self, draft_id: str) -> CodalDraft:
         with self._lock:
             self._purge_locked()
@@ -82,12 +85,14 @@ class CodalDraftStore:
                 raise KeyError("CODAL_DRAFT_NOT_FOUND_OR_EXPIRED")
             return draft
 
+    @service_operation("api.codal_draft.mark_validated")
     def mark_validated(self, draft: CodalDraft, digest: str) -> None:
         with self._lock:
             if self._drafts.get(draft.draft_id) is not draft:
                 raise KeyError("CODAL_DRAFT_NOT_FOUND_OR_EXPIRED")
             draft.validated_payload_sha256 = digest
 
+    @service_operation("api.codal_draft.mark_committed")
     def mark_committed(self, draft: CodalDraft) -> None:
         with self._lock:
             if self._drafts.get(draft.draft_id) is not draft:
@@ -110,6 +115,7 @@ class CodalDraftStore:
             with self._lock:
                 self._purge_locked()
 
+    @service_operation("api.codal_draft.close")
     def close(self) -> None:
         self._stop.set()
         if self._worker.is_alive():
