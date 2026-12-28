@@ -223,7 +223,8 @@ class CompanyRegistrationWindow:
             })
             company_id = int(company["company_id"])
         except (ValueError, ApiClientError) as exc:
-            log_ui_failure("company_registration.create_company", exc)
+            if isinstance(exc, ApiClientError):
+                log_ui_failure("company_registration.create_company", exc)
             messagebox.showerror(
                 "خطای ثبت شرکت", str(exc), parent=self.window,
             )
