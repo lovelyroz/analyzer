@@ -13,10 +13,10 @@ def test_api_route_failure_log_omits_raw_exception_text(tmp_path: Path) -> None:
     class RouteFailure(RuntimeError):
         code = "DATABASE_CONSTRAINT_CONFLICT"
 
-    log_api_failure(
-        "companies.create",
-        RouteFailure("password=hunter2 token=private-value"),
-    )
+    try:
+        raise RouteFailure("password=hunter2 token=private-value")
+    except RouteFailure as exc:
+        log_api_failure("companies.create", exc, exc_traceback=exc.__traceback__)
 
     for handler in logging.getLogger("analyzer").handlers:
         handler.flush()
@@ -26,6 +26,7 @@ def test_api_route_failure_log_omits_raw_exception_text(tmp_path: Path) -> None:
     assert "companies.create" in content
     assert "exception_type=RouteFailure" in content
     assert "error_code=DATABASE_CONSTRAINT_CONFLICT" in content
+    assert "traceback_frames=" in content
     assert "hunter2" not in content
     assert "private-value" not in content
 
