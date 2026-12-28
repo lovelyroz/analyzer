@@ -1,11 +1,17 @@
 ﻿"""Compare configured SQLite schema with the frozen historical v1-v8 schema."""
 from __future__ import annotations
 import ast
+import logging
 from pathlib import Path
 import sqlite3
 import sys
 from typing import Any
 from sqlalchemy.engine import make_url
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -72,11 +78,12 @@ def build_expected() -> sqlite3.Connection:
     except Exception:
         db.close(); raise
 
+@service_operation("cli.compare_database_schema_v1_v8.run")
 def run() -> int:
     cwd=Path.cwd().resolve(); print(f"working_directory: {cwd}"); print(f"historical_schema_commit: {HISTORICAL_COMMIT}")
     try: url=configured_url(); target=resolve_target(url,cwd)
-    except (OSError,SyntaxError,UnicodeError,RuntimeError,ValueError) as exc: print(f"STOP: cannot resolve target: {exc}"); return 2
-    print(f"configured_sqlite_url: {url}"); print(f"target_absolute_path: {target}")
+    except (OSError,SyntaxError,UnicodeError,RuntimeError,ValueError) as exc: _logger.error("cli_operation_failed operation=cli.compare_database_schema_v1_v8.resolve_target error_type=%s", type(exc).__name__); print("STOP: cannot resolve target safely; consult the application log."); return 2
+    print("configured_sqlite_url: [REDACTED]"); print(f"target_absolute_path: {target}")
     if not target.is_file(): print("STOP: target missing; no file created."); return 2
     target_db=expected_db=None
     try:
@@ -97,10 +104,14 @@ def run() -> int:
         print("status: MATCH"); print("Compared tables, columns, nullability, PKs, FKs, indexes, triggers, and views.")
         return 0
     except (OSError,sqlite3.Error,RuntimeError,ImportError,ValueError) as exc:
-        print(f"STOP: comparison failed safely: {exc}"); return 2
+        _logger.error("cli_operation_failed operation=cli.compare_database_schema_v1_v8.compare error_type=%s", type(exc).__name__)
+        print("STOP: comparison failed safely; consult the application log."); return 2
     finally:
         if target_db is not None: target_db.close()
         if expected_db is not None: expected_db.close()
 
-if __name__ == "__main__": raise SystemExit(run())
+if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
+    raise SystemExit(run())
 
