@@ -8,7 +8,6 @@ No schema or data is modified.
 """
 from __future__ import annotations
 
-import logging
 import sqlite3
 from pathlib import Path
 
@@ -43,7 +42,7 @@ def columns_for(connection: sqlite3.Connection, table: str) -> set[str]:
 @service_operation("cli.audit_legacy_raw_fact_links.run")
 def main() -> None:
     if not DB_PATH.exists():
-        raise SystemExit(f"Database not found: {DB_PATH}")
+        raise RuntimeError("AUDIT_DATABASE_NOT_FOUND")
 
     connection = sqlite3.connect(DB_PATH.resolve().as_uri() + "?mode=ro", uri=True)
     lines = [
@@ -56,7 +55,7 @@ def main() -> None:
 
     try:
         if not table_exists(connection, "raw_financial_facts"):
-            raise SystemExit("Table raw_financial_facts does not exist.")
+            raise RuntimeError("AUDIT_REQUIRED_TABLE_MISSING")
 
         total = connection.execute(
             "SELECT COUNT(*) FROM raw_financial_facts"
