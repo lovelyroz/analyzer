@@ -10,12 +10,18 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.utils.cell import range_boundaries
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 from src.ingestion.excel.reader import (
     ExcelSourceContractError,
@@ -206,6 +212,7 @@ def _range_dict(a1: str) -> dict[str, int | str]:
     }
 
 
+@service_operation("cli.excel_template_annotation_audit.build_candidate_review")
 def build_candidate_review(workbook_path: Path, register_path: Path) -> dict[str, Any]:
     """Audit candidate geometry and gray-cell ownership without approving it."""
     observation = read_excel_source(workbook_path)
@@ -372,15 +379,18 @@ def build_candidate_review(workbook_path: Path, register_path: Path) -> dict[str
         workbook.close()
 
 
+@service_operation("cli.excel_template_annotation_audit.audit_workbook")
 def audit_workbook(path: Path, *, max_color_cells: int) -> int:
     try:
         observation = read_excel_source(path)
     except ExcelSourceContractError as exc:
+        _logger.warning("cli_operation_warning operation=cli.excel_template_annotation_audit.audit_workbook failure=reader_contract error_type=%s", type(exc).__name__)
         print(f"READER: REJECTED CONTRACT: {exc}")
         for diagnostic in exc.observation.diagnostics:
             print(f"  {diagnostic.code}: {diagnostic.message} {diagnostic.cell_ref}")
         return 2
     except ExcelSourceReadError as exc:
+        _logger.error("cli_operation_failed operation=cli.excel_template_annotation_audit.audit_workbook error_type=%s", type(exc).__name__)
         print(f"READER: REJECTED {exc.code}: {exc}")
         return 2
 
@@ -462,6 +472,7 @@ def audit_workbook(path: Path, *, max_color_cells: int) -> int:
     return 0
 
 
+@service_operation("cli.excel_template_annotation_audit.main")
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Read-only audit of visual table annotations in a standardized XLSX template."
@@ -493,4 +504,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     raise SystemExit(main())
