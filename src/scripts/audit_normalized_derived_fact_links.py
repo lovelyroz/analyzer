@@ -8,7 +8,6 @@ No schema or database rows are modified.
 """
 from __future__ import annotations
 
-import logging
 import sqlite3
 from pathlib import Path
 
@@ -69,7 +68,7 @@ def qname(identifier: str) -> str:
 @service_operation("cli.audit_normalized_derived_fact_links.run")
 def main() -> None:
     if not DB_PATH.exists():
-        raise SystemExit(f"Database not found: {DB_PATH}")
+        raise RuntimeError("AUDIT_DATABASE_NOT_FOUND")
 
     connection = sqlite3.connect(DB_PATH.resolve().as_uri() + "?mode=ro", uri=True)
     lines = [
