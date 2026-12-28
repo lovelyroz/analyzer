@@ -41,7 +41,11 @@ def init_db():
 def main() -> None:
     configure_logging("init_db")
     install_exception_hooks("init_db")
-    init_db()
+    try:
+        init_db()
+    except Exception:
+        print("Database initialization failed. See logs/init_db.log.")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
