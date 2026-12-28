@@ -57,7 +57,7 @@ class ManagedApiProcess:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
             bootstrap_path = self.log_path.with_name("api-bootstrap.log")
             with bootstrap_path.open("a", encoding="utf-8", buffering=1) as bootstrap_log:
-                bootstrap_log.write("\\n--- Analyzer API bootstrap ---\\n")
+                bootstrap_log.write("\n--- Analyzer API bootstrap ---\n")
                 bootstrap_log.flush()
                 self.process = subprocess.Popen(
                     command,
