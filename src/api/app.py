@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+import traceback
 import uuid
 from contextlib import asynccontextmanager
 
@@ -62,9 +63,18 @@ def create_app() -> FastAPI:
             response = await call_next(request)
         except Exception as exc:
             duration_ms = (time.perf_counter() - started) * 1000
-            request_logger.exception(
-                "api_request_failed request_id=%s method=%s path=%s exception_type=%s duration_ms=%.1f",
-                request_id, request.method, request.url.path, type(exc).__name__, duration_ms,
+            # Keep traceback locations for diagnosis, but never render source lines,
+            # exception values, chained exception messages, or local variables.
+            frames = traceback.extract_tb(exc.__traceback__)
+            safe_traceback = "\\n".join(
+                f'  File "{frame.filename}", line {frame.lineno}, in {frame.name}'
+                for frame in frames
+            )
+            request_logger.error(
+                "api_request_failed request_id=%s method=%s path=%s exception_type=%s duration_ms=%.1f\\n"
+                "Traceback (most recent call last):\\n%s\\n%s: [exception message omitted]",
+                request_id, request.method, request.url.path, type(exc).__name__,
+                duration_ms, safe_traceback, type(exc).__name__,
             )
             raise
 
