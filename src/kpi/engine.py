@@ -1,3 +1,4 @@
+from src.core.service_operation_logging import service_operation
 from typing import List, Dict, Any
 from src.kpi.schema import KPIResult
 from src.kpi.universal import UniversalKPIEngine
@@ -45,6 +46,7 @@ class KPIEngine:
             if nonvalid:
                 result.quality_status = max(nonvalid, key=lambda status: priority.get(status, 99))
 
+    @service_operation("kpi.engine.calculate_all_kpis_for_company")
     def calculate_all_kpis_for_company(
         self,
         company_id: int,
