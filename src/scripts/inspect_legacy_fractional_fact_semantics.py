@@ -6,7 +6,6 @@ It never writes to the database.
 from __future__ import annotations
 
 import argparse
-import logging
 import sqlite3
 from pathlib import Path
 
@@ -37,7 +36,7 @@ def main() -> int:
     args = parser.parse_args()
     database = args.database.resolve()
     if not database.is_file():
-        raise SystemExit(f"DATABASE_NOT_FOUND={database}")
+        raise RuntimeError("DATABASE_NOT_FOUND")
 
     connection = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
