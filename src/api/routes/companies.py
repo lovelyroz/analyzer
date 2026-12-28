@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from src.api.operation_logging import log_api_failure
+
 from dataclasses import asdict, replace
 import hashlib
 
@@ -101,6 +103,7 @@ def deactivate_company_endpoint(
         session.refresh(company)
         return _company_response(session, company)
     except CompanyConfigurationError as exc:
+        log_api_failure("companies.deactivate", exc)
         session.rollback()
         _raise_company_error(exc)
 
@@ -117,6 +120,7 @@ def activate_company_endpoint(
         session.refresh(company)
         return _company_response(session, company)
     except CompanyConfigurationError as exc:
+        log_api_failure("companies.activate", exc)
         session.rollback()
         _raise_company_error(exc)
 
@@ -142,9 +146,11 @@ def create_company_endpoint(
         session.refresh(company)
         return _company_response(session, company)
     except CompanyConfigurationError as exc:
+        log_api_failure("companies.create", exc)
         session.rollback()
         _raise_company_error(exc)
     except IntegrityError as exc:
+        log_api_failure("companies.create", exc)
         session.rollback()
         raise HTTPException(status_code=409, detail="COMPANY_UNIQUE_CONSTRAINT_CONFLICT") from exc
 
@@ -168,9 +174,11 @@ def update_company_endpoint(
         session.refresh(company)
         return _company_response(session, company)
     except CompanyConfigurationError as exc:
+        log_api_failure("companies.update", exc)
         session.rollback()
         _raise_company_error(exc)
     except IntegrityError as exc:
+        log_api_failure("companies.update", exc)
         session.rollback()
         raise HTTPException(
             status_code=409, detail="COMPANY_UNIQUE_CONSTRAINT_CONFLICT"
@@ -212,9 +220,11 @@ def update_company_fiscal_calendar(
             source_identity=calendar.source_identity,
         )
     except CompanyConfigurationError as exc:
+        log_api_failure("companies.update_fiscal_calendar", exc)
         session.rollback()
         _raise_company_error(exc)
     except IntegrityError as exc:
+        log_api_failure("companies.update_fiscal_calendar", exc)
         session.rollback()
         raise HTTPException(status_code=409, detail="FISCAL_CALENDAR_CONSTRAINT_CONFLICT") from exc
 
@@ -234,9 +244,11 @@ def update_company_software_use_start(
         )
         session.commit()
     except ShareObservationError as exc:
+        log_api_failure("companies.update_software_use_start", exc)
         session.rollback()
         raise HTTPException(status_code=422, detail=exc.code) from exc
     except IntegrityError as exc:
+        log_api_failure("companies.update_software_use_start", exc)
         session.rollback()
         raise HTTPException(status_code=409, detail="SOFTWARE_USE_START_CONFLICT") from exc
     return {"company_id": company_id, "start_jalali_date": list(start)}
@@ -300,8 +312,10 @@ def commit_company_csv_endpoint(
         session.commit()
         return CompanyCsvCommitResponse(company_ids=list(ids))
     except CompanyConfigurationError as exc:
+        log_api_failure("companies.commit_csv", exc)
         session.rollback()
         _raise_company_error(exc)
     except IntegrityError as exc:
+        log_api_failure("companies.commit_csv", exc)
         session.rollback()
         raise HTTPException(status_code=409, detail="COMPANY_CSV_CONSTRAINT_CONFLICT") from exc
