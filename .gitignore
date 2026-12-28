@@ -22,6 +22,10 @@ pdf_test/
 !src/scripts/market_fx_preflight.py
 
 
+# Runtime logs (preserve locally; do not commit operational evidence)
+logs/*.log
+logs/*.log.*
+
 # Local databases / runtime data
 *.db
 *.sqlite
