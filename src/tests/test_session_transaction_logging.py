@@ -58,3 +58,38 @@ def test_session_factory_logs_unscoped_sessions_without_serializing_info(caplog)
     assert all("private-value" not in message for message in messages)
     session.close()
     engine.dispose()
+
+
+
+def test_codal_session_factory_entrypoint_instruments_injected_factory(caplog, monkeypatch):
+    from datetime import datetime
+    import logging
+
+    from src.ingestion import service
+
+    engine = create_engine("sqlite://")
+    factory = sessionmaker(bind=engine)
+
+    def fake_ingest(session, **kwargs):
+        session.execute(text("SELECT 1"))
+        session.commit()
+        return "ok"
+
+    monkeypatch.setattr(service, "ingest_codal_report", fake_ingest)
+    with caplog.at_level(logging.INFO, logger="analyzer.database.session"):
+        result = service.ingest_codal_report_with_session_factory(
+            factory,
+            company_id=1,
+            period_id=1,
+            report_type="annual",
+            title="test",
+            publication_datetime=datetime(2026, 1, 1),
+            raw_lines=(),
+        )
+
+    messages = [record.getMessage() for record in caplog.records]
+    assert result == "ok"
+    assert any("db_transaction_started" in message for message in messages)
+    assert any("db_transaction_committed" in message for message in messages)
+    assert all("SELECT 1" not in message for message in messages)
+    engine.dispose()
