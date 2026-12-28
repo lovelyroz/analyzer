@@ -21,6 +21,9 @@ import sys
 from datetime import datetime, timezone
 from typing import Any
 
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
 from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 
@@ -455,6 +458,7 @@ def _run_rehearsal(args: argparse.Namespace) -> int:
         engine.dispose()
 
 
+@service_operation("cli.run_staging_migrations_9_11.run")
 def run(args: argparse.Namespace) -> int:
     """Run rehearsal and verify source/backup immutability even on failure."""
     repo = Path(__file__).resolve().parents[2]
@@ -493,8 +497,8 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return run(args)
-    except Exception as exc:
-        print(f"REHEARSAL_RESULT=FAIL: {type(exc).__name__}: {exc}", file=sys.stderr)
+    except Exception:
+        print("REHEARSAL_RESULT=FAIL: see sanitized operation log for diagnostics.", file=sys.stderr)
         # Independent post-failure guard: confirm the two protected files were
         # not modified even when a migration or a verification step raises.
         for label, path, expected in (
@@ -506,11 +510,17 @@ def main() -> int:
                 print(f"{label}_SHA256_AFTER_FAILURE={actual}", file=sys.stderr)
                 if actual != expected:
                     print(f"CRITICAL: {label} hash differs from owner-verified baseline", file=sys.stderr)
-            except Exception as hash_exc:
-                print(f"CRITICAL: could not verify {label} after failure: {hash_exc}", file=sys.stderr)
+            except Exception:
+                print(f"CRITICAL: could not verify {label} after failure; inspect sanitized operation log.", file=sys.stderr)
         print("STOP: staging database and logs are preserved; do not retry or repair automatically.", file=sys.stderr)
         return 2
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    configure_logging("run_staging_migrations_9_11")
+    install_exception_hooks("run_staging_migrations_9_11")
+    try:
+        raise SystemExit(main())
+    except Exception:
+        print("Staging rehearsal stopped. See sanitized operation log.", file=sys.stderr)
+        raise SystemExit(2)
