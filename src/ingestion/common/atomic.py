@@ -44,7 +44,7 @@ def _log_audit_write_failure(*, attempt: str, exc: Exception) -> None:
             details["sqlstate"] = str(sqlstate)[:20]
         if isinstance(original, sqlite3.Error):
             # SQLite's error text describes the constraint/locking failure, not bound values.
-            details["database_error"] = str(original).replace("\\r", " ").replace("\\n", " ")[:240]
+            details["database_error"] = str(original).replace("\r", " ").replace("\n", " ")[:240]
             error_name = getattr(original, "sqlite_errorname", None)
             error_code = getattr(original, "sqlite_errorcode", None)
             if error_name is not None:
