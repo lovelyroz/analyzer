@@ -4,10 +4,22 @@ from __future__ import annotations
 import logging
 import re
 import traceback
+from contextvars import ContextVar, Token
 from types import TracebackType
 from typing import Any
 
 logger = logging.getLogger("analyzer.api.operations")
+_request_id: ContextVar[str] = ContextVar("analyzer_api_request_id", default="unavailable")
+
+
+def set_request_id(request_id: str) -> Token[str]:
+    """Bind the current request ID to this async execution context."""
+    return _request_id.set(request_id)
+
+
+def reset_request_id(token: Token[str]) -> None:
+    """Restore the previous request ID after the request finishes."""
+    _request_id.reset(token)
 _SAFE_CODE = re.compile(r"[A-Z0-9_]{1,96}")
 _SAFE_OPERATION = re.compile(r"[a-z][a-z0-9_.-]{1,95}")
 
@@ -34,7 +46,8 @@ def log_api_failure(
     ) or "unavailable"
     logger.log(
         level,
-        "api_operation_failed operation=%s exception_type=%s http_status=%s error_code=%s traceback_frames=%s",
+        "api_operation_failed request_id=%s operation=%s exception_type=%s http_status=%s error_code=%s traceback_frames=%s",
+        _request_id.get(),
         operation,
         type(exc).__name__,
         status_code,
