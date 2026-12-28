@@ -69,3 +69,24 @@ def test_service_operation_logs_success_and_returns_original_value():
 def test_service_operation_rejects_unstable_operation_identifier():
     with pytest.raises(ValueError, match="SERVICE_OPERATION_ID_INVALID"):
         service_operation("unsafe operation")
+
+def test_service_operation_redacts_untrusted_error_code():
+    logger, stream, handler, old_level = _capture_service_logs()
+
+    class UnsafeCodeError(RuntimeError):
+        code = "password=private-value"
+
+    @service_operation("tests.unsafe_error_code")
+    def fail():
+        raise UnsafeCodeError("ordinary failure")
+
+    try:
+        with pytest.raises(UnsafeCodeError):
+            fail()
+        output = stream.getvalue()
+    finally:
+        _restore_service_logs(logger, handler, old_level)
+
+    assert "error_code=UNAVAILABLE" in output
+    assert "private-value" not in output
+    assert "password=" not in output
