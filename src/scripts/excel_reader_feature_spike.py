@@ -10,6 +10,7 @@ It never opens or modifies CODAL/source workbooks and never calculates formulas.
 from __future__ import annotations
 
 import argparse
+import logging
 import hashlib
 import importlib.metadata
 import importlib.util
@@ -23,6 +24,11 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from openpyxl import Workbook, load_workbook
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.utils.datetime import CALENDAR_MAC_1904
 
@@ -390,6 +396,7 @@ def _calamine_large_sheet_benchmark(path: Path, row_count: int) -> dict:
         }
 
 
+@service_operation("cli.excel_reader_feature_spike.run_spike")
 def run_spike(benchmark_rows: int = 0) -> dict:
     with tempfile.TemporaryDirectory(prefix="excel-reader-spike-") as temp_dir:
         root = Path(temp_dir)
@@ -512,6 +519,8 @@ def run_spike(benchmark_rows: int = 0) -> dict:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     parser = argparse.ArgumentParser(description="Run the synthetic Excel reader feature spike.")
     parser.add_argument(
         "--benchmark-rows",
