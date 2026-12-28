@@ -27,6 +27,6 @@ def create_database_backup_endpoint(
     try:
         return DatabaseBackupResponse(**create_database_backup())
     except DatabaseBackupError as exc:
-        log_api_failure("backup.create_database_backup", exc)
+        log_api_failure("backup.create_database_backup", exc, exc_traceback=exc.__traceback__)
         status_code = 404 if exc.code == "BACKUP_SOURCE_NOT_FOUND" else 503
         raise HTTPException(status_code=status_code, detail=exc.code) from exc
