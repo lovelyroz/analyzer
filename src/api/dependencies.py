@@ -6,7 +6,6 @@ from typing import Callable
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from src.authentication import (
@@ -27,21 +26,11 @@ def get_db(request: Request) -> Generator[Session, None, None]:
     method = request.method
     path = request.url.path
     session = SessionLocal()
-
-    def transaction_committed(current: Session) -> None:
-        database_logger.info(
-            "db_transaction_committed request_id=%s method=%s path=%s",
-            request_id, method, path,
-        )
-
-    def transaction_rolled_back(current: Session) -> None:
-        database_logger.warning(
-            "db_transaction_rolled_back request_id=%s method=%s path=%s",
-            request_id, method, path,
-        )
-
-    event.listen(session, "after_commit", transaction_committed)
-    event.listen(session, "after_rollback", transaction_rolled_back)
+    session.info["analyzer_logging_context"] = {
+        "request_id": request_id,
+        "method": method,
+        "path": path,
+    }
     database_logger.info(
         "db_session_opened request_id=%s method=%s path=%s",
         request_id, method, path,
