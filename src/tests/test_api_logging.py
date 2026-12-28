@@ -28,13 +28,13 @@ def test_api_request_logs_start_completion_and_correlation_id(tmp_path: Path) ->
     assert "api_request_completed request_id=test-request-42" in content
 
 
-def test_api_request_logs_unhandled_exception_with_traceback(tmp_path: Path) -> None:
+def test_api_request_logs_traceback_without_raw_exception_message(tmp_path: Path) -> None:
     path = configure_logging("api_failure_test", log_dir=tmp_path)
     app = create_app()
 
     @app.get("/api/test-logging-failure")
     def fail_for_logging_test():
-        raise RuntimeError("controlled-test-failure")
+        raise RuntimeError("sensitive-controlled-test-failure password=hunter2")
 
     with TestClient(app, raise_server_exceptions=False) as client:
         response = client.get("/api/test-logging-failure")
@@ -45,4 +45,7 @@ def test_api_request_logs_unhandled_exception_with_traceback(tmp_path: Path) -> 
     assert "api_request_failed" in content
     assert "RuntimeError" in content
     assert "Traceback" in content
-    assert "controlled-test-failure" in content
+    assert "fail_for_logging_test" in content
+    assert "sensitive-controlled-test-failure" not in content
+    assert "hunter2" not in content
+    assert "[exception message omitted]" in content
