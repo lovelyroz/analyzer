@@ -3,7 +3,11 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from fastapi import Depends
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from src.api.app import create_app
 from src.core.logging_config import configure_logging
@@ -46,3 +50,45 @@ def test_api_request_logs_unhandled_exception_with_traceback(tmp_path: Path) -> 
     assert "RuntimeError" in content
     assert "Traceback" in content
     assert "controlled-test-failure" in content
+
+
+def test_api_database_session_logs_commit_and_rollback_without_sql_or_values(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    from src.api import dependencies
+
+    path = configure_logging("api_database_test", log_dir=tmp_path)
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    test_session_factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    monkeypatch.setattr(dependencies, "SessionLocal", test_session_factory)
+    app = create_app()
+
+    @app.post("/api/test-db-commit")
+    def commit_probe(session=Depends(dependencies.get_db)):
+        session.execute(text("SELECT 1"))
+        session.commit()
+        return {"ok": True}
+
+    @app.post("/api/test-db-rollback")
+    def rollback_probe(session=Depends(dependencies.get_db)):
+        session.execute(text("SELECT 1"))
+        session.rollback()
+        return {"ok": True}
+
+    with TestClient(app) as client:
+        committed = client.post("/api/test-db-commit", headers={"X-Request-ID": "db-commit-1"})
+        rolled_back = client.post("/api/test-db-rollback", headers={"X-Request-ID": "db-rollback-1"})
+
+    _flush_analyzer_handlers()
+    content = path.read_text(encoding="utf-8")
+    assert committed.status_code == 200
+    assert rolled_back.status_code == 200
+    assert "db_transaction_committed request_id=db-commit-1" in content
+    assert "db_transaction_rolled_back request_id=db-rollback-1" in content
+    assert "db_session_opened request_id=db-commit-1" in content
+    assert "db_session_closed request_id=db-rollback-1" in content
+    assert "SELECT 1" not in content
