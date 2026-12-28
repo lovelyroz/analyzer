@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -49,7 +50,7 @@ def create_app() -> FastAPI:
             return await call_next(request)
 
         request_id = request.headers.get("X-Request-ID", "").strip()
-        if not request_id or len(request_id) > 80 or not request_id.isascii():
+        if not re.fullmatch(r"[A-Za-z0-9._:-]{1,80}", request_id):
             request_id = uuid.uuid4().hex
         request.state.request_id = request_id
         started = time.perf_counter()
