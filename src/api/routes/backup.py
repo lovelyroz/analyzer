@@ -1,6 +1,8 @@
 """Administrative database backup endpoint."""
 from __future__ import annotations
 
+from src.api.operation_logging import log_api_failure
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
@@ -25,5 +27,6 @@ def create_database_backup_endpoint(
     try:
         return DatabaseBackupResponse(**create_database_backup())
     except DatabaseBackupError as exc:
+        log_api_failure("backup.create_database_backup", exc)
         status_code = 404 if exc.code == "BACKUP_SOURCE_NOT_FOUND" else 503
         raise HTTPException(status_code=status_code, detail=exc.code) from exc
