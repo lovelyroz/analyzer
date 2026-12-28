@@ -1,3 +1,4 @@
+from src.core.service_operation_logging import service_operation
 """Database-to-engine boundary for Stage 8 (Jalali-native market analysis).
 
 ``select_market_history_as_of`` -> engine rows -> ``MarketEngine.analyze_market``.
@@ -48,6 +49,7 @@ def market_history_to_engine_rows(
     ]
 
 
+@service_operation("market.service.analyze_market_as_of_jalali")
 def analyze_market_as_of_jalali(
     session: Session,
     company_id: int,
