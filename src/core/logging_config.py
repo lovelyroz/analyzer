@@ -68,7 +68,16 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
             "thread=%(threadName)s %(message)s",
             datefmt="%Y-%m-%dT%H:%M:%S",
         ))
-        # Use a dedicated namespace logger so test runners and host applications\n        # retain their own root handlers. Each process owns one component file.\n        handler._analyzer_handler = True  # type: ignore[attr-defined]\n        root = logging.getLogger("analyzer")\n        root.setLevel(logging.INFO)\n        root.propagate = False\n        for existing in tuple(root.handlers):\n            if getattr(existing, "_analyzer_handler", False):\n                root.removeHandler(existing)\n                existing.close()\n        root.addHandler(handler)
+        # Use a dedicated namespace logger; preserve host and test-runner handlers.
+        handler._analyzer_handler = True  # type: ignore[attr-defined]
+        root = logging.getLogger("analyzer")
+        root.setLevel(logging.INFO)
+        root.propagate = False
+        for existing in tuple(root.handlers):
+            if getattr(existing, "_analyzer_handler", False):
+                root.removeHandler(existing)
+                existing.close()
+        root.addHandler(handler)
         SafeFormatter.converter = time.gmtime\n        _CONFIGURED.add(key)\n        logging.getLogger("analyzer.logging").info(
             "logging_initialized component=%s pid=%s path=%s",
             component, pid, path,
