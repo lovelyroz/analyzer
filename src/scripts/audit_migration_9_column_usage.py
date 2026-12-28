@@ -17,7 +17,8 @@ def main() -> None:
     OUTPUT = ROOT / "reply.md"
 
     if not DB.exists():
-        raise FileNotFoundError(f"Database not found: {DB}")
+        _logger.error("cli_operation_failed operation=cli.audit_migration_9_column_usage.run error_code=DATABASE_NOT_FOUND")
+        raise RuntimeError("AUDIT_DATABASE_NOT_FOUND")
 
     report = [
         "# Migration 9 Column Usage Audit",
@@ -102,10 +103,6 @@ def main() -> None:
 
     print(f"Report written: {OUTPUT}")
     print(f"Report size: {OUTPUT.stat().st_size} bytes")
-
-    if not DB.exists():
-        _logger.error("cli_operation_failed operation=cli.audit_migration_9_column_usage.run error_code=DATABASE_NOT_FOUND")
-        raise RuntimeError("AUDIT_DATABASE_NOT_FOUND")
 
 
 if __name__ == "__main__":
