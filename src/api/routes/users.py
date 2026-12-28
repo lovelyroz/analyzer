@@ -68,15 +68,15 @@ def create_user(
         session.commit()
         session.refresh(user)
     except AuthenticationError as exc:
-        log_api_failure("users.create", exc)
+        log_api_failure("users.create", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PermissionError as exc:
-        log_api_failure("users.create", exc)
+        log_api_failure("users.create", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except IntegrityError as exc:
-        log_api_failure("users.create", exc)
+        log_api_failure("users.create", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=409, detail=_integrity_error_detail(exc, operation="CREATE")) from exc
 
@@ -109,17 +109,17 @@ def update_user(
         session.commit()
         session.refresh(user)
     except AuthenticationError as exc:
-        log_api_failure("users.update", exc)
+        log_api_failure("users.update", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         code = str(exc)
         http_status = 404 if code == "USER_NOT_FOUND" else 422
         raise HTTPException(status_code=http_status, detail=code) from exc
     except PermissionError as exc:
-        log_api_failure("users.update", exc)
+        log_api_failure("users.update", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except IntegrityError as exc:
-        log_api_failure("users.update", exc)
+        log_api_failure("users.update", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=409, detail=_integrity_error_detail(exc, operation="UPDATE")) from exc
     return UserResponse(
@@ -140,13 +140,13 @@ def deactivate_user(
         session.commit()
         session.refresh(user)
     except AuthenticationError as exc:
-        log_api_failure("users.deactivate", exc)
+        log_api_failure("users.deactivate", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         code = str(exc)
         http_status = 404 if code == "USER_NOT_FOUND" else 409
         raise HTTPException(status_code=http_status, detail=code) from exc
     except PermissionError as exc:
-        log_api_failure("users.deactivate", exc)
+        log_api_failure("users.deactivate", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     return UserResponse(
