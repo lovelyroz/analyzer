@@ -10690,3 +10690,105 @@ Owner-approved requirements recorded. Implementation pending. This entry does no
 - Added persistence, schema, and API regression coverage for durable no-trade evidence with zero canonical price rows.
 - CI for code head `0ff27bf2cc3ad3970573766af214a05d06263779`: **3,019 passed in 82.32 seconds**; all targeted workflow groups and the full test suite passed.
 - No database migration, local/development/production database access or write, or live TSETMC request was performed. PR #12 remains draft and unmerged.
+
+
+## §9.396 — Owner-approved application-wide logging and audit roadmap (2026-12-28)
+
+### Purpose, priority, and status
+
+The owner directed that logging be treated as a foundational, blocking engineering workstream before further CSV-ingestion troubleshooting. The requirement is that application operations must be traceable and every application error must be captured in a durable, inspectable log. This section is a roadmap and architecture decision record only; it does not claim that logging is currently reliable or complete, and it does not authorize database migrations, production changes, or runtime instrumentation beyond separately approved implementation work.
+
+**Priority:** establish reliable observability first; resume the outstanding Market CSV incident only after the logging acceptance gates below pass.
+
+### Non-negotiable coverage requirements
+
+- Record the lifecycle of every meaningful application operation: operation/request start, responsible subsystem, operation type, outcome (success/failure/cancelled where applicable), duration, and a correlation/operation identifier. For multi-step workflows, record each material stage and its outcome.
+- Record every error and exception, including caught exceptions that cause an operation to fail or degrade, unhandled exceptions, background-task/worker failures, API request failures, process startup/shutdown failures, and database/transaction failures. Preserve traceback and causal exception chains where available; do not silently swallow an error.
+- Record security-relevant and data-changing user actions in an audit trail: actor identity/role when authenticated, action, target entity identifier, timestamp, outcome, and reason/approved correction reference where applicable. Audit events must not depend solely on ordinary text logs.
+- Cover both desktop/UI and API processes, shared services, ingestion/acquisition workflows, database access/transaction boundaries, and application lifecycle. A request that crosses process or subsystem boundaries must be traceable end-to-end.
+- Log records must be durable enough for diagnosis after a process exits or crashes; critical error records must be flushed, and shutdown/rotation must not silently discard buffered records.
+- Logging failures themselves must be detectable and surfaced through a fallback path (for example stderr/emergency file) without causing recursive logging loops or masking the original application error.
+
+### Two complementary record systems
+
+1. **Operational logging:** structured technical events, diagnostics, warnings, errors, exception tracebacks, process lifecycle, request/operation correlation, and performance/duration data.
+2. **Audit logging:** durable records of meaningful user actions and business/data state changes, including actor, target, action, outcome, and timestamp. Use the existing domain audit mechanisms where appropriate; identify missing audit coverage as part of discovery. Operational logs do not replace audit records, and audit records do not replace exception logs.
+
+“Every operation” means every meaningful application/user/system operation and every material stage/outcome—not every CPU instruction, SQL parameter, UI repaint, or high-frequency polling iteration. High-volume telemetry must be bounded and sampled where appropriate without suppressing errors or audit events.
+
+### Security and privacy constraints
+
+- Never log passwords, password hashes/salts, access or refresh tokens, API keys, session cookies, authorization headers, private keys, or secrets.
+- Do not log raw request/response bodies, uploaded CSV/XLSX contents, full filenames/paths when they may expose sensitive information, SQL bound parameters, or personal/financial payloads by default.
+- Use explicit allow-listed structured fields, safe identifiers, bounded/sanitized error messages, and centralized redaction. Avoid relying on ad-hoc per-call-site filtering.
+- Preserve useful exception type, safe database error metadata, SQLSTATE/vendor error codes, operation identity, and traceback while excluding secrets and bound values.
+- Define access, retention, rotation, backup, and deletion policy for log files and audit records. Logs must not become an uncontrolled secondary store of sensitive data.
+
+### Target architecture to assess and implement
+
+- One documented logging configuration/bootstrap contract shared by the desktop launcher and API child process, initialized before application work begins.
+- Structured, consistent records with at least timestamp (UTC, with clear timezone convention), severity, logger/component, process name/PID, event name, operation/correlation ID, and safe contextual fields.
+- Explicit exception capture at process boundaries and task/request boundaries, with traceback preservation. Framework hooks alone are insufficient; service and worker boundaries must also report failures.
+- A process-safe output design. Do not assume Python's standard rotating file handler is safe for concurrent writes from multiple processes. Evaluate a single logging listener/queue or isolated per-process files with a safe aggregation/rotation strategy; document the selected design and its failure modes.
+- Bounded log rotation/retention, deterministic log directory/path resolution independent of current working directory, UTF-8 output, and a documented support procedure for locating/exporting logs.
+- Correlation propagation across UI → API → service → database/audit workflow and any background worker. Do not put credentials or sensitive payloads in correlation metadata.
+- Separate operational logs by concern only if this improves diagnosis and does not fragment correlation. A single structured stream with component/event fields may be preferable to multiple files; final file layout is an implementation decision after repository discovery.
+- Health/readiness diagnostics must report logging initialization status without exposing secrets. Logging must not be allowed to fail silently.
+
+### Delivery roadmap and gates
+
+**Stage 0 — Repository and runtime inventory (read-only).**
+- Inventory all logging configuration, logger creation, print statements, exception handlers, swallowed exceptions, API middleware, desktop startup, child-process lifecycle, background workers, SQLAlchemy engine/session/transaction boundaries, and existing domain audit tables.
+- Trace the current UI/API process topology and actual log destinations. Identify duplicate/stale process risks and current-working-directory dependencies.
+- Produce a coverage matrix: subsystem/operation → current event/audit coverage → missing events → proposed instrumentation point.
+- Record known gaps, including that PR #14 logs only selected ingestion audit-write failures and PR #15 adds only an HTTP middleware diagnostic; neither establishes application-wide logging. The absence of expected middleware messages in the reported runtime remains an unresolved deployment/process-path symptom, not proof that the middleware itself is sufficient or defective.
+
+**Stage 1 — Logging foundation and process-safe delivery.**
+- Implement the shared bootstrap, structured event schema, safe context/redaction, process-safe sinks, rotation/retention, exception-boundary hooks, and emergency fallback.
+- Verify initialization in both desktop and API processes and prove that records from both are discoverable after restart.
+- Do not introduce a database migration merely to improve operational logging. Any new/changed durable audit schema requires a separate design, migration review, backup plan, and explicit owner authorization before execution against a database.
+
+**Stage 2 — End-to-end operation and error instrumentation.**
+- Instrument meaningful operations across UI, API, services, ingestion/acquisition, database transactions, and workers with start/result/failure events and correlation IDs.
+- Ensure all caught failures that alter an operation's outcome are logged with traceback and safe context; re-raise or map errors only after recording them.
+- Audit data-changing and security-relevant actions independently of ordinary log output. Verify rollback/commit outcomes and preserve the original exception if audit persistence itself fails.
+- Add explicit logging for startup, readiness, shutdown, child-process exit, unexpected termination, and logging subsystem failure.
+
+**Stage 3 — Operational access and diagnostics.**
+- Provide a documented, straightforward way to locate, inspect, filter, and package logs for support.
+- Make request/operation correlation usable across process boundaries; show safe error identifiers to the UI rather than exposing internal tracebacks to end users.
+- Define log health, disk-space/rotation behavior, retention, and what happens when the log destination is unavailable.
+
+**Stage 4 — Verification, security review, and release gate.**
+- Automated tests: desktop and API initialization; multi-process writes; concurrent writes; rotation; restart persistence; correlation propagation; handled and unhandled exceptions; background-worker failure; database failure/rollback; logging-sink failure and fallback; redaction of secrets and payloads.
+- Controlled end-to-end fault injection must demonstrate that an error raised in each major layer appears exactly once or is explicitly correlated across layers, includes a useful traceback, survives process exit, and can be found from the documented support procedure.
+- Verify normal successful operations also emit start/completion audit/operational events, not only errors.
+- Run the full CI suite and targeted logging tests. Record exact tested commit, test output, and acceptance evidence.
+- Do not declare the logging workstream complete until every mandatory coverage and security criterion has objective evidence. Only then resume the Market CSV root-cause investigation using the newly reliable logs.
+
+### Acceptance criteria
+
+1. Every meaningful operation has a traceable start and terminal outcome, with a correlation/operation ID and duration where applicable.
+2. Every application error/exception at UI, API, service, worker, and database boundaries is durably recorded with traceback and safe diagnostic context; caught failures are not silently lost.
+3. Desktop and API events are both captured and can be correlated end-to-end.
+4. Process crashes/restarts and log rotation do not silently erase already emitted critical events.
+5. Concurrent multi-process logging is safe under the selected design; no reliance on unsupported shared-file rotation semantics.
+6. Logging subsystem failure is detectable and has a non-recursive fallback.
+7. Audit coverage exists for meaningful user actions and data-changing operations, independent of operational log availability.
+8. Secrets and sensitive payloads are excluded by tests and review.
+9. Log paths, format, levels, retention, access, and support retrieval are documented.
+10. Targeted fault-injection tests and full CI pass on the exact reviewed code head.
+
+### Current implementation evidence and explicit non-claims
+
+- PR #11 added API child stdout/stderr capture and improved HTTP error diagnostics; this is useful but not a complete logging architecture.
+- PR #14 added narrow diagnostic logging for the two ingestion audit-write attempts in `create_started_run`; it does not cover all database operations or all exceptions.
+- PR #15 added an ingestion HTTP middleware diagnostic in `src/api/app.py`; it does not configure a handler/sink by itself and cannot guarantee that records are emitted to a durable file.
+- Current source inspection confirms the API middleware uses `logging.getLogger("analyzer.ingestion_requests")`, while the API child stdout/stderr is redirected to `logs/api.log`. A named logger without a configured handler/propagation path is not by itself proof that its records reach that file. This is a concrete discovery item for Stage 0/1, not a complete root-cause conclusion.
+- The reported runtime still showed the historical `IngestionAuditError` traceback but no expected PR #15 middleware events. This discrepancy remains open pending process/bootstrap/sink verification.
+- No implementation completion, logging coverage, database migration, or production change is claimed by this roadmap.
+
+### Authorization and change control
+
+The owner approved recording and prioritizing this roadmap. This approval is not blanket authorization to change production, run migrations, alter audit schemas, delete/rotate existing evidence, or merge future implementation PRs. Implementation must proceed in reviewable stages with tests; database or production actions require separate explicit authorization. Existing logs and local files must be preserved during investigation.
+
