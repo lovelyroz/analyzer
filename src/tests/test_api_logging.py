@@ -46,3 +46,29 @@ def test_api_request_logs_unhandled_exception_with_traceback(tmp_path: Path) -> 
     assert "RuntimeError" in content
     assert "Traceback" in content
     assert "controlled-test-failure" in content
+
+
+
+def test_api_route_failure_log_inherits_request_id_from_middleware(tmp_path: Path) -> None:
+    from src.api.operation_logging import log_api_failure
+
+    path = configure_logging("api_route_correlation_test", log_dir=tmp_path)
+    app = create_app()
+
+    @app.get("/api/test-route-operation-log")
+    def log_route_failure():
+        log_api_failure("companies.create", RuntimeError("sensitive-password=private"))
+        return {"ok": True}
+
+    with TestClient(app) as client:
+        response = client.get(
+            "/api/test-route-operation-log",
+            headers={"X-Request-ID": "route-correlation-77"},
+        )
+
+    _flush_analyzer_handlers()
+    content = path.read_text(encoding="utf-8")
+    assert response.status_code == 200
+    assert "request_id=route-correlation-77" in content
+    assert "operation=companies.create" in content
+    assert "private" not in content

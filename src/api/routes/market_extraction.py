@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from src.api.operation_logging import log_api_failure
+
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -87,9 +89,11 @@ def run_industry_market_extraction(
         )
         result = persist_industry_acquisition(session, outcome)
     except ValueError as exc:
+        log_api_failure("market_extraction.run_industry", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
+        log_api_failure("market_extraction.run_industry", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(
             status_code=502,

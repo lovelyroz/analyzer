@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from src.api.operation_logging import log_api_failure
+
 import hashlib
 import os
 import tempfile
@@ -41,7 +43,8 @@ async def _save_upload(request: Request, *, suffix: str) -> tuple[Path, str, int
                 digest.update(chunk)
         if length == 0:
             raise HTTPException(status_code=422, detail="UPLOAD_EMPTY")
-    except Exception:
+    except Exception as exc:
+        log_api_failure("ingestion.stage_upload", exc, exc_traceback=exc.__traceback__)
         path.unlink(missing_ok=True)
         raise
     return path, digest.hexdigest(), length
@@ -74,6 +77,7 @@ async def ingest_market_csv(
         result = ingest_ohlc_csv(session, path, principal=principal)
         return _response(result, sha256=digest, byte_length=length)
     except ValueError as exc:
+        log_api_failure("ingestion.market_csv", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:
@@ -102,6 +106,7 @@ async def ingest_fx_xlsx(
         )
         return _response(result, sha256=digest, byte_length=length)
     except ValueError as exc:
+        log_api_failure("ingestion.fx_xlsx", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:
