@@ -1,12 +1,17 @@
 """Shared audit boundaries for atomic Market/FX ingestion."""
 from __future__ import annotations
 
+import logging
+import sqlite3
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
 from src.authentication import AuthenticatedPrincipal, require_permission_actor, validate_principal
 from src.models.audit import IngestionRun
+
+
+logger = logging.getLogger(__name__)
 
 
 class IngestionAuditError(RuntimeError):
@@ -23,6 +28,32 @@ def _summary(*, duplicate_count: int, invalid_count: int, codes: list[str]) -> s
     if safe_codes:
         parts.append("codes=" + ",".join(safe_codes[:30]))
     return "; ".join(parts)
+
+
+def _log_audit_write_failure(*, attempt: str, exc: Exception) -> None:
+    """Log database failure metadata without SQL text, bound parameters, or user data."""
+    original = getattr(exc, "orig", None)
+    details: dict[str, object] = {
+        "attempt": attempt,
+        "exception_type": type(exc).__name__,
+        "dbapi_error_type": type(original).__name__ if original is not None else None,
+    }
+    if original is not None:
+        sqlstate = getattr(original, "sqlstate", None)
+        if sqlstate is not None:
+            details["sqlstate"] = str(sqlstate)[:20]
+        if isinstance(original, sqlite3.Error):
+            # SQLite's error text describes the constraint/locking failure, not bound values.
+            details["database_error"] = str(original).replace("\\r", " ").replace("\\n", " ")[:240]
+            error_name = getattr(original, "sqlite_errorname", None)
+            error_code = getattr(original, "sqlite_errorcode", None)
+            if error_name is not None:
+                details["sqlite_errorname"] = str(error_name)[:64]
+            if error_code is not None:
+                details["sqlite_errorcode"] = error_code
+    logger.error("Ingestion audit database write failed: %s", " ".join(
+        f"{key}={value}" for key, value in details.items() if value is not None
+    ))
 
 
 def create_started_run(
@@ -61,7 +92,8 @@ def create_started_run(
         run_id = run.ingestion_id
         session.commit()
         return run_id, True
-    except Exception:
+    except Exception as exc:
+        _log_audit_write_failure(attempt="STARTED", exc=exc)
         session.rollback()
     failed = IngestionRun(source=source, status="FAILED", records_found=records_found,
                           feed_profile_version_id=feed_profile_version_id,
@@ -77,7 +109,8 @@ def create_started_run(
         failed_id = failed.ingestion_id
         session.commit()
         return failed_id, False
-    except Exception:
+    except Exception as exc:
+        _log_audit_write_failure(attempt="FAILED_FALLBACK", exc=exc)
         session.rollback()
         raise IngestionAuditError("unable to persist STARTED or FAILED ingestion audit") from None
 
