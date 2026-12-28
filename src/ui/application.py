@@ -189,7 +189,7 @@ class AnalyzerApplication:
         try:
             self.api_client.logout()
         except Exception as exc:
-            log_ui_failure("authentication.logout", exc)
+            log_ui_failure("authentication.logout", exc, exc.__traceback__)
             raise
         finally:
             self.root.destroy()
@@ -260,12 +260,12 @@ def main() -> None:
         root.deiconify()
         AnalyzerApplication(root, login.principal, api_client)
         def report_callback_exception(exc_type, exc_value, exc_traceback):
-            logger.critical("tk_callback_exception", exc_info=(exc_type, exc_value, exc_traceback))
+            log_ui_failure("desktop.tk_callback", exc_value, exc_traceback)
         root.report_callback_exception = report_callback_exception
         logger.info("desktop_event_loop_started")
         root.mainloop()
     except Exception as exc:
-        log_ui_failure("desktop.runtime", exc)
+        log_ui_failure("desktop.runtime", exc, exc.__traceback__)
         raise
     finally:
         api_client.close()
