@@ -9,8 +9,12 @@ No database rows or schema are modified.
 from __future__ import annotations
 
 import re
+import logging
 import sqlite3
 from pathlib import Path
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
 
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "tehran_stock.db"
@@ -28,6 +32,7 @@ def quote_identifier(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
 
 
+@service_operation("cli.audit_legacy_raw_fact_provenance.run")
 def main() -> None:
     if not DB_PATH.exists():
         raise SystemExit(f"Database not found: {DB_PATH}")
@@ -179,4 +184,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     main()
