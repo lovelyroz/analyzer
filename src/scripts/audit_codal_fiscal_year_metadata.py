@@ -224,8 +224,7 @@ def main() -> int:
         lines += [
             "",
             "## ERROR",
-            f"- HTTP error: {exc.code} {exc.reason}",
-            f"- URL: {exc.url}",
+            f"- HTTP error status: {exc.code}",
             "- Do not retry repeatedly; CODAL may rate-limit requests.",
         ]
     except Exception as exc:  # noqa: BLE001 - preserve safe failure metadata
@@ -241,7 +240,7 @@ def main() -> int:
 
     OUTPUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Audit report written to: {OUTPUT.resolve()}")
-    return 1 if any(line.startswith("- Audit failed") for line in lines) else 0
+    return 1 if any(line.startswith(("- Audit failed", "- HTTP error status:")) for line in lines) else 0
 
 
 if __name__ == "__main__":
