@@ -1,9 +1,18 @@
 from src.core.database import engine
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
 from src.migrations.runner import MigrationRunner
 
 
+@service_operation("cli.migrate_db.upgrade_schema")
+def upgrade_database() -> int:
+    return MigrationRunner(engine).upgrade()
+
+
 def main() -> None:
-    version = MigrationRunner(engine).upgrade()
+    configure_logging("migrate_db")
+    install_exception_hooks("migrate_db")
+    version = upgrade_database()
     print(f"Database schema upgraded to version {version}.")
 
 
