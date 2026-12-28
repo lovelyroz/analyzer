@@ -1,6 +1,7 @@
 """Supervise the loopback API child process owned by the desktop launcher."""
 from __future__ import annotations
 
+import logging
 import socket
 import subprocess
 from pathlib import Path
@@ -9,6 +10,9 @@ import time
 from typing import Sequence
 
 import httpx
+
+
+logger = logging.getLogger("analyzer.api.lifecycle")
 
 
 class ApiStartupError(RuntimeError):
@@ -29,6 +33,7 @@ class ManagedApiProcess:
         self.startup_timeout = startup_timeout
         self.poll_interval = poll_interval
         self.command = tuple(command) if command is not None else None
+        # Kept for API compatibility; child operational logs now use logs/api.log.
         self.log_path = Path(log_path) if log_path is not None else Path(__file__).resolve().parents[2] / "logs" / "api.log"
         self.process: subprocess.Popen[bytes] | None = None
         self.base_url: str | None = None
@@ -45,43 +50,42 @@ class ManagedApiProcess:
         port = self._available_loopback_port()
         base_url = f"http://127.0.0.1:{port}"
         command = self.command or (
-            sys.executable,
-            "-m",
-            "src.api.server",
-            "--port",
-            str(port),
+            sys.executable, "-m", "src.api.server", "--port", str(port),
         )
         creation_flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         try:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
-            with self.log_path.open("a", encoding="utf-8", buffering=1) as log_handle:
-                log_handle.write("\n--- Analyzer API process starting ---\n")
-                log_handle.flush()
-                self.process = subprocess.Popen(
-                    command,
-                    stdin=subprocess.DEVNULL,
-                    stdout=log_handle,
-                    stderr=subprocess.STDOUT,
-                    creationflags=creation_flags,
-                )
-        except OSError as exc:
-            raise ApiStartupError("API_PROCESS_START_FAILED") from exc
+            self.process = subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=creation_flags,
+            )
+            logger.info("api_child_started pid=%s port=%s", self.process.pid, port)
+        except OSError:
+            logger.exception("api_child_start_failed port=%s", port)
+            raise ApiStartupError("API_PROCESS_START_FAILED") from None
 
         deadline = time.monotonic() + self.startup_timeout
         with httpx.Client(timeout=0.35, trust_env=False) as client:
             while time.monotonic() < deadline:
                 if self.process.poll() is not None:
+                    exit_code = self.process.returncode
+                    logger.error("api_child_exited_during_startup exit_code=%s", exit_code)
                     self.stop()
                     raise ApiStartupError("API_PROCESS_EXITED_DURING_STARTUP")
                 try:
                     response = client.get(f"{base_url}/health")
                     if response.status_code == 200 and response.json() == {"status": "ok"}:
                         self.base_url = base_url
+                        logger.info("api_child_ready pid=%s port=%s", self.process.pid, port)
                         return base_url
                 except (httpx.HTTPError, ValueError):
                     pass
                 time.sleep(self.poll_interval)
 
+        logger.error("api_child_health_timeout port=%s timeout_seconds=%s", port, self.startup_timeout)
         self.stop()
         raise ApiStartupError("API_HEALTH_TIMEOUT")
 
@@ -91,10 +95,12 @@ class ManagedApiProcess:
         self.base_url = None
         if process is None or process.poll() is not None:
             return
+        logger.info("api_child_stopping pid=%s", process.pid)
         process.terminate()
         try:
             process.wait(timeout=5)
         except subprocess.TimeoutExpired:
+            logger.warning("api_child_terminate_timeout pid=%s; killing", process.pid)
             process.kill()
             process.wait(timeout=5)
-
+        logger.info("api_child_stopped pid=%s exit_code=%s", process.pid, process.returncode)
