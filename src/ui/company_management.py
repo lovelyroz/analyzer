@@ -340,7 +340,6 @@ class CompanyManagementWindow:
                 )
                 return
             except (TypeError, ValueError) as exc:
-                log_ui_failure("company_management.validate_company_update", exc)
                 messagebox.showerror(
                     "اطلاعات نامعتبر", str(exc), parent=editor
                 )
