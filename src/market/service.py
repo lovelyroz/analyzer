@@ -1,4 +1,3 @@
-from src.core.service_operation_logging import service_operation
 """Database-to-engine boundary for Stage 8 (Jalali-native market analysis).
 
 ``select_market_history_as_of`` -> engine rows -> ``MarketEngine.analyze_market``.
@@ -7,6 +6,9 @@ This module only connects the existing read-side query to the engine. It owns
 no Session, persists nothing, performs no Gregorian conversion, and never
 creates, defaults or zero-fills an observation or a date.
 """
+
+from src.core.service_operation_logging import service_operation
+
 
 from typing import Any, Dict, List, Optional, Sequence
 
