@@ -159,7 +159,8 @@ A targeted source review of `src/scripts/*.py` found 28 Python scripts on the in
 
 - **Explicit centralized operational logging found:** `manage_users.py` on the service-telemetry branch (PR #23 latest head at review time). It initializes a dedicated CLI log, installs uncaught-exception hooks, and wraps the bootstrap operation with a stable operation ID. This is not yet merged.
 - **Read-only audits/inspection tools:** `audit_codal_fiscal_year_metadata.py`, `audit_historical_v9_recovery_candidate.py`, `audit_legacy_numeric_storage.py`, `audit_legacy_raw_fact_links.py`, `audit_legacy_raw_fact_provenance.py`, `audit_migration_9_column_usage.py`, `audit_migration_9_database_state.py`, `audit_migration_9_source.py`, `audit_normalized_derived_fact_links.py`, `compare_database_schema_v1_v8.py`, `inspect_company_industry_state.py`, `inspect_database_migration_state.py`, and `inspect_legacy_fractional_fact_semantics.py`. These primarily use direct console output; some write audit reports. They do not consistently initialize the central logger or emit stable start/completion/failure operation events.
-- **Preflight, fixture, and exploratory utilities:** `excel_reader_feature_spike.py`, `excel_template_annotation_audit.py`, `inventory_synthetic_sqlite_schema.py`, `market_fx_preflight.py`, and `seed_data.py`. Logging coverage and side-effect boundaries need individual review before these can be marked complete.
+- **Preflight, fixture, and exploratory utilities:** `excel_reader_feature_spike.py`, `excel_template_annotation_audit.py`, `inventory_synthetic_sqlite_schema.py`, and `market_fx_preflight.py`. Logging coverage and side-effect boundaries need individual review before these can be marked complete.
+- **Additional schema/seed mutation paths:** `seed_data.py` opens `SessionLocal`, inserts approved industry and metric seed rows, commits, and rolls back on failure, but does not initialize central logging or emit a stable operation outcome. `init_db.py` calls SQLAlchemy `create_all()`, and `migrate_db.py` runs `MigrationRunner.upgrade()`; both are persistence-changing entry points with console-only progress output.
 - **Schema/database lifecycle and recovery tools:** `cleanup_incomplete_migration_9.py`, `init_db.py`, `migrate_db.py`, `recover_historical_v9_database.py`, `rehearse_sqlite_migration_candidate.py`, `restore_audited_recovery_candidate.py`, `run_staging_migrations_9_11.py`, and `run_staging_migrations_9_12.py`. These have material persistence or filesystem effects (some are explicitly staging-only or gated by `--apply`). Their current progress/error reporting is largely console-based, not structured operational logging. They must never be executed as part of a logging audit, and their safety guards must remain intact.
 
 ### Specific gaps and risks observed
@@ -180,3 +181,14 @@ A targeted source review of `src/scripts/*.py` found 28 Python scripts on the in
 - Reconcile direct SQLite and SQLAlchemy Core transaction events with PR #24, and avoid duplicate events when PR #20 session instrumentation is combined.
 
 This follow-up does not mark the CLI/script layer complete. It narrows the next implementation unit and records the remaining uncovered paths.
+
+
+### Additional confirmed persistence entry points
+
+A second-pass inspection confirmed three more executable mutation paths:
+
+- `seed_data.py`: database session lifecycle and commit/rollback are explicit, but the script has no central logging setup, no operation ID, and no safe failure event. Its exception is re-raised without a CLI exception hook being installed by this script.
+- `init_db.py`: creates tables through `Base.metadata.create_all()`; reports progress only with `print()`.
+- `migrate_db.py`: invokes `MigrationRunner(engine).upgrade()`; reports the final version only with `print()`.
+
+These scripts were inspected as source only. None was executed, and no database was modified. They must be included in the CLI instrumentation workstream and remain subject to the existing no-migration/no-production-write restriction.
