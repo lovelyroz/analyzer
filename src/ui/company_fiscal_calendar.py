@@ -4,6 +4,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import messagebox, ttk
 from src.api.client import ApiClient, ApiClientError
+from src.ui.operation_logging import log_ui_failure
 
 JALALI_MONTH_NAMES = (
     "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -61,7 +62,8 @@ class CompanyFiscalCalendarWindow:
     def _load_companies(self) -> None:
         try:
             rows = self.api_client.list_companies()
-        except ApiClientError:
+        except ApiClientError as exc:
+            log_ui_failure("fiscal_calendar.list_companies", exc)
             messagebox.showerror(
                 "خطا", "بارگذاری فهرست شرکت‌ها انجام نشد.", parent=self.window,
             )
@@ -91,7 +93,8 @@ class CompanyFiscalCalendarWindow:
             return
         try:
             calendar = self.api_client.get_fiscal_calendar(company_id)
-        except ApiClientError:
+        except ApiClientError as exc:
+            log_ui_failure("fiscal_calendar.get_company_calendar", exc)
             messagebox.showerror(
                 "خطا", "خواندن تنظیم تقویم مالی شرکت انجام نشد.",
                 parent=self.window,
@@ -133,6 +136,7 @@ class CompanyFiscalCalendarWindow:
         try:
             self.api_client.update_fiscal_calendar(company_id, month)
         except ApiClientError as exc:
+            log_ui_failure("fiscal_calendar.update_company_calendar", exc)
             messagebox.showerror(
                 "خطا", f"ذخیره تنظیم تقویم مالی انجام نشد: {exc.code}",
                 parent=self.window,
