@@ -34,6 +34,7 @@ class ManagedApiProcess:
         self.poll_interval = poll_interval
         self.command = tuple(command) if command is not None else None
         # Kept for API compatibility; child operational logs now use logs/api.log.
+        self._custom_log_path = log_path is not None
         self.log_path = Path(log_path) if log_path is not None else Path(__file__).resolve().parents[2] / "logs" / "api.log"
         self.process: subprocess.Popen[bytes] | None = None
         self.base_url: str | None = None
@@ -55,7 +56,7 @@ class ManagedApiProcess:
         creation_flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         try:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
-            bootstrap_path = self.log_path.with_name("api-bootstrap.log")
+            bootstrap_path = self.log_path if self._custom_log_path else self.log_path.with_name("api-bootstrap.log")
             with bootstrap_path.open("a", encoding="utf-8", buffering=1) as bootstrap_log:
                 bootstrap_log.write("\n--- Analyzer API bootstrap ---\n")
                 bootstrap_log.flush()
