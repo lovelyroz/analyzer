@@ -139,7 +139,8 @@ def test_api_client_maps_http_errors_and_clears_session_on_logout_failure(fake_h
     with pytest.raises(ApiClientError):
         client.current_principal()
 
-    assert http.calls[-1][2] == {}
+    assert "Authorization" not in http.calls[-1][2]
+    assert len(http.calls[-1][2]["X-Request-ID"]) == 32
     client.close()
     assert http.closed
 

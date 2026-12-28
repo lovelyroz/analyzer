@@ -1,0 +1,112 @@
+"""Central, process-isolated operational logging for Analyzer.
+
+Each process writes to its own rotating UTF-8 file. This avoids unsafe
+multi-process rotation against a shared file while keeping one event schema.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import re
+import sys
+import threading
+import time
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+_LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
+_MAX_BYTES = 5 * 1024 * 1024
+_BACKUP_COUNT = 5
+_CONFIGURED: set[tuple[int, str]] = set()
+_SECRET_PATTERNS = (
+    re.compile(r"(?i)(password|passwd|token|secret|api[_-]?key)(\s*[=:]\s*)[^\s,;]+"),
+    re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[^\s,;]+"),
+)
+
+
+def _redact(value: str) -> str:
+    safe = value
+    for pattern in _SECRET_PATTERNS:
+        safe = pattern.sub(r"\1\2[REDACTED]" if pattern.groups == 2 else r"\1[REDACTED]", safe)
+    return safe
+
+
+class SafeFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        rendered = super().format(record)
+        return _redact(rendered)
+
+
+def _emergency(message: str) -> None:
+    """Best-effort fallback that never recursively invokes logging."""
+    try:
+        sys.__stderr__.write(f"ANALYZER_LOGGING_FAILURE {message}\n")
+        sys.__stderr__.flush()
+    except Exception:
+        pass
+
+
+def configure_logging(component: str, *, log_dir: str | Path | None = None) -> Path:
+    """Configure idempotent root logging to a per-process rotating file."""
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", component):
+        raise ValueError("LOG_COMPONENT_INVALID")
+    pid = os.getpid()
+    key = (pid, component)
+    directory = Path(log_dir).resolve() if log_dir is not None else _LOG_DIR
+    path = directory / f"{component}.log"
+    if key in _CONFIGURED:
+        return path
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        handler = RotatingFileHandler(
+            path, maxBytes=_MAX_BYTES, backupCount=_BACKUP_COUNT,
+            encoding="utf-8", delay=False,
+        )
+        handler.setLevel(logging.INFO)
+        handler.setFormatter(SafeFormatter(
+            "%(asctime)sZ %(levelname)s %(name)s pid=%(process)d "
+            "thread=%(threadName)s %(message)s",
+            datefmt="%Y-%m-%dT%H:%M:%S",
+        ))
+        # Use a dedicated namespace logger; preserve host and test-runner handlers.
+        handler._analyzer_handler = True  # type: ignore[attr-defined]
+        root = logging.getLogger("analyzer")
+        root.setLevel(logging.INFO)
+        root.propagate = False
+        for existing in tuple(root.handlers):
+            if getattr(existing, "_analyzer_handler", False):
+                root.removeHandler(existing)
+                existing.close()
+        root.addHandler(handler)
+        SafeFormatter.converter = time.gmtime
+        _CONFIGURED.add(key)
+        logging.getLogger("analyzer.logging").info(
+            "logging_initialized component=%s pid=%s path=%s",
+            component, pid, path,
+        )
+        return path
+    except Exception as exc:
+        _emergency(f"initialization_failed component={component} error_type={type(exc).__name__}")
+        raise
+
+
+def install_exception_hooks(component: str) -> None:
+    """Record uncaught main-thread and worker-thread exceptions."""
+    logger = logging.getLogger(f"analyzer.{component}.uncaught")
+
+    def main_hook(exc_type, exc_value, exc_traceback) -> None:
+        if issubclass(exc_type, KeyboardInterrupt):
+            sys.__excepthook__(exc_type, exc_value, exc_traceback)
+            return
+        logger.critical("uncaught_exception component=%s", component,
+                        exc_info=(exc_type, exc_value, exc_traceback))
+
+    def thread_hook(args: threading.ExceptHookArgs) -> None:
+        logger.critical(
+            "uncaught_thread_exception component=%s thread=%s",
+            component, getattr(args.thread, "name", "unknown"),
+            exc_info=(args.exc_type, args.exc_value, args.exc_traceback),
+        )
+
+    sys.excepthook = main_hook
+    threading.excepthook = thread_hook
