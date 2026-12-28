@@ -149,3 +149,34 @@ Logging is not complete until all of the following are demonstrated by automated
 - No database, migration, production data, or runtime application state was changed.
 - The outstanding CSV/extraction incident remains paused until the logging acceptance gates are met.
 - This document is an initial evidence-based inventory, not a claim that all 314 Python files have been individually reviewed.
+
+
+## Follow-up inventory — command-line scripts (2026-12-28)
+
+A targeted source review of `src/scripts/*.py` found 28 Python scripts on the inspected branch. This is a source-level inventory only; no script was executed and no database or application state was opened or changed by this review.
+
+### Coverage classification
+
+- **Explicit centralized operational logging found:** `manage_users.py` on the service-telemetry branch (PR #23 latest head at review time). It initializes a dedicated CLI log, installs uncaught-exception hooks, and wraps the bootstrap operation with a stable operation ID. This is not yet merged.
+- **Read-only audits/inspection tools:** `audit_codal_fiscal_year_metadata.py`, `audit_historical_v9_recovery_candidate.py`, `audit_legacy_numeric_storage.py`, `audit_legacy_raw_fact_links.py`, `audit_legacy_raw_fact_provenance.py`, `audit_migration_9_column_usage.py`, `audit_migration_9_database_state.py`, `audit_migration_9_source.py`, `audit_normalized_derived_fact_links.py`, `compare_database_schema_v1_v8.py`, `inspect_company_industry_state.py`, `inspect_database_migration_state.py`, and `inspect_legacy_fractional_fact_semantics.py`. These primarily use direct console output; some write audit reports. They do not consistently initialize the central logger or emit stable start/completion/failure operation events.
+- **Preflight, fixture, and exploratory utilities:** `excel_reader_feature_spike.py`, `excel_template_annotation_audit.py`, `inventory_synthetic_sqlite_schema.py`, `market_fx_preflight.py`, and `seed_data.py`. Logging coverage and side-effect boundaries need individual review before these can be marked complete.
+- **Schema/database lifecycle and recovery tools:** `cleanup_incomplete_migration_9.py`, `init_db.py`, `migrate_db.py`, `recover_historical_v9_database.py`, `rehearse_sqlite_migration_candidate.py`, `restore_audited_recovery_candidate.py`, `run_staging_migrations_9_11.py`, and `run_staging_migrations_9_12.py`. These have material persistence or filesystem effects (some are explicitly staging-only or gated by `--apply`). Their current progress/error reporting is largely console-based, not structured operational logging. They must never be executed as part of a logging audit, and their safety guards must remain intact.
+
+### Specific gaps and risks observed
+
+1. **No common CLI lifecycle contract.** Most inspected entry points use `print()` and do not emit a stable operation ID, start event, terminal outcome, duration, or component/process context to the central rotating log.
+2. **Failure details can escape the safe logging policy.** Some tools print exception values or detailed diagnostic state directly to stderr/stdout. This is not necessarily a credential leak, but it bypasses the central redaction and access/retention contract and may expose paths, schema details, hashes, or record diagnostics.
+3. **Destructive/recovery paths need especially careful treatment.** The cleanup utility has a dry-run default and explicit `--apply`; the recovery utility creates a separate candidate only with `--apply`; the restore utility promotes a pinned candidate to the application DB. These are high-impact operations and must record safe intent, precondition result, backup/candidate identity, terminal result, and failure class—without logging row values or raw exception messages. No change to their execution behavior is proposed in this audit.
+4. **Engine-level operations are distinct from ORM transactions.** Migration runners and SQLite utilities frequently use `engine.begin()`, `engine.connect()`, or `sqlite3.Connection` directly. Session transaction listeners do not cover these operations. Engine/Pool telemetry and explicit migration-operation events are required; PR #24 covers pool lifecycle, not the semantic outcome of every migration.
+5. **Console output is not a substitute for durable logs.** A successful terminal print or nonzero process exit does not establish that the operation was durably recorded in the central log.
+
+### Required follow-up
+
+- Add a small shared CLI operation wrapper using the central logging configuration and stable, allow-listed operation IDs.
+- Instrument each executable script at its actual entry point, distinguishing read-only inspection, staging rehearsal, destructive cleanup, migration, and restore operations.
+- Record terminal outcome and safe failure metadata once; do not print raw exception text from failure handlers.
+- Add tests proving that CLI failures omit exception messages, credentials, database row values, and command arguments that may contain sensitive data.
+- Keep production database migration/restore scripts unexecuted during this work. Any operational run requires separate explicit authorization.
+- Reconcile direct SQLite and SQLAlchemy Core transaction events with PR #24, and avoid duplicate events when PR #20 session instrumentation is combined.
+
+This follow-up does not mark the CLI/script layer complete. It narrows the next implementation unit and records the remaining uncovered paths.
