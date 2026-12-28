@@ -167,7 +167,8 @@ class ShareHistoryWindow:
             self.start_var.set("%04d-%02d-%02d" % tuple(result["start_jalali_date"]))
             messagebox.showinfo("ثبت شد", "تاریخ شروع استفاده ذخیره شد", parent=self.window)
         except (ValueError, ApiClientError) as exc:
-            log_ui_failure("share_history.save_software_use_start", exc)
+            if isinstance(exc, ApiClientError):
+                log_ui_failure("share_history.save_software_use_start", exc)
             messagebox.showerror(
                 "خطا", str(exc),
                 parent=self.window,
@@ -196,5 +197,6 @@ class ShareHistoryWindow:
                 parent=self.window,
             )
         except (ValueError, ApiClientError) as exc:
-            log_ui_failure("share_history.save_observation", exc)
+            if isinstance(exc, ApiClientError):
+                log_ui_failure("share_history.save_observation", exc)
             messagebox.showerror("خطا", str(exc), parent=self.window)
