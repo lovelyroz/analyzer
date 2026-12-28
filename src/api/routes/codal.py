@@ -57,7 +57,7 @@ def _draft_or_404(store: CodalDraftStore, draft_id: str) -> CodalDraft:
     try:
         return store.get(draft_id)
     except KeyError as exc:
-        log_api_failure("codal.resolve_draft", exc)
+        log_api_failure("codal.resolve_draft", exc, exc_traceback=exc.__traceback__)
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
@@ -75,7 +75,7 @@ def _companies(session: Session) -> list[dict[str, Any]]:
         try:
             require_company_report_readiness(session, company.company_id)
         except CompanyConfigurationError as exc:
-            log_api_failure("codal.company_configuration_skipped", exc, level=30)
+            log_api_failure("codal.company_configuration_skipped", exc, level=30, exc_traceback=exc.__traceback__)
             continue
         result.append({
             "company_id": company.company_id,
@@ -154,7 +154,7 @@ async def create_codal_draft(
             report_type_id=report_type_id,
         )
     except (CompanyConfigurationError, TemplateResolutionError) as exc:
-        log_api_failure("codal.create_draft", exc)
+        log_api_failure("codal.create_draft", exc, exc_traceback=exc.__traceback__)
         raise HTTPException(status_code=422, detail=getattr(exc, "code", str(exc))) from exc
 
     content = await _read_limited_body(request)
@@ -175,7 +175,7 @@ async def create_codal_draft(
         try:
             observation = read_excel_source(draft.path)
         except ExcelSourceContractError as exc:
-            log_api_failure("codal.create_draft", exc)
+            log_api_failure("codal.create_draft", exc, exc_traceback=exc.__traceback__)
             raise HTTPException(
                 status_code=422,
                 detail={
@@ -232,7 +232,7 @@ async def create_codal_draft(
             "owned_cells": [list(item) for item in draft.owned_cells],
         }
     except Exception as exc:
-        log_api_failure("codal.create_draft", exc)
+        log_api_failure("codal.create_draft", exc, exc_traceback=exc.__traceback__)
         # Failed inspection cannot leave a reusable uninspected upload behind.
         store.mark_committed(draft)
         raise
@@ -433,7 +433,7 @@ def validate_codal_draft(
     try:
         _revision, _metadata, _period, _specs, adapted = _admit(session, draft, body)
     except (ValueError, CatalogMappingError, TemplateResolutionError) as exc:
-        log_api_failure("codal.validate_draft", exc)
+        log_api_failure("codal.validate_draft", exc, exc_traceback=exc.__traceback__)
         return {
             "ready": False,
             "code": getattr(exc, "code", str(exc)),
@@ -486,10 +486,10 @@ def commit_codal_draft(
             expected_source_sha256=draft.source_sha256,
         )
     except CanonicalWriteError as exc:
-        log_api_failure("codal.commit_draft", exc)
+        log_api_failure("codal.commit_draft", exc, exc_traceback=exc.__traceback__)
         raise HTTPException(status_code=422, detail=exc.code) from exc
     except (ValueError, CatalogMappingError, TemplateResolutionError) as exc:
-        log_api_failure("codal.commit_draft", exc)
+        log_api_failure("codal.commit_draft", exc, exc_traceback=exc.__traceback__)
         raise HTTPException(status_code=422, detail=getattr(exc, "code", str(exc))) from exc
     store.mark_committed(draft)
     return {
