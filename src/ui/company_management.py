@@ -6,6 +6,7 @@ from tkinter import messagebox, ttk
 from typing import Callable
 
 from src.api.client import ApiClient, ApiClientError
+from src.ui.operation_logging import log_ui_failure
 
 
 class CompanyManagementWindow:
@@ -93,6 +94,7 @@ class CompanyManagementWindow:
                 if self._show_inactive else self.api_client.list_companies()
             )
         except ApiClientError as exc:
+            log_ui_failure("company_management.list_companies", exc)
             self.status_var.set(f"بارگذاری فهرست شرکت‌ها ناموفق بود: {exc.code}")
             messagebox.showerror(
                 "خطا", f"فهرست شرکت‌ها بارگذاری نشد: {exc.code}",
@@ -150,6 +152,7 @@ class CompanyManagementWindow:
         try:
             self.api_client.deactivate_company(company_id)
         except ApiClientError as exc:
+            log_ui_failure("company_management.deactivate_company", exc)
             messagebox.showerror(
                 "غیرفعال‌سازی ناموفق",
                 f"عملیات انجام نشد: {exc.code}",
@@ -195,6 +198,7 @@ class CompanyManagementWindow:
         try:
             self.api_client.activate_company(company_id)
         except ApiClientError as exc:
+            log_ui_failure("company_management.activate_company", exc)
             messagebox.showerror(
                 "فعال‌سازی ناموفق",
                 f"عملیات انجام نشد: {exc.code}",
@@ -328,6 +332,7 @@ class CompanyManagementWindow:
                     company_name=name_var.get(),
                 )
             except ApiClientError as exc:
+                log_ui_failure("company_management.update_company", exc)
                 messagebox.showerror(
                     "ذخیره ناموفق",
                     f"تغییرات ذخیره نشد: {exc.code}",
@@ -335,6 +340,7 @@ class CompanyManagementWindow:
                 )
                 return
             except (TypeError, ValueError) as exc:
+                log_ui_failure("company_management.validate_company_update", exc)
                 messagebox.showerror(
                     "اطلاعات نامعتبر", str(exc), parent=editor
                 )
