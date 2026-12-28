@@ -7,10 +7,13 @@ from typing import Any
 
 logger = logging.getLogger("analyzer.ui.operations")
 _SAFE_CODE = re.compile(r"[A-Z0-9_]{1,96}")
+_SAFE_OPERATION = re.compile(r"[a-z][a-z0-9_.-]{1,95}")
 
 
 def log_ui_failure(operation: str, exc: BaseException) -> None:
     """Log a UI operation failure without exception text, secrets, or payloads."""
+    if not isinstance(operation, str) or not _SAFE_OPERATION.fullmatch(operation):
+        operation = "unknown"
     status_code: Any = getattr(exc, "status_code", None)
     if not isinstance(status_code, int):
         status_code = "unavailable"
