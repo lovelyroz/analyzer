@@ -12,7 +12,11 @@ def upgrade_database() -> int:
 def main() -> None:
     configure_logging("migrate_db")
     install_exception_hooks("migrate_db")
-    version = upgrade_database()
+    try:
+        version = upgrade_database()
+    except Exception:
+        print("Database migration failed. See logs/migrate_db.log.")
+        raise SystemExit(1)
     print(f"Database schema upgraded to version {version}.")
 
 
