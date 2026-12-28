@@ -6,6 +6,7 @@ from tkinter import filedialog, messagebox, ttk
 from typing import Callable
 
 from src.api.client import ApiClient, ApiClientError
+from src.ui.operation_logging import log_ui_failure
 
 JALALI_MONTH_NAMES = (
     "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -108,6 +109,7 @@ class CompanyRegistrationWindow:
             # Industry is an owner decision; never silently select the first catalog row.
             self.industry_var.set("")
         except ApiClientError as exc:
+            log_ui_failure("company_registration.list_industries", exc)
             messagebox.showerror(
                 "خطا", f"بارگذاری فهرست صنایع انجام نشد: {exc.code}", parent=self.window,
             )
@@ -124,6 +126,7 @@ class CompanyRegistrationWindow:
             with open(path, "r", encoding="utf-8-sig", newline="") as handle:
                 source = handle.read()
         except (OSError, UnicodeError) as exc:
+            log_ui_failure("company_registration.read_csv", exc)
             messagebox.showerror(
                 "خطای فایل CSV", f"خواندن فایل ممکن نشد: {exc}", parent=self.window,
             )
@@ -167,6 +170,7 @@ class CompanyRegistrationWindow:
                 source, preview["source_sha256"]
             )
         except ApiClientError as exc:
+            log_ui_failure("company_registration.import_csv", exc)
             messagebox.showerror(
                 "ثبت گروهی ناموفق",
                 f"درخواست ثبت گروهی کامل نشد.\n{exc.code}",
@@ -219,6 +223,7 @@ class CompanyRegistrationWindow:
             })
             company_id = int(company["company_id"])
         except (ValueError, ApiClientError) as exc:
+            log_ui_failure("company_registration.create_company", exc)
             messagebox.showerror(
                 "خطای ثبت شرکت", str(exc), parent=self.window,
             )
