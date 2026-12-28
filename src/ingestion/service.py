@@ -1,4 +1,3 @@
-from src.core.service_operation_logging import service_operation
 """Stage 1 core persistence functions (CHANGE-007).
 
 Format-specific adapters live under:
@@ -15,6 +14,9 @@ Core responsibilities here:
   - FX rate persistence from DTOs (ingest_fx_rates)
   - Thin facades that delegate format parsing to domain adapters
 """
+
+from src.core.service_operation_logging import service_operation
+
 
 from dataclasses import dataclass
 from collections import Counter
