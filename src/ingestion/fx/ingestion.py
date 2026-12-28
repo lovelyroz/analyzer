@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from src.core.service_operation_logging import service_operation
+
 from pathlib import Path
 from typing import Optional, Sequence, Union
 
@@ -14,6 +16,7 @@ from src.ingestion.service import FxIngestionResult, FxRateInput, ingest_fx_rate
 from src.ingestion.feed_profile_repository import resolve_profile
 
 
+@service_operation("ingestion.fx.ingestion.ingest_fx_xlsx")
 def ingest_fx_xlsx(
     session: Session,
     path: Union[str, Path],
@@ -34,6 +37,7 @@ def ingest_fx_xlsx(
     return ingest_fx_rates(session, inputs, source_label=label, principal=principal)
 
 
+@service_operation("ingestion.fx.ingestion.ingest_fx_xlsx_for_profile")
 def ingest_fx_xlsx_for_profile(
     session: Session,
     path: Union[str, Path],
