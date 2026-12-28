@@ -19,6 +19,9 @@ import sqlite3
 import sys
 import tempfile
 
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN_DB = ROOT / "tehran_stock.db"
@@ -124,6 +127,7 @@ def verify_candidate(path: Path) -> None:
         connection.close()
 
 
+@service_operation("cli.restore_audited_recovery_candidate.main")
 def main() -> int:
     print(f"REPOSITORY_ROOT={ROOT}")
     print(f"MAIN_DATABASE={MAIN_DB}")
@@ -206,9 +210,11 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    configure_logging("restore_audited_recovery_candidate")
+    install_exception_hooks("restore_audited_recovery_candidate")
     try:
         raise SystemExit(main())
-    except Exception as exc:
-        print(f"RESTORE_RESULT=STOP")
-        print(f"REASON={exc}")
-        raise
+    except Exception:
+        print("RESTORE_RESULT=STOP")
+        print("REASON=See logs/restore_audited_recovery_candidate.log for sanitized diagnostics.", file=sys.stderr)
+        raise SystemExit(2)
