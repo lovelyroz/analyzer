@@ -10,9 +10,9 @@ import os
 import re
 import sys
 import threading
+import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import TextIO
 
 _LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
 _MAX_BYTES = 5 * 1024 * 1024
@@ -68,18 +68,8 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
             "thread=%(threadName)s %(message)s",
             datefmt="%Y-%m-%dT%H:%M:%S",
         ))
-        root = logging.getLogger()
-        root.setLevel(logging.INFO)
-        # Replace inherited handlers so each process writes only to its own sink.
-        for existing in tuple(root.handlers):
-            root.removeHandler(existing)
-            try:
-                existing.close()
-            except Exception:
-                pass
-        root.addHandler(handler)
-        _CONFIGURED.add(key)
-        logging.getLogger("analyzer.logging").info(
+        # Use a dedicated namespace logger so test runners and host applications\n        # retain their own root handlers. Each process owns one component file.\n        handler._analyzer_handler = True  # type: ignore[attr-defined]\n        root = logging.getLogger("analyzer")\n        root.setLevel(logging.INFO)\n        root.propagate = False\n        for existing in tuple(root.handlers):\n            if getattr(existing, "_analyzer_handler", False):\n                root.removeHandler(existing)\n                existing.close()\n        root.addHandler(handler)
+        SafeFormatter.converter = time.gmtime\n        _CONFIGURED.add(key)\n        logging.getLogger("analyzer.logging").info(
             "logging_initialized component=%s pid=%s path=%s",
             component, pid, path,
         )
