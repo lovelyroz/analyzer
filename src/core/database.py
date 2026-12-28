@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import logging
 import os
+import weakref
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
@@ -23,6 +25,65 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
+_database_logger = logging.getLogger("analyzer.database.pool")
+_instrumented_engines: weakref.WeakSet = weakref.WeakSet()
+
+
+def install_database_pool_logging(target_engine) -> None:
+    """Install safe SQLAlchemy pool and connection-failure telemetry once per engine."""
+    if target_engine in _instrumented_engines:
+        return
+
+    def connection_created(dbapi_connection, connection_record) -> None:
+        _database_logger.info(
+            "db_connection_created pid=%s connection_record=%s",
+            os.getpid(), id(connection_record),
+        )
+
+    def connection_checked_out(dbapi_connection, connection_record, connection_proxy) -> None:
+        _database_logger.info(
+            "db_connection_checked_out pid=%s connection_record=%s",
+            os.getpid(), id(connection_record),
+        )
+
+    def connection_checked_in(dbapi_connection, connection_record) -> None:
+        _database_logger.info(
+            "db_connection_checked_in pid=%s connection_record=%s",
+            os.getpid(), id(connection_record),
+        )
+
+    def connection_closed(dbapi_connection, connection_record) -> None:
+        _database_logger.info(
+            "db_connection_closed pid=%s connection_record=%s",
+            os.getpid(), id(connection_record),
+        )
+
+    def connection_invalidated(dbapi_connection, connection_record, exception) -> None:
+        _database_logger.error(
+            "db_connection_invalidated pid=%s connection_record=%s error_type=%s",
+            os.getpid(), id(connection_record),
+            type(exception).__name__ if exception is not None else "UNAVAILABLE",
+        )
+
+    def database_error(exception_context) -> None:
+        error = exception_context.original_exception
+        _database_logger.error(
+            "db_driver_error pid=%s error_type=%s is_disconnect=%s",
+            os.getpid(), type(error).__name__ if error is not None else "UNAVAILABLE",
+            bool(exception_context.is_disconnect),
+        )
+
+    event.listen(target_engine, "connect", connection_created)
+    event.listen(target_engine, "checkout", connection_checked_out)
+    event.listen(target_engine, "checkin", connection_checked_in)
+    event.listen(target_engine, "close", connection_closed)
+    event.listen(target_engine, "invalidate", connection_invalidated)
+    event.listen(target_engine, "handle_error", database_error)
+    _instrumented_engines.add(target_engine)
+
+
+install_database_pool_logging(engine)
 
 
 def get_runtime_database_identity(session_factory=SessionLocal) -> dict:
