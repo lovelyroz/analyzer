@@ -1,3 +1,4 @@
+from src.core.service_operation_logging import service_operation
 """Stage 1 core persistence functions (CHANGE-007).
 
 Format-specific adapters live under:
@@ -174,6 +175,7 @@ class FxIngestionResult:
     records_invalid: int = 0
 
 
+@service_operation("ingestion.service.ingest_codal_report")
 def ingest_codal_report(
     session: Session,
     *,
@@ -432,6 +434,7 @@ def ingest_codal_report(
 
 
 
+@service_operation("ingestion.service.ingest_codal_report_with_session_factory")
 def ingest_codal_report_with_session_factory(
     session_factory: Callable[[], Session],
     *,
@@ -471,6 +474,7 @@ def ingest_codal_report_with_session_factory(
 
 
 
+@service_operation("ingestion.service.ingest_ohlc_csv")
 def ingest_ohlc_csv(
     session: Session,
     path: Union[str, Path],
@@ -494,6 +498,7 @@ def ingest_ohlc_csv(
     )
 
 
+@service_operation("ingestion.service.ingest_fx_rates")
 def ingest_fx_rates(
     session: Session,
     rates: Sequence[FxRateInput],
