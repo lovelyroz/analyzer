@@ -5,6 +5,8 @@ The fiscal start month is never stored on the legacy Company row.
 """
 from __future__ import annotations
 
+from src.core.service_operation_logging import service_operation
+
 from uuid import uuid4
 
 from sqlalchemy.orm import Session
@@ -39,6 +41,7 @@ def _validate_start_month(value: object) -> int:
     return value
 
 
+@service_operation("companies.service.create_company")
 def create_company(
     session: Session,
     *,
@@ -71,6 +74,7 @@ def create_company(
     return company
 
 
+@service_operation("companies.service.set_company_fiscal_year_start_month")
 def set_company_fiscal_year_start_month(
     session: Session, company_id: int, fiscal_year_start_month: int,
 ) -> CanonicalCompanyFiscalCalendar:
@@ -86,6 +90,7 @@ def set_company_fiscal_year_start_month(
         raise CompanyConfigurationError(exc.code) from exc
 
 
+@service_operation("companies.service.require_company_fiscal_year_start_month")
 def require_company_fiscal_year_start_month(session: Session, company_id: int) -> int:
     """Return the canonical configured month or fail closed when it is unknown."""
     if type(company_id) is not int or company_id <= 0:
@@ -96,6 +101,7 @@ def require_company_fiscal_year_start_month(session: Session, company_id: int) -
     return _validate_start_month(calendar.fiscal_year_start_month)
 
 
+@service_operation("companies.service.company_fiscal_year_bounds")
 def company_fiscal_year_bounds(
     session: Session, company_id: int, start_year: int,
 ) -> tuple[JalaliDate, JalaliDate]:
@@ -107,6 +113,7 @@ def company_fiscal_year_bounds(
         raise CompanyConfigurationError("FISCAL_YEAR_BOUNDS_INVALID") from exc
 
 
+@service_operation("companies.service.register_company")
 def register_company(
     session: Session,
     *,
@@ -228,6 +235,7 @@ def register_company(
     return company
 
 
+@service_operation("companies.service.require_company_report_readiness")
 def require_company_report_readiness(session: Session, company_id: int) -> Company:
     """Fail closed unless mandatory pre-registration is complete and consistent."""
     from sqlalchemy import select
