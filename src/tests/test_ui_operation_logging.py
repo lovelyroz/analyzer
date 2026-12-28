@@ -45,3 +45,27 @@ def test_ui_failure_log_rejects_untrusted_event_identifiers(tmp_path: Path) -> N
     assert "operation=unknown" in content
     assert "secret" not in content
     assert "private message" not in content
+
+
+
+def test_ui_failure_log_keeps_traceback_frames_but_not_source_or_exception_text(
+    tmp_path: Path,
+) -> None:
+    path = configure_logging("ui_traceback_test", log_dir=tmp_path)
+
+    def fail_with_sensitive_text() -> None:
+        raise RuntimeError("customer-token=private-value")
+
+    try:
+        fail_with_sensitive_text()
+    except RuntimeError as exc:
+        log_ui_failure("desktop.tk_callback", exc, exc.__traceback__)
+
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
+
+    content = path.read_text(encoding="utf-8")
+    assert "traceback_frames=" in content
+    assert "fail_with_sensitive_text" in content
+    assert "private-value" not in content
+    assert "customer-token" not in content
