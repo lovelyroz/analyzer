@@ -4,6 +4,8 @@ import argparse
 
 import uvicorn
 
+from src.core.logging_config import configure_logging, install_exception_hooks
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the local Analyzer HTTP API.")
@@ -11,6 +13,11 @@ def main() -> int:
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")
+
+    configure_logging("api")
+    install_exception_hooks("api")
+    import logging
+    logging.getLogger("analyzer.api").info("api_starting port=%s", args.port)
 
     uvicorn.run(
         "src.api.app:app",
@@ -20,6 +27,7 @@ def main() -> int:
         access_log=False,
         reload=False,
     )
+    logging.getLogger("analyzer.api").info("api_stopped port=%s", args.port)
     return 0
 
 
