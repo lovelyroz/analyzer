@@ -14,7 +14,7 @@ from src.authentication import (
     require_permission_actor,
     resolve_session_principal,
 )
-from src.core.database import SessionLocal
+from src.core.database import SessionLocal, install_session_transaction_logging
 
 _bearer = HTTPBearer(auto_error=False)
 database_logger = logging.getLogger("analyzer.api.database")
@@ -25,6 +25,7 @@ def get_db(request: Request) -> Generator[Session, None, None]:
     request_id = getattr(request.state, "request_id", "unavailable")
     method = request.method
     path = request.url.path
+    install_session_transaction_logging(SessionLocal)
     session = SessionLocal()
     session.info["analyzer_logging_context"] = {
         "request_id": request_id,
