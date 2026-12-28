@@ -78,7 +78,9 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
                 root.removeHandler(existing)
                 existing.close()
         root.addHandler(handler)
-        SafeFormatter.converter = time.gmtime\n        _CONFIGURED.add(key)\n        logging.getLogger("analyzer.logging").info(
+        SafeFormatter.converter = time.gmtime
+        _CONFIGURED.add(key)
+        logging.getLogger("analyzer.logging").info(
             "logging_initialized component=%s pid=%s path=%s",
             component, pid, path,
         )
