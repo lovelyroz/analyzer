@@ -55,13 +55,17 @@ class ManagedApiProcess:
         creation_flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         try:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
-            self.process = subprocess.Popen(
-                command,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=creation_flags,
-            )
+            bootstrap_path = self.log_path.with_name("api-bootstrap.log")
+            with bootstrap_path.open("a", encoding="utf-8", buffering=1) as bootstrap_log:
+                bootstrap_log.write("\\n--- Analyzer API bootstrap ---\\n")
+                bootstrap_log.flush()
+                self.process = subprocess.Popen(
+                    command,
+                    stdin=subprocess.DEVNULL,
+                    stdout=bootstrap_log,
+                    stderr=subprocess.STDOUT,
+                    creationflags=creation_flags,
+                )
             logger.info("api_child_started pid=%s port=%s", self.process.pid, port)
         except OSError:
             logger.exception("api_child_start_failed port=%s", port)
