@@ -63,6 +63,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from src.core.service_operation_logging import service_operation
 from typing import Dict, List, Mapping, Optional, Tuple
 
 from src.evaluation.aggregate import (
@@ -131,6 +132,7 @@ class EvaluationPipelineResult:
     artifact: Optional[EvaluationArtifactIdentity] = None
 
 
+@service_operation("evaluation.pipeline.run_evaluation_pipeline")
 def run_evaluation_pipeline(
     records: List[ForecastRecord],
     metric_codes: List[str],
