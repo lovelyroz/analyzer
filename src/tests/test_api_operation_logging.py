@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from src.api.operation_logging import log_api_failure
+from src.api.operation_logging import log_api_failure, reset_request_id, set_request_id
 from src.core.logging_config import configure_logging
 
 
@@ -13,10 +13,14 @@ def test_api_route_failure_log_omits_raw_exception_text(tmp_path: Path) -> None:
     class RouteFailure(RuntimeError):
         code = "DATABASE_CONSTRAINT_CONFLICT"
 
+    token = set_request_id("api-operation-test-42")
     try:
-        raise RouteFailure("password=hunter2 token=private-value")
-    except RouteFailure as exc:
-        log_api_failure("companies.create", exc, exc_traceback=exc.__traceback__)
+        try:
+            raise RouteFailure("password=hunter2 token=private-value")
+        except RouteFailure as exc:
+            log_api_failure("companies.create", exc, exc_traceback=exc.__traceback__)
+    finally:
+        reset_request_id(token)
 
     for handler in logging.getLogger("analyzer").handlers:
         handler.flush()
@@ -24,6 +28,7 @@ def test_api_route_failure_log_omits_raw_exception_text(tmp_path: Path) -> None:
     content = path.read_text(encoding="utf-8")
     assert "api_operation_failed" in content
     assert "companies.create" in content
+    assert "request_id=api-operation-test-42" in content
     assert "exception_type=RouteFailure" in content
     assert "error_code=DATABASE_CONSTRAINT_CONFLICT" in content
     assert "traceback_frames=" in content
