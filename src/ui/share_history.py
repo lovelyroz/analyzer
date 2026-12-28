@@ -4,6 +4,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import messagebox, ttk
 from src.api.client import ApiClient, ApiClientError
+from src.ui.operation_logging import log_ui_failure
 
 
 def register_share_history_menu_action(
@@ -101,7 +102,8 @@ class ShareHistoryWindow:
     def _load_companies(self) -> None:
         try:
             companies = self.api_client.list_companies()
-        except ApiClientError:
+        except ApiClientError as exc:
+            log_ui_failure("share_history.list_companies", exc)
             messagebox.showerror(
                 "خطا", "بارگذاری فهرست شرکت‌ها از پایگاه داده انجام نشد.",
                 parent=self.window,
@@ -127,7 +129,8 @@ class ShareHistoryWindow:
         try:
             lifecycle = self.api_client.get_software_use_start(company_id)
             rows = self.api_client.list_share_history(company_id)
-        except ApiClientError:
+        except ApiClientError as exc:
+            log_ui_failure("share_history.load_company_history", exc)
             messagebox.showerror(
                 "خطا", "خواندن تاریخچهٔ سهام از پایگاه داده انجام نشد.",
                 parent=self.window,
@@ -164,6 +167,8 @@ class ShareHistoryWindow:
             self.start_var.set("%04d-%02d-%02d" % tuple(result["start_jalali_date"]))
             messagebox.showinfo("ثبت شد", "تاریخ شروع استفاده ذخیره شد", parent=self.window)
         except (ValueError, ApiClientError) as exc:
+            if isinstance(exc, ApiClientError):
+                log_ui_failure("share_history.save_software_use_start", exc)
             messagebox.showerror(
                 "خطا", str(exc),
                 parent=self.window,
@@ -192,4 +197,6 @@ class ShareHistoryWindow:
                 parent=self.window,
             )
         except (ValueError, ApiClientError) as exc:
+            if isinstance(exc, ApiClientError):
+                log_ui_failure("share_history.save_observation", exc)
             messagebox.showerror("خطا", str(exc), parent=self.window)

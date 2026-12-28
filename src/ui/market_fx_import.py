@@ -8,6 +8,7 @@ from tkinter import filedialog, messagebox, simpledialog
 from pathlib import Path
 
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
+from src.ui.operation_logging import log_ui_failure
 
 
 def register_market_fx_import_menu_action(
@@ -95,6 +96,7 @@ def _import_market(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
             parent=root,
         )
     except (OSError, ApiClientError) as exc:
+        log_ui_failure("market_import.upload_csv", exc)
         messagebox.showerror("خطا در ورود اطلاعات بازار", str(exc), parent=root)
 
 
@@ -125,6 +127,7 @@ def _import_fx(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient) ->
             parent=root,
         )
     except (OSError, ApiClientError) as exc:
+        log_ui_failure("fx_import.upload_xlsx", exc)
         messagebox.showerror("خطا در ورود اطلاعات ارز", str(exc), parent=root)
 
 
@@ -132,6 +135,7 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
     try:
         industries = api_client.list_industries()
     except ApiClientError as exc:
+        log_ui_failure("market_extraction.list_industries", exc)
         messagebox.showerror("خطا در دریافت صنایع", str(exc), parent=root)
         return
     if not industries:
@@ -208,8 +212,10 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
                 int(industry["industry_id"]), start_date
             )))
         except ApiClientError as exc:
+            log_ui_failure("market_extraction.execute", exc)
             completed.put(("error", str(exc)))
         except Exception as exc:
+            log_ui_failure("market_extraction.execute_unexpected", exc)
             completed.put(("error", f"UNEXPECTED_EXTRACTION_ERROR:{type(exc).__name__}"))
 
     def poll_result() -> None:
@@ -262,6 +268,7 @@ def _show_market_extraction_review_queue(root: tk.Misc, api_client: ApiClient) -
     try:
         items = api_client.list_market_extraction_review_queue(status="OPEN", limit=200)
     except ApiClientError as exc:
+        log_ui_failure("market_extraction.load_review_queue", exc)
         messagebox.showerror("خطا در دریافت صف بازبینی", str(exc), parent=root)
         return
     if not items:
