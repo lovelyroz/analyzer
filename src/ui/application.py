@@ -5,10 +5,12 @@ Database lifecycle remains an explicit operational responsibility.
 """
 from __future__ import annotations
 
+import logging
 import os
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+from src.core.logging_config import configure_logging, install_exception_hooks
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 from src.api.lifecycle import ApiStartupError, ManagedApiProcess
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
@@ -20,6 +22,9 @@ from src.ui.login import LoginDialog
 from src.ui.account_settings import AccountSettingsDialog
 from src.ui.user_management import register_user_management_menu_action
 from src.ui.market_fx_import import register_market_fx_import_menu_action
+
+
+logger = logging.getLogger("analyzer.ui")
 
 
 class AnalyzerApplication:
@@ -177,8 +182,12 @@ class AnalyzerApplication:
         AccountSettingsDialog(self.root, self.principal, self.api_client)
 
     def _logout(self) -> None:
+        logger.info("user_logout_requested")
         try:
             self.api_client.logout()
+        except Exception:
+            logger.exception("user_logout_failed")
+            raise
         finally:
             self.root.destroy()
 
@@ -219,6 +228,9 @@ class AnalyzerApplication:
 
 def main() -> None:
     """Start the desktop event loop exactly once."""
+    configure_logging("desktop")
+    install_exception_hooks("desktop")
+    logger.info("desktop_starting")
     api_process = ManagedApiProcess()
     try:
         base_url = api_process.start()
@@ -243,10 +255,18 @@ def main() -> None:
             return
         root.deiconify()
         AnalyzerApplication(root, login.principal, api_client)
+        def report_callback_exception(exc_type, exc_value, exc_traceback):
+            logger.critical("tk_callback_exception", exc_info=(exc_type, exc_value, exc_traceback))
+        root.report_callback_exception = report_callback_exception
+        logger.info("desktop_event_loop_started")
         root.mainloop()
+    except Exception:
+        logger.exception("desktop_runtime_failed")
+        raise
     finally:
         api_client.close()
         api_process.stop()
+        logger.info("desktop_stopped")
 
 
 if __name__ == "__main__":
