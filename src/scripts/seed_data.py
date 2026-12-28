@@ -197,7 +197,11 @@ def seed_initial_data():
 def main() -> None:
     configure_logging("seed_data")
     install_exception_hooks("seed_data")
-    seed_initial_data()
+    try:
+        seed_initial_data()
+    except Exception:
+        print("Seed operation failed. See logs/seed_data.log.")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
