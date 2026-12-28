@@ -34,7 +34,7 @@ def login(payload: LoginRequest, session: Session = Depends(get_db)) -> LoginRes
             session, username=payload.username, password=payload.password
         )
     except AuthenticationError as exc:
-        log_api_failure("auth.login", exc)
+        log_api_failure("auth.login", exc, exc_traceback=exc.__traceback__)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(exc),
@@ -81,11 +81,11 @@ def update_own_credentials(
         )
         session.commit()
     except AuthenticationError as exc:
-        log_api_failure("auth.update_own_credentials", exc)
+        log_api_failure("auth.update_own_credentials", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PermissionError as exc:
-        log_api_failure("auth.update_own_credentials", exc)
+        log_api_failure("auth.update_own_credentials", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     return StatusResponse(status="credentials_updated_login_again")
