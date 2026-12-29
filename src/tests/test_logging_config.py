@@ -35,10 +35,13 @@ def test_configure_logging_restricts_posix_file_permissions(tmp_path: Path) -> N
 
     if os.name != "posix":
         return
+    # Explicit caller-owned directories may be shared; configuring logging
+    # must not silently change their permissions.
+    os.chmod(tmp_path, 0o750)
     path = configure_logging("private_permissions", log_dir=tmp_path)
     directory_mode = stat.S_IMODE(tmp_path.stat().st_mode)
     file_mode = stat.S_IMODE(path.stat().st_mode)
-    assert directory_mode == 0o700
+    assert directory_mode == 0o750
     assert file_mode == 0o600
 
 
