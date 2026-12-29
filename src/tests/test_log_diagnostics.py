@@ -141,3 +141,32 @@ def test_log_reader_includes_rotated_process_log_files(tmp_path: Path) -> None:
     assert len(events) == 2
     assert all("request_id" not in event for event in events)
     assert [event["error_code"] for event in events if "error_code" in event] == ["HTTP_500"]
+
+
+
+def test_logs_view_permission_is_granted_only_to_admin_role() -> None:
+    from src.authentication import AuthenticatedPrincipal
+
+    def principal(role: str) -> AuthenticatedPrincipal:
+        return AuthenticatedPrincipal(
+            user_id=1, username="test-user", display_name="Test User",
+            role=role, session_token="test-session",
+        )
+
+    assert principal("ADMIN").has_permission("logs.view")
+    assert not principal("MARKET_APPROVER").has_permission("logs.view")
+    assert not principal("VIEWER").has_permission("logs.view")
+
+
+def test_diagnostics_route_declares_logs_view_authorization_dependency() -> None:
+    from src.api.routes.diagnostics import router
+
+    route = next(route for route in router.routes if getattr(route, "path", None) == "/system/logs")
+    dependencies = route.dependant.dependencies
+    assert len(dependencies) == 1
+    guarded_dependency = dependencies[0].call
+    closure_values = {
+        cell.cell_contents
+        for cell in (getattr(guarded_dependency, "__closure__", None) or ())
+    }
+    assert "logs.view" in closure_values
