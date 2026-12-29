@@ -10,6 +10,7 @@ class FakeResponse:
     def __init__(self, payload, status_code=200):
         self._payload = payload
         self.status_code = status_code
+        self.headers = {"X-Request-ID": "0123456789abcdef0123456789abcdef"}
         self.is_success = 200 <= status_code < 300
 
     def json(self):
