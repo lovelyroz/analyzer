@@ -43,7 +43,7 @@ def log_ui_failure(
     logger.error(
         "ui_operation_failed operation=%s exception_type=%s api_status=%s error_code=%s traceback_frames=%s",
         operation,
-        type(exc).__name__,
+        _safe_frame_token(type(exc).__name__),
         status_code,
         error_code,
         safe_frames,
