@@ -7,6 +7,7 @@ advancement are separate, explicit transaction steps.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import logging
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from typing import Callable
@@ -23,6 +24,8 @@ from src.models.market_extraction import (
     MarketIndustryExtractionState,
     MarketSymbolExtractionState,
 )
+
+_logger = logging.getLogger("analyzer.ingestion.market.acquisition")
 
 
 def _format_jalali(value: jdatetime.date) -> str:
@@ -142,6 +145,11 @@ def acquire_industry(
         try:
             fetched = provider(ticker, start_text, end_text)
         except Exception as exc:
+            _logger.error(
+                "market_acquisition_provider_failed operation=market.acquisition.acquire_industry "
+                "failure_code=PROVIDER_CALL_RAISED error_type=%s",
+                type(exc).__name__ if type(exc).__name__.isalnum() else "UNAVAILABLE",
+            )
             fetched = StrictSymbolResult(
                 ticker, "PROVIDER_ERROR",
                 detail=f"PROVIDER_CALL_RAISED:{type(exc).__name__}",
@@ -221,6 +229,11 @@ def acquire_all_industries(
                 today=today,
             )
         except Exception as exc:
+            _logger.error(
+                "market_acquisition_industry_failed operation=market.acquisition.acquire_all_industries "
+                "failure_code=INDUSTRY_ACQUISITION_FAILED error_type=%s",
+                type(exc).__name__ if type(exc).__name__.isalnum() else "UNAVAILABLE",
+            )
             outcomes.append(IndustryAcquisition(
                 industry_id=industry_id,
                 start_date=initial_text,
