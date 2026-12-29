@@ -89,6 +89,18 @@ def test_log_reader_filters_component_severity_pid_and_operation_id(tmp_path: Pa
     assert events[0]["error_code"] == "INGEST_FAILED"
 
 
+def test_log_reader_rejects_symlink_log_directory(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _write_log(outside / "api-41001.log", [
+        "2026-12-29T10:00:00Z ERROR analyzer.api pid=41001 thread=MainThread api_failed error_code=FAILED",
+    ])
+    link = tmp_path / "logs-link"
+    link.symlink_to(outside, target_is_directory=True)
+
+    assert read_log_events(log_directory=link, component="api") == []
+
+
 def test_log_reader_rejects_symlink_and_bootstrap_files(tmp_path: Path) -> None:
     target = tmp_path / "outside.log"
     target.write_text(
