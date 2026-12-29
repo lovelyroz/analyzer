@@ -213,4 +213,3 @@ def test_api_client_uploads_grouped_market_csv_archive(fake_http):
     assert http.calls[0][3]["params"] == {"filename": "market_price_history_batch.zip"}
     assert http.calls[0][3]["content"] == b"zip bytes"
     assert http.calls[0][3]["timeout"] == 1800.0
-\n
