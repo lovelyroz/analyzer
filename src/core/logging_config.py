@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import stat
 import sys
 import threading
 import time
@@ -74,14 +75,24 @@ class SafeRotatingFileHandler(RotatingFileHandler):
     """Rotating handler with private files and sanitized secondary failures."""
 
     def _open(self):
-        stream = super()._open()
-        if os.name == "posix":
-            try:
-                os.chmod(self.baseFilename, 0o600)
-            except OSError:
-                stream.close()
-                raise
-        return stream
+        if os.name != "posix":
+            return super()._open()
+
+        # Open the file descriptor with O_NOFOLLOW so a pre-existing symlink
+        # cannot redirect log output outside the private log directory.
+        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
+        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+        descriptor = os.open(self.baseFilename, flags, 0o600)
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise OSError("LOG_FILE_NOT_REGULAR")
+            os.fchmod(descriptor, 0o600)
+            return os.fdopen(
+                descriptor, self.mode, encoding=self.encoding, errors=self.errors
+            )
+        except Exception:
+            os.close(descriptor)
+            raise
 
     def handleError(self, record: logging.LogRecord) -> None:
         error_type, _error, _traceback = sys.exc_info()
