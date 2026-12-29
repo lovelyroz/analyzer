@@ -48,12 +48,12 @@ class ApiClient:
             headers["Authorization"] = f"Bearer {self._session_token}"
         started = time.perf_counter()
         safe_path = path.split("?", 1)[0]
-        logger.info("ui_api_request_started request_id=%s method=%s path=%s", request_id, method, safe_path)
+        logger.info("ui_api_request_started client_request_id=%s method=%s path=%s", request_id, method, safe_path)
         try:
             response = self._http.request(method, path, headers=headers, **kwargs)
         except httpx.HTTPError as exc:
             logger.exception(
-                "ui_api_request_transport_failed request_id=%s method=%s path=%s duration_ms=%.1f",
+                "ui_api_request_transport_failed client_request_id=%s method=%s path=%s duration_ms=%.1f",
                 request_id, method, safe_path, (time.perf_counter() - started) * 1000,
             )
             raise ApiClientError(0, "API_UNAVAILABLE") from exc
@@ -64,6 +64,7 @@ class ApiClient:
             payload = {}
             valid_json = False
         duration_ms = (time.perf_counter() - started) * 1000
+        server_request_id = response.headers.get("X-Request-ID", "unavailable")
         if not response.is_success:
             if isinstance(payload, dict) and payload.get("detail"):
                 detail = str(payload["detail"])
@@ -73,13 +74,13 @@ class ApiClient:
                 detail = "HTTP_ERROR_WITHOUT_DETAIL"
             detail = detail.replace("\r", " ").replace("\n", " ")[:300]
             logger.warning(
-                "ui_api_request_failed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
-                request_id, method, safe_path, response.status_code, duration_ms,
+                "ui_api_request_failed request_id=%s client_request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+                server_request_id, request_id, method, safe_path, response.status_code, duration_ms,
             )
             raise ApiClientError(response.status_code, detail)
         logger.info(
-            "ui_api_request_completed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
-            request_id, method, safe_path, response.status_code, duration_ms,
+            "ui_api_request_completed request_id=%s client_request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+            server_request_id, request_id, method, safe_path, response.status_code, duration_ms,
         )
         return payload
 
