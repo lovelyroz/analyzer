@@ -39,6 +39,15 @@ def _redact(value: str) -> str:
     return safe
 
 
+def _emergency(message: str) -> None:
+    """Best-effort fallback that never recursively invokes logging."""
+    try:
+        sys.__stderr__.write(f"ANALYZER_LOGGING_FAILURE {message}\n")
+        sys.__stderr__.flush()
+    except Exception:
+        pass
+
+
 class SafeFormatter(logging.Formatter):
     """Format exception locations without serializing untrusted exception text."""
 
@@ -48,29 +57,28 @@ class SafeFormatter(logging.Formatter):
         if exc_traceback is not None:
             frames = "".join(
                 f'  File "{_safe_frame_token(Path(frame.filename).name)}", '
-                f'line {frame.lineno}, in {_safe_frame_token(frame.name)}\n'
+                f"line {frame.lineno}, in {_safe_frame_token(frame.name)}\n"
                 for frame in traceback.extract_tb(exc_traceback)[-20:]
             )
         type_name = _safe_frame_token(getattr(exc_type, "__name__", "Exception"))
         return f"Traceback (most recent call last):\n{frames}{type_name}: [exception message omitted]"
 
     def format(self, record: logging.LogRecord) -> str:
-        # A previous handler (for example pytest's capture handler) may have
-        # populated exc_text using the default formatter, which includes the
-        # exception value and source lines. Force this formatter to rebuild it.
+        # A previous handler may have populated exc_text using an unsafe formatter.
         if record.exc_info:
             record.exc_text = None
-        rendered = super().format(record)
-        return _redact(rendered)
+        return _redact(super().format(record))
 
 
-def _emergency(message: str) -> None:
-    """Best-effort fallback that never recursively invokes logging."""
-    try:
-        sys.__stderr__.write(f"ANALYZER_LOGGING_FAILURE {message}\n")
-        sys.__stderr__.flush()
-    except Exception:
-        pass
+class SafeRotatingFileHandler(RotatingFileHandler):
+    """Rotating handler whose secondary failures never print record or OS details."""
+
+    def handleError(self, record: logging.LogRecord) -> None:
+        error_type, _error, _traceback = sys.exc_info()
+        safe_type = _safe_frame_token(
+            getattr(error_type, "__name__", "LoggingError")
+        )
+        _emergency(f"write_or_rotation_failed error_type={safe_type}")
 
 
 def configure_logging(component: str, *, log_dir: str | Path | None = None) -> Path:
@@ -87,7 +95,7 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
         directory.mkdir(parents=True, exist_ok=True)
         if os.name == "posix":
             os.chmod(directory, 0o700)
-        handler = RotatingFileHandler(
+        handler = SafeRotatingFileHandler(
             path, maxBytes=_MAX_BYTES, backupCount=_BACKUP_COUNT,
             encoding="utf-8", delay=False,
         )
@@ -103,7 +111,6 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
             "thread=%(threadName)s %(message)s",
             datefmt="%Y-%m-%dT%H:%M:%S",
         ))
-        # Use a dedicated namespace logger; preserve host and test-runner handlers.
         handler._analyzer_handler = True  # type: ignore[attr-defined]
         root = logging.getLogger("analyzer")
         root.setLevel(logging.INFO)
