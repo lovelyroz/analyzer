@@ -25,7 +25,7 @@ _EVENT = re.compile(r"^(?P<event>[a-z][a-z0-9_]{1,79})(?:\s|$)")
 _SAFE_VALUE = re.compile(r"^[A-Za-z0-9_.:/@+-]{1,160}$")
 _OPERATION_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 _ALLOWED_FIELDS = {
-    "operation_id", "component", "method", "path", "status",
+    "operation_id", "component", "method", "status",
     "http_status", "error_code", "exception_type", "duration_ms", "port",
     "exit_code", "level", "rows", "records_found", "records_inserted",
     "records_failed", "records_duplicated", "records_invalid",
