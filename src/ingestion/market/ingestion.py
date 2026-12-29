@@ -8,6 +8,8 @@ from typing import Union
 
 from sqlalchemy.orm import Session
 
+from src.core.service_operation_logging import service_operation
+
 from src.core.jalali import is_valid_jalali_components
 from src.ingestion.common.atomic import (
     IngestionAuditError, create_started_run, finish_completed_run,
@@ -98,6 +100,7 @@ def _safe_parse_codes(errors: list[str]) -> tuple[int, list[str], int]:
         codes.append(f"ROW_{idx}_{code}")
     return invalid, codes, duplicates
 
+@service_operation("ingestion.market.ingest_ohlc_csv")
 def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     source_label: str = "CSV_OHLC",
                     feed_profile: ResolvedFeedProfile | None = None,
@@ -251,6 +254,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
 
 
 
+@service_operation("ingestion.market.ingest_ohlc_csv_for_profile")
 def ingest_ohlc_csv_for_profile(
     session: Session, path: Union[str, Path], *,
     profile_key: str, version_number: int,
