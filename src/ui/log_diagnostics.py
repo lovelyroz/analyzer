@@ -22,6 +22,7 @@ class LogDiagnosticsWindow:
         self.severity = tk.StringVar(value="همه")
         self.pid = tk.StringVar()
         self.operation_id = tk.StringVar()
+        self.request_id = tk.StringVar()
         self.status = tk.StringVar(value="برای دریافت رخدادها، دکمهٔ تازه‌سازی را بزنید.")
         self._build()
         self.refresh()
@@ -46,22 +47,24 @@ class LogDiagnosticsWindow:
         ttk.Entry(filters, textvariable=self.pid, width=10).pack(side="right", padx=4)
         ttk.Label(filters, text="شناسه عملیات").pack(side="right", padx=(8, 2))
         ttk.Entry(filters, textvariable=self.operation_id, width=22).pack(side="right", padx=4)
+        ttk.Label(filters, text="شناسه درخواست").pack(side="right", padx=(8, 2))
+        ttk.Entry(filters, textvariable=self.request_id, width=34).pack(side="right", padx=4)
         ttk.Button(filters, text="تازه‌سازی", command=self.refresh).pack(side="left", padx=4)
 
         columns = (
-            "timestamp", "severity", "event", "operation_id", "pid",
+            "timestamp", "severity", "event", "operation_id", "request_id", "pid",
             "source_component", "logger", "status", "error_code",
         )
         self.tree = ttk.Treeview(frame, columns=columns, show="headings")
         headings = {
             "timestamp": "زمان", "severity": "سطح", "event": "رخداد",
-            "operation_id": "شناسه عملیات", "pid": "PID",
+            "operation_id": "شناسه عملیات", "request_id": "شناسه درخواست", "pid": "PID",
             "source_component": "مؤلفه", "logger": "ثبت‌کننده",
             "status": "وضعیت", "error_code": "کد خطا",
         }
         widths = {
             "timestamp": 170, "severity": 85, "event": 190,
-            "operation_id": 150, "pid": 75, "source_component": 90,
+            "operation_id": 150, "request_id": 270, "pid": 75, "source_component": 90,
             "logger": 170, "status": 75, "error_code": 160,
         }
         for column in columns:
@@ -87,12 +90,20 @@ class LogDiagnosticsWindow:
         ):
             messagebox.showwarning("فیلتر نامعتبر", "شناسه عملیات فقط می‌تواند شامل حروف انگلیسی، عدد و . _ : - باشد.", parent=self.window)
             return
+        request_id = self.request_id.get().strip() or None
+        if request_id and (
+            len(request_id) != 32
+            or not all(ch in "0123456789abcdef" for ch in request_id)
+        ):
+            messagebox.showwarning("فیلتر نامعتبر", "شناسه درخواست باید ۳۲ رقم هگزادسیمال باشد.", parent=self.window)
+            return
         try:
             payload = self.api_client.get_log_events(
                 component=self.component.get(),
                 severity=None if self.severity.get() == "همه" else self.severity.get(),
                 pid=int(raw_pid) if raw_pid else None,
                 operation_id=operation_id,
+                request_id=request_id,
                 limit=500,
             )
         except ApiClientError as exc:
@@ -101,7 +112,7 @@ class LogDiagnosticsWindow:
 
         self.tree.delete(*self.tree.get_children())
         fields = (
-            "timestamp", "severity", "event", "operation_id", "pid",
+            "timestamp", "severity", "event", "operation_id", "request_id", "pid",
             "source_component", "logger", "status", "error_code",
         )
         for index, event in enumerate(payload.get("events", [])):
