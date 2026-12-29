@@ -31,18 +31,15 @@ _session_logger = logging.getLogger("analyzer.database.session")
 _instrumented_session_factories: weakref.WeakSet = weakref.WeakSet()
 _REQUEST_ID_RE = re.compile(r"[A-Za-z0-9._:-]{1,80}")
 _METHOD_RE = re.compile(r"[A-Z]{1,12}")
-_PATH_RE = re.compile(r"/[A-Za-z0-9_./{}:-]{0,240}")
-
-def _session_log_context(session) -> tuple[str, str, str]:
+def _session_log_context(session) -> tuple[str, str]:
     """Return only allow-listed correlation metadata; never serialize session.info."""
     context = session.info.get("analyzer_logging_context")
     if not isinstance(context, dict):
-        return "unavailable", "unavailable", "unavailable"
-    request_id, method, path = context.get("request_id"), context.get("method"), context.get("path")
+        return "unavailable", "unavailable"
+    request_id, method = context.get("request_id"), context.get("method")
     return (
         request_id if isinstance(request_id, str) and _REQUEST_ID_RE.fullmatch(request_id) else "unavailable",
         method if isinstance(method, str) and _METHOD_RE.fullmatch(method) else "unavailable",
-        path if isinstance(path, str) and _PATH_RE.fullmatch(path) else "unavailable",
     )
 
 def install_session_transaction_logging(session_factory) -> None:
@@ -50,14 +47,14 @@ def install_session_transaction_logging(session_factory) -> None:
     if session_factory in _instrumented_session_factories:
         return
     def transaction_started(session, transaction, connection) -> None:
-        request_id, method, path = _session_log_context(session)
-        _session_logger.info("db_transaction_started request_id=%s method=%s path=%s", request_id, method, path)
+        request_id, method = _session_log_context(session)
+        _session_logger.info("db_transaction_started request_id=%s method=%s", request_id, method)
     def transaction_committed(session) -> None:
-        request_id, method, path = _session_log_context(session)
-        _session_logger.info("db_transaction_committed request_id=%s method=%s path=%s", request_id, method, path)
+        request_id, method = _session_log_context(session)
+        _session_logger.info("db_transaction_committed request_id=%s method=%s", request_id, method)
     def transaction_rolled_back(session) -> None:
-        request_id, method, path = _session_log_context(session)
-        _session_logger.warning("db_transaction_rolled_back request_id=%s method=%s path=%s", request_id, method, path)
+        request_id, method = _session_log_context(session)
+        _session_logger.warning("db_transaction_rolled_back request_id=%s method=%s", request_id, method)
     event.listen(session_factory, "after_begin", transaction_started)
     event.listen(session_factory, "after_commit", transaction_committed)
     event.listen(session_factory, "after_rollback", transaction_rolled_back)
