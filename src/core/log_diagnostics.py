@@ -90,7 +90,11 @@ def read_log_events(
     if isinstance(limit, bool) or not 1 <= limit <= _MAX_RESULTS:
         raise ValueError("LOG_LIMIT_INVALID")
 
-    root = (log_directory or LOG_DIRECTORY).resolve()
+    configured_root = log_directory if log_directory is not None else LOG_DIRECTORY
+    # Do not follow a substituted default log-directory symlink.
+    if configured_root.is_symlink():
+        return []
+    root = configured_root.resolve()
     if not root.is_dir():
         return []
     candidates: list[tuple[int, Path]] = []
