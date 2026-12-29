@@ -84,8 +84,8 @@ def create_app() -> FastAPI:
             request_logger.error(
                 "api_request_failed request_id=%s method=%s exception_type=%s duration_ms=%.1f\n"
                 "Traceback (most recent call last):\n%s\n%s: [exception message omitted]",
-                request_id, request.method, type(exc).__name__,
-                duration_ms, safe_traceback, type(exc).__name__,
+                request_id, request.method, _safe_traceback_token(type(exc).__name__),
+                duration_ms, safe_traceback, _safe_traceback_token(type(exc).__name__),
             )
             raise
         finally:
