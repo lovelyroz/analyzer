@@ -47,6 +47,11 @@ class SafeFormatter(logging.Formatter):
         return f"Traceback (most recent call last):\n{frames}{type_name}: [exception message omitted]"
 
     def format(self, record: logging.LogRecord) -> str:
+        # A previous handler (for example pytest's capture handler) may have
+        # populated exc_text using the default formatter, which includes the
+        # exception value and source lines. Force this formatter to rebuild it.
+        if record.exc_info:
+            record.exc_text = None
         rendered = super().format(record)
         return _redact(rendered)
 
