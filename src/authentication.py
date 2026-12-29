@@ -102,6 +102,7 @@ def create_user_as_admin(
     )
 
 
+
 def _revoke_user_sessions(session: Session, user_id: int) -> None:
     session.execute(
         update(ApplicationSession)
@@ -185,6 +186,7 @@ def deactivate_user_as_admin(
     return user
 
 
+
 def change_own_credentials(
     session: Session, *, principal: AuthenticatedPrincipal,
     current_password: str, new_password: str,
@@ -199,10 +201,13 @@ def change_own_credentials(
     minimum = 1 if allow_short_password else 12
     if len(new_password) < minimum or len(new_password) > 256:
         raise AuthenticationError("PASSWORD_LENGTH_INVALID")
+    # The existing salt is immutable by the database audit trigger; rotating
+    # it is unnecessary for a password change. Re-hash with the existing salt.
     salt = bytes.fromhex(user.password_salt)
     user.password_hash = _password_material(new_password, salt)
     user.failed_login_attempts = 0
     user.locked_until = None
+    # Revoke every session, including this one; the user must authenticate again.
     session.execute(
         update(ApplicationSession)
         .where(
@@ -211,7 +216,6 @@ def change_own_credentials(
         )
         .values(revoked_at=_utcnow())
     )
-
 
 def authenticate(session: Session, *, username: str, password: str) -> AuthenticatedPrincipal:
     username = username.strip() if isinstance(username, str) else ""
@@ -280,9 +284,11 @@ def _require_live_principal(
     return user
 
 
+
 def require_permission_actor(
     session: Session, principal: AuthenticatedPrincipal, *, permission: str
 ) -> str:
+    """Return a stable actor ID only after validating the live session and permission."""
     user = _require_live_principal(session, principal, permission=permission)
     return f"user:{user.user_id}:{user.username}"
 
@@ -292,6 +298,8 @@ def validate_principal(session: Session, principal: AuthenticatedPrincipal) -> N
 
 
 class PrincipalMarketCorrectionAuthorizer:
+    """Bind correction permission to a live, database-backed login session."""
+
     def __init__(self, principal: AuthenticatedPrincipal):
         if not isinstance(principal, AuthenticatedPrincipal):
             raise TypeError("AUTHENTICATED_PRINCIPAL_REQUIRED")
@@ -321,6 +329,7 @@ def revoke_session(session: Session, principal: AuthenticatedPrincipal) -> None:
 def resolve_session_principal(
     session: Session, session_token: str
 ) -> AuthenticatedPrincipal:
+    """Resolve an opaque API bearer token to a live database-backed principal."""
     if not isinstance(session_token, str) or not session_token:
         raise AuthenticationError("APPLICATION_SESSION_INVALID_OR_EXPIRED")
     try:
