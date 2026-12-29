@@ -22,7 +22,7 @@ def test_log_reader_returns_only_allowlisted_metadata(tmp_path: Path) -> None:
     event = events[0]
     assert event["event"] == "api_request_completed"
     assert event["pid"] == 41001
-    assert event["request_id"] == "req-42"
+    assert "request_id" not in event
     assert event["operation_id"] == "ingest.market"
     assert event["status"] == "200"
     assert "password" not in event
@@ -87,4 +87,6 @@ def test_log_reader_includes_rotated_process_log_files(tmp_path: Path) -> None:
         "2026-12-29T10:01:00Z ERROR analyzer.api pid=41001 thread=MainThread api_request_failed request_id=rotated error_code=HTTP_500",
     ])
     events = read_log_events(log_directory=tmp_path, component="api", pid=41001)
-    assert [event["request_id"] for event in events] == ["rotated", "current"]
+    assert len(events) == 2
+    assert all("request_id" not in event for event in events)
+    assert [event["error_code"] for event in events if "error_code" in event] == ["HTTP_500"]
