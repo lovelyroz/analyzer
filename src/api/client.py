@@ -107,7 +107,7 @@ class ApiClient:
             except ValueError:
                 payload = {}
             detail = payload.get("detail") if isinstance(payload, dict) else None
-            code = str(detail or "HTTP_ERROR_WITHOUT_DETAIL").replace("\\r", " ").replace("\\n", " ")[:300]
+            code = str(detail or "HTTP_ERROR_WITHOUT_DETAIL").replace("\r", " ").replace("\n", " ")[:300]
             logger.warning(
                 "ui_api_download_failed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
                 request_id, method, safe_path, response.status_code, duration_ms,
