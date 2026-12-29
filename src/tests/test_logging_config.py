@@ -229,3 +229,33 @@ def test_configure_logging_refuses_preexisting_symlink_log_file(tmp_path: Path) 
 
     assert link.is_symlink()
     assert target.read_text(encoding="utf-8") == "do-not-modify\\n"
+
+
+def test_log_rotation_replaces_backup_symlink_without_touching_target(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import os
+    import src.core.logging_config as logging_config
+
+    if os.name != "posix" or not hasattr(os, "O_NOFOLLOW"):
+        return
+
+    monkeypatch.setattr(logging_config, "_MAX_BYTES", 220)
+    monkeypatch.setattr(logging_config, "_BACKUP_COUNT", 1)
+    path = configure_logging("rotation_symlink", log_dir=tmp_path)
+    outside = tmp_path / "outside-backup-target.log"
+    outside.write_text("outside-data-must-survive\n", encoding="utf-8")
+    backup = Path(f"{path}.1")
+    backup.symlink_to(outside)
+
+    logger = logging.getLogger("analyzer.rotation_symlink")
+    for index in range(8):
+        logger.info("rotation_probe index=%s payload=%s", index, "x" * 100)
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
+
+    assert outside.read_text(encoding="utf-8") == "outside-data-must-survive\n"
+    assert not backup.is_symlink()
+    assert backup.is_file()
+    assert path.is_file()
+    assert __import__("stat").S_IMODE(backup.stat().st_mode) == 0o600
