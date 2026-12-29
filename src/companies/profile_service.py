@@ -1,12 +1,14 @@
 """Safe edits to non-identity company profile fields."""
 from __future__ import annotations
 
+from src.core.service_operation_logging import service_operation
 from sqlalchemy.orm import Session
 
 from src.companies.service import CompanyConfigurationError
 from src.models.entity import Company
 
 
+@service_operation("companies.profile.update_company_profile")
 def update_company_profile(
     session: Session,
     *,

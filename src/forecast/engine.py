@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from src.core.service_operation_logging import service_operation
 from typing import Any, Dict, List, Optional
 
 from dataclasses import replace
@@ -1041,6 +1042,7 @@ class ForecastEngine:
             return revenue * net_margin_override
         return ForecastEngine._number(context, "forecast_net_profit")
 
+    @service_operation("forecast.engine.generate_forecast")
     def generate_forecast(
         self,
         company_id: int,

@@ -15,6 +15,13 @@ Core responsibilities here:
   - Thin facades that delegate format parsing to domain adapters
 """
 
+from src.core.service_operation_logging import service_operation
+
+import logging
+
+_logger = logging.getLogger("analyzer.ingestion.fx")
+
+
 from dataclasses import dataclass
 from collections import Counter
 from datetime import date, datetime, timezone
@@ -23,6 +30,8 @@ from pathlib import Path
 from typing import Callable, Optional, Sequence, Tuple, Union
 
 from sqlalchemy.orm import Session
+
+from src.core.database import install_session_transaction_logging
 
 from src.ingestion.codal.numbers import normalize_digits
 from src.ingestion.common.atomic import (
@@ -174,6 +183,7 @@ class FxIngestionResult:
     records_invalid: int = 0
 
 
+@service_operation("ingestion.service.ingest_codal_report")
 def ingest_codal_report(
     session: Session,
     *,
@@ -432,6 +442,7 @@ def ingest_codal_report(
 
 
 
+@service_operation("ingestion.service.ingest_codal_report_with_session_factory")
 def ingest_codal_report_with_session_factory(
     session_factory: Callable[[], Session],
     *,
@@ -452,6 +463,7 @@ def ingest_codal_report_with_session_factory(
     that Session is always closed here. Caller-owned ORM/Core work is never
     committed or rolled back by this function.
     """
+    install_session_transaction_logging(session_factory)
     owned_session = session_factory()
     try:
         return ingest_codal_report(
@@ -494,6 +506,7 @@ def ingest_ohlc_csv(
     )
 
 
+@service_operation("ingestion.service.ingest_fx_rates")
 def ingest_fx_rates(
     session: Session,
     rates: Sequence[FxRateInput],
@@ -627,6 +640,7 @@ def ingest_fx_rates(
                           codes=invalid + ["CANONICAL_TRANSACTION_FAILED"])
         return FxIngestionResult(run_id, found, 0, 0, found, "FAILED", duplicate_count, len(invalid))
 
+@service_operation("ingestion.service.ingest_fx_xlsx")
 def ingest_fx_xlsx(
     session: Session,
     path: Union[str, Path],
@@ -645,7 +659,12 @@ def ingest_fx_xlsx(
         raise ValueError("rate_type must be FREE_MARKET or EXCHANGE_CENTER")
     try:
         parsed = parse_fx_xlsx(path, rate_type=rate_type, source_label=label)
-    except Exception:
+    except Exception as exc:
+        _logger.error(
+            "fx_xlsx_parse_failed operation=ingestion.service.ingest_fx_xlsx "
+            "failure_code=FX_WORKBOOK_READ_FAILED exception_type=%s",
+            type(exc).__name__,
+        )
         return ingest_fx_rates(session, [], source_label=label,
                                _prevalidation_errors=("FX_WORKBOOK_READ_FAILED",), _records_found=0)
     identical_duplicates = sum("identical duplicate" in e for e in parsed["errors"])

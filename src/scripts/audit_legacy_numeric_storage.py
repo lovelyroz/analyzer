@@ -5,8 +5,14 @@ No financial values are printed and no database writes are performed.
 from __future__ import annotations
 
 import argparse
+import logging
 import sqlite3
 from pathlib import Path
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 
 def quote_identifier(value: str) -> str:
@@ -18,10 +24,11 @@ def is_declared_numeric(declared_type: str) -> bool:
     return any(token in kind for token in ("NUMERIC", "DECIMAL", "REAL", "FLOAT", "DOUBLE"))
 
 
+@service_operation("cli.audit_legacy_numeric_storage.inspect_database")
 def inspect_database(database: Path) -> int:
     resolved = database.resolve()
     if not resolved.is_file():
-        raise SystemExit(f"DATABASE_NOT_FOUND={resolved}")
+        raise RuntimeError("AUDIT_DATABASE_NOT_FOUND")
 
     connection = sqlite3.connect(resolved.as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
@@ -90,6 +97,7 @@ def inspect_database(database: Path) -> int:
         connection.close()
 
 
+@service_operation("cli.audit_legacy_numeric_storage.inspect_fractional_raw_facts")
 def inspect_fractional_raw_facts(connection: sqlite3.Connection) -> int:
     columns = {
         row["name"] for row in connection.execute("PRAGMA table_info(raw_financial_facts)")
@@ -115,6 +123,7 @@ def inspect_fractional_raw_facts(connection: sqlite3.Connection) -> int:
     return len(rows)
 
 
+@service_operation("cli.audit_legacy_numeric_storage.main")
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -133,7 +142,10 @@ def main() -> int:
     # Keep the normal storage-class audit behavior; the optional detail report
     # uses a second read-only connection and never changes the database.
     result = inspect_database(args.database)
-    if result or not args.show_fractional_records:
+    if result:
+        _logger.error("cli_operation_failed operation=cli.audit_legacy_numeric_storage.main error_code=AUDIT_FAILED status=%s", result)
+        return result
+    if not args.show_fractional_records:
         return result
     connection = sqlite3.connect(args.database.resolve().as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
@@ -146,4 +158,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     raise SystemExit(main())

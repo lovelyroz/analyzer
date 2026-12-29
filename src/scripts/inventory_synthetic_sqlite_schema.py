@@ -6,10 +6,14 @@ removed by this command; this is not a project database audit utility.
 from __future__ import annotations
 
 import argparse
+import logging
 import json
 from pathlib import Path
 import sqlite3
 import tempfile
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
 
 from src.preflight.sqlite_schema_inventory import (
     inventory_connection,
@@ -17,6 +21,7 @@ from src.preflight.sqlite_schema_inventory import (
 )
 
 
+@service_operation("cli.inventory_synthetic_sqlite_schema.main")
 def main(argv: list[str] | None = None) -> int:
     argparse.ArgumentParser(description=__doc__).parse_args(argv)
     with tempfile.TemporaryDirectory(prefix="analyzer-synthetic-sqlite-") as directory:
@@ -65,4 +70,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     raise SystemExit(main())

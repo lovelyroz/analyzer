@@ -1,5 +1,7 @@
 # scripts/init_db.py
 from src.core.database import engine, Base
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
 
 # Import all models so SQLAlchemy registers every table before create_all().
 from src.models.entity import Industry, Company
@@ -23,6 +25,7 @@ from src.models.share_action import ShareCountHistory, CorporateAction
 from src.models.audit import IngestionRun
 
 
+@service_operation("cli.init_db.create_tables")
 def init_db():
     print("در حال ساخت جداول پایگاه داده SQLite...")
     # Seed history is introduced only by its registered forward-only migration.
@@ -35,5 +38,15 @@ def init_db():
     print("جداول با موفقیت ساخته شدند.")
 
 
+def main() -> None:
+    configure_logging("init_db")
+    install_exception_hooks("init_db")
+    try:
+        init_db()
+    except Exception:
+        print("Database initialization failed. See logs/init_db.log.")
+        raise SystemExit(1)
+
+
 if __name__ == "__main__":
-    init_db()
+    main()

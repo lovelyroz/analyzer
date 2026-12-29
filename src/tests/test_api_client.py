@@ -10,6 +10,7 @@ class FakeResponse:
     def __init__(self, payload, status_code=200):
         self._payload = payload
         self.status_code = status_code
+        self.headers = {"X-Request-ID": "0123456789abcdef0123456789abcdef"}
         self.is_success = 200 <= status_code < 300
 
     def json(self):
@@ -166,6 +167,30 @@ def test_api_client_uploads_market_and_fx_bytes_through_http(fake_http):
         "filename": "all_companies_price_history.csv"
     }
     assert http.calls[1][3]["content"] == b"xlsx bytes"
+
+
+def test_api_client_requests_sanitized_log_events_with_optional_filters(fake_http):
+    client = ApiClient("http://127.0.0.1:8765")
+    http = fake_http[0]
+    http.responses.extend([
+        FakeResponse({"count": 1, "events": [{"event": "ingest_failed"}]}),
+        FakeResponse({"count": 0, "events": []}),
+    ])
+
+    result = client.get_log_events(
+        component="desktop", severity="ERROR", pid=41001,
+        operation_id="market.ingest", request_id="0123456789abcdef0123456789abcdef", limit=50,
+    )
+    empty = client.get_log_events(component="api")
+
+    assert result["events"][0]["event"] == "ingest_failed"
+    assert empty["count"] == 0
+    assert http.calls[0][1] == "/api/v1/system/logs"
+    assert http.calls[0][3]["params"] == {
+        "component": "desktop", "severity": "ERROR", "pid": 41001,
+        "operation_id": "market.ingest", "request_id": "0123456789abcdef0123456789abcdef", "limit": 50,
+    }
+    assert http.calls[1][3]["params"] == {"component": "api", "limit": 200}
 
 
 def test_api_client_reports_status_when_error_response_is_not_json(fake_http):

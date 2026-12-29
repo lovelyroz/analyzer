@@ -1,15 +1,20 @@
 """Server-owned temporary XLSX draft lifecycle for CODAL canonical admission."""
 from __future__ import annotations
 
+from src.core.service_operation_logging import service_operation
 from dataclasses import dataclass, field
 from pathlib import Path
 import hashlib
 import json
+import logging
 import secrets
 import shutil
 import tempfile
 import threading
 import time
+
+
+_logger = logging.getLogger("analyzer.api.codal_draft")
 
 
 @dataclass
@@ -56,6 +61,7 @@ class CodalDraftStore:
         )
         self._worker.start()
 
+    @service_operation("api.codal_draft.create")
     def create(self, *, content: bytes, **metadata: object) -> CodalDraft:
         if not content:
             raise ValueError("CODAL_UPLOAD_EMPTY")
@@ -74,6 +80,7 @@ class CodalDraftStore:
             self._drafts[draft_id] = draft
         return draft
 
+    @service_operation("api.codal_draft.get")
     def get(self, draft_id: str) -> CodalDraft:
         with self._lock:
             self._purge_locked()
@@ -82,12 +89,14 @@ class CodalDraftStore:
                 raise KeyError("CODAL_DRAFT_NOT_FOUND_OR_EXPIRED")
             return draft
 
+    @service_operation("api.codal_draft.mark_validated")
     def mark_validated(self, draft: CodalDraft, digest: str) -> None:
         with self._lock:
             if self._drafts.get(draft.draft_id) is not draft:
                 raise KeyError("CODAL_DRAFT_NOT_FOUND_OR_EXPIRED")
             draft.validated_payload_sha256 = digest
 
+    @service_operation("api.codal_draft.mark_committed")
     def mark_committed(self, draft: CodalDraft) -> None:
         with self._lock:
             if self._drafts.get(draft.draft_id) is not draft:
@@ -107,9 +116,20 @@ class CodalDraftStore:
 
     def _cleanup_loop(self) -> None:
         while not self._stop.wait(self.cleanup_interval):
-            with self._lock:
-                self._purge_locked()
+            try:
+                with self._lock:
+                    self._purge_locked()
+            except Exception as exc:
+                # A transient filesystem/cleanup failure must not silently kill
+                # the daemon thread. Record only the exception type, not its
+                # message or temporary-file details, then retry next interval.
+                _logger.error(
+                    "codal_draft_cleanup_failed operation=api.codal_draft.cleanup "
+                    "failure_code=CODAL_DRAFT_CLEANUP_FAILED exception_type=%s",
+                    type(exc).__name__,
+                )
 
+    @service_operation("api.codal_draft.close")
     def close(self) -> None:
         self._stop.set()
         if self._worker.is_alive():

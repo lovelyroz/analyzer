@@ -8,6 +8,8 @@ from typing import Any, Mapping
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from src.core.service_operation_logging import service_operation
+
 from src.authentication import AuthenticatedPrincipal, require_permission_actor
 from src.ingestion.approval_catalog import resolve_approval
 from src.ingestion.feed_profile_contract import (
@@ -95,6 +97,7 @@ def _scope(profile: FeedProfile, version: FeedProfileVersion) -> dict[str, str]:
     }
 
 
+@service_operation("feed_profile.create_profile")
 def create_profile(
     session: Session, *, domain: str, profile_key: str, actor: AuthenticatedPrincipal,
     company_id: int | None = None,
@@ -121,6 +124,7 @@ def create_profile(
     return profile
 
 
+@service_operation("feed_profile.create_draft_version")
 def create_draft_version(
     session: Session,
     *,
@@ -191,6 +195,7 @@ def create_draft_version(
     return version
 
 
+@service_operation("feed_profile.approve_version")
 def approve_version(
     session: Session,
     *,
@@ -256,6 +261,7 @@ def approve_version(
     return version
 
 
+@service_operation("feed_profile.retire_version")
 def retire_version(
     session: Session, *, feed_profile_version_id: int, actor: AuthenticatedPrincipal,
 ) -> FeedProfileVersion:

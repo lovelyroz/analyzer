@@ -5,6 +5,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 from pathlib import Path
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
 import sqlite3
 import sys
 
@@ -115,6 +118,7 @@ def verify_integrity(path: Path) -> None:
             raise AuditFailure(f"Foreign-key violations in {path}: {violations[:5]}")
 
 
+@service_operation("cli.audit_historical_v9_recovery_candidate.main")
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -224,8 +228,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    configure_logging("audit_historical_v9_recovery_candidate")
+    install_exception_hooks("audit_historical_v9_recovery_candidate")
     try:
         raise SystemExit(main())
-    except (AuditFailure, sqlite3.Error, OSError) as exc:
-        print(f"AUDIT_STOP={exc}", file=sys.stderr)
+    except (AuditFailure, sqlite3.Error, OSError):
+        print("AUDIT_STOP=See sanitized operation log for diagnostics.", file=sys.stderr)
         raise SystemExit(2)

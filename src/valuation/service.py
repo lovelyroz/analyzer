@@ -5,6 +5,8 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from src.core.service_operation_logging import service_operation
+
 from src.forecast.schema import CompanyForecastResult
 from src.ingestion.market.queries import JalaliDate, select_market_price_as_of
 from src.valuation.engine import ValuationEngine
@@ -15,6 +17,7 @@ class MarketPriceUnavailableError(LookupError):
     """No eligible persisted market price exists for the requested date."""
 
 
+@service_operation("valuation.service.calculate_valuation_as_of_jalali")
 def calculate_valuation_as_of_jalali(
     session: Session,
     company_id: int,

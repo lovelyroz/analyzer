@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from statistics import pstdev
+from src.core.service_operation_logging import service_operation
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from src.core.jalali import JalaliDate, validate_jalali_date
@@ -51,6 +52,7 @@ from src.market.schema import _price as _validate_price
 class MarketEngine:
     """Stage 8 V1 state engine. It describes market behavior; it does not score or decide."""
 
+    @service_operation("market.engine.analyze_market")
     def analyze_market(
         self,
         company_id: int,

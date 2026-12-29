@@ -6,12 +6,18 @@ main-company filings (Mains=true). Writes reply.md; never accesses the database.
 from __future__ import annotations
 
 import json
+import logging
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 BASE = "https://search.codal.ir/api/search/v1"
 SYMBOLS = ("فولاد", "زفارس")
@@ -85,6 +91,7 @@ def get_filings_for_year_end(symbol: str, year_end: str):
         return url, response.status, payload
 
 
+@service_operation("cli.audit_codal_fiscal_year_metadata.run")
 def main() -> int:
     lines = [
         "# CODAL fiscal-year metadata live audit",
@@ -210,24 +217,34 @@ def main() -> int:
 
 
     except urllib.error.HTTPError as exc:
+        _logger.error(
+            "cli_operation_failed operation=cli.audit_codal_fiscal_year_metadata.run "
+            "error_code=HTTP_ERROR http_status=%s",
+            exc.code,
+        )
         lines += [
             "",
             "## ERROR",
-            f"- HTTP error: {exc.code} {exc.reason}",
-            f"- URL: {exc.url}",
+            f"- HTTP error status: {exc.code}",
             "- Do not retry repeatedly; CODAL may rate-limit requests.",
         ]
-    except Exception as exc:  # noqa: BLE001 - report the exact audit failure
+    except Exception as exc:  # noqa: BLE001 - preserve safe failure metadata
+        _logger.error(
+            "cli_operation_failed operation=cli.audit_codal_fiscal_year_metadata.run "
+            "error_code=UNEXPECTED_ERROR",
+        )
         lines += [
             "",
             "## ERROR",
-            f"- {type(exc).__name__}: {exc}",
+            f"- Audit failed ({type(exc).__name__}); consult the application log.",
         ]
 
     OUTPUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Audit report written to: {OUTPUT.resolve()}")
-    return 0
+    return 1 if any(line.startswith(("- Audit failed", "- HTTP error status:")) for line in lines) else 0
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     raise SystemExit(main())

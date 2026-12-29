@@ -8,12 +8,18 @@ the exact final ledger for the selected clean or historical-v9 lineage.
 from __future__ import annotations
 
 import argparse
+import logging
 from contextlib import closing
 from pathlib import Path
 import sqlite3
 import sys
 
 from sqlalchemy import create_engine
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 from src.migrations.runner import (
     Migration,
@@ -82,6 +88,7 @@ def validate_source_lineage(source: Path, lineage: str) -> tuple[tuple[int, str]
     return ledger
 
 
+@service_operation("cli.rehearse_sqlite_migration_candidate.rehearse_candidate")
 def rehearse_candidate(source: Path, candidate: Path, *, lineage: str) -> dict[str, object]:
     source = source.resolve()
     candidate = candidate.resolve()
@@ -122,6 +129,7 @@ def rehearse_candidate(source: Path, candidate: Path, *, lineage: str) -> dict[s
     }
 
 
+@service_operation("cli.rehearse_sqlite_migration_candidate.main")
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path)
@@ -136,8 +144,11 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     try:
         raise SystemExit(main())
     except (RehearsalStop, SafetyStop, OSError, sqlite3.Error) as exc:
-        print(f"CANDIDATE_REHEARSAL=STOP: {exc}", file=sys.stderr)
+        _logger.error("cli_operation_failed operation=cli.rehearse_sqlite_migration_candidate.main error_type=%s", type(exc).__name__)
+        print("CANDIDATE_REHEARSAL=STOP: see sanitized operation log for diagnostics.", file=sys.stderr)
         raise SystemExit(2)

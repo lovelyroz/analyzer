@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Generator
 from typing import Callable
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -13,18 +14,42 @@ from src.authentication import (
     require_permission_actor,
     resolve_session_principal,
 )
-from src.core.database import SessionLocal
+from src.core.database import SessionLocal, install_session_transaction_logging
 
 _bearer = HTTPBearer(auto_error=False)
+database_logger = logging.getLogger("analyzer.api.database")
 
 
-def get_db() -> Generator[Session, None, None]:
-    """Own one SQLAlchemy session for the lifetime of an API request."""
+def get_db(request: Request) -> Generator[Session, None, None]:
+    """Own and audit one SQLAlchemy session for the lifetime of an API request."""
+    request_id = getattr(request.state, "request_id", "unavailable")
+    method = request.method
+    install_session_transaction_logging(SessionLocal)
     session = SessionLocal()
+    session.info["analyzer_logging_context"] = {
+        "request_id": request_id,
+        "method": method,
+    }
+    database_logger.info(
+        "db_session_opened request_id=%s method=%s",
+        request_id, method,
+    )
     try:
         yield session
     finally:
-        session.close()
+        try:
+            session.close()
+        except Exception as exc:
+            database_logger.error(
+                "db_session_close_failed request_id=%s method=%s exception_type=%s",
+                request_id, method, type(exc).__name__,
+            )
+            raise
+        finally:
+            database_logger.info(
+                "db_session_closed request_id=%s method=%s",
+                request_id, method,
+            )
 
 
 def get_current_principal(

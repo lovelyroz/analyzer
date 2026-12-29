@@ -1,7 +1,13 @@
 from __future__ import annotations
 
+import logging
 import subprocess
 from pathlib import Path
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "reply.md"
@@ -24,9 +30,18 @@ def git(*args: str) -> str:
             errors="replace",
             check=False,
         )
+        if result.returncode != 0:
+            _logger.warning(
+                "cli_subprocess_failed operation=cli.audit_migration_9_source.git "
+                "exit_code=%s", result.returncode,
+            )
         return (result.stdout or result.stderr).strip()
     except Exception as exc:
-        return f"GIT COMMAND ERROR: {exc}"
+        _logger.error(
+            "cli_subprocess_failed operation=cli.audit_migration_9_source.git "
+            "error_type=%s", type(exc).__name__,
+        )
+        return f"GIT COMMAND ERROR ({type(exc).__name__})"
 
 def source_files() -> list[Path]:
     roots = [ROOT / "src", ROOT / "tests"]
@@ -40,6 +55,7 @@ def source_files() -> list[Path]:
             found.append(path)
     return sorted(found)
 
+@service_operation("cli.audit_migration_9_source.run")
 def main() -> None:
     lines: list[str] = [
         "# Migration 9 local source reconciliation audit",
@@ -132,4 +148,6 @@ def main() -> None:
     print("No tests were run. No database was opened or modified.")
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     main()

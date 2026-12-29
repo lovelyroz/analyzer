@@ -7,6 +7,7 @@ advancement are separate, explicit transaction steps.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import logging
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from typing import Callable
@@ -18,11 +19,14 @@ from src.ingestion.market.tsetmc_provider import (
     StrictSymbolResult,
     fetch_tsetmc_symbol_history,
 )
+from src.core.service_operation_logging import service_operation
 from src.models.entity import Company, Industry
 from src.models.market_extraction import (
     MarketIndustryExtractionState,
     MarketSymbolExtractionState,
 )
+
+_logger = logging.getLogger("analyzer.ingestion.market.acquisition")
 
 
 def _format_jalali(value: jdatetime.date) -> str:
@@ -67,6 +71,7 @@ def extraction_end_date(*, today: date | None = None) -> str:
     return _format_jalali(_jalali_from_gregorian(current - timedelta(days=2)))
 
 
+@service_operation("ingestion.market.acquire_industry")
 def acquire_industry(
     session: Session,
     industry_id: int,
@@ -142,6 +147,11 @@ def acquire_industry(
         try:
             fetched = provider(ticker, start_text, end_text)
         except Exception as exc:
+            _logger.error(
+                "market_acquisition_provider_failed operation=market.acquisition.acquire_industry "
+                "failure_code=PROVIDER_CALL_RAISED exception_type=%s",
+                type(exc).__name__,
+            )
             fetched = StrictSymbolResult(
                 ticker, "PROVIDER_ERROR",
                 detail=f"PROVIDER_CALL_RAISED:{type(exc).__name__}",
@@ -195,6 +205,7 @@ def _jalali_to_gregorian(value: str) -> date:
         raise ValueError("INVALID_INITIAL_JALALI_DATE") from exc
 
 
+@service_operation("ingestion.market.acquire_all_industries")
 def acquire_all_industries(
     session: Session,
     *,
@@ -221,6 +232,11 @@ def acquire_all_industries(
                 today=today,
             )
         except Exception as exc:
+            _logger.error(
+                "market_acquisition_industry_failed operation=market.acquisition.acquire_all_industries "
+                "failure_code=INDUSTRY_ACQUISITION_FAILED exception_type=%s",
+                type(exc).__name__,
+            )
             outcomes.append(IndustryAcquisition(
                 industry_id=industry_id,
                 start_date=initial_text,

@@ -5,6 +5,8 @@ from typing import Any, Dict, Optional
 
 from sqlalchemy.orm import Session
 
+from src.core.service_operation_logging import service_operation
+
 from src.decision.engine import DecisionEngine
 from src.decision.schema import FinalDecisionResult
 from src.forecast.schema import CompanyForecastResult
@@ -23,6 +25,7 @@ class ValuationDecisionResult:
     decision: FinalDecisionResult
 
 
+@service_operation("decision.service.calculate_decision_as_of_jalali")
 def calculate_decision_as_of_jalali(
     session: Session,
     forecast_result: CompanyForecastResult,

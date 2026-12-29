@@ -15,6 +15,7 @@ from typing import Any
 from openpyxl.utils.cell import coordinate_to_tuple, range_boundaries
 
 from src.api.client import ApiClient, ApiClientError
+from src.ui.operation_logging import log_ui_failure
 
 
 REPORT_TYPES = {
@@ -232,6 +233,7 @@ class ReportImportWindow:
             if not choices:
                 self._set_result("شرکت بانکی فعال و آماده ورود گزارش پیدا نشد.")
         except ApiClientError as exc:
+            log_ui_failure("report_import.load_company_options", exc)
             self._set_result(f"بارگذاری گزینه‌های ورود گزارش انجام نشد: {exc.code}")
 
     def _choose_file(self) -> None:
@@ -272,6 +274,7 @@ class ReportImportWindow:
                 report_type_id=report_type_id,
             )
         except (OSError, ApiClientError) as exc:
+            log_ui_failure("report_import.inspect_file", exc)
             self.draft_id = None
             self.match_status = None
             self._set_result(f"بررسی فایل انجام نشد: {exc}")
@@ -400,6 +403,7 @@ class CatalogMappingWindow:
                 duration_basis=self.metadata_values.get("duration_basis", "YTD"),
             )
         except ApiClientError as exc:
+            log_ui_failure("report_import.load_catalog_options", exc)
             self._set_result(f"خواندن گزینه‌های کاتالوگ انجام نشد: {exc.code}")
             options = {"metrics": []}
         self.metric_choices = tuple(options.get("metrics", ()))
@@ -457,6 +461,7 @@ class CatalogMappingWindow:
                 duration_basis=self.metadata_values.get("duration_basis", "YTD"),
             )
         except ApiClientError as exc:
+            log_ui_failure("report_import.load_metric_options", exc)
             self._set_result(f"خواندن گزینه‌های شاخص انجام نشد: {exc.code}")
             return
         for field, api_key in (
@@ -497,6 +502,7 @@ class CatalogMappingWindow:
                 selections_by_coordinate=selections,
             )
         except ApiClientError as exc:
+            log_ui_failure("report_import.validate_mapping", exc)
             self._set_result(f"اعتبارسنجی انجام نشد: {exc.code}")
             return
         if not response.get("ready"):
@@ -536,6 +542,7 @@ class CatalogMappingWindow:
                 selections_by_coordinate=self._validated_selections,
             )
         except ApiClientError as exc:
+            log_ui_failure("report_import.commit_import", exc)
             self._validated_selections = None
             self.confirm_button.configure(state="disabled")
             self._set_result(f"ثبت گزارش انجام نشد. کد خطا: {exc.code}")

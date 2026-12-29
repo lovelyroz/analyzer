@@ -1,11 +1,17 @@
 """Read-only CLI: python -m src.scripts.market_fx_preflight"""
 from __future__ import annotations
 import argparse
+import logging
 from pathlib import Path
 from src.preflight.market_fx import validate_all, report_json
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
+@service_operation("cli.market_fx_preflight.run")
 def main() -> int:
     parser = argparse.ArgumentParser(description="Read-only MarketDaily / FX artifact preflight; no database access.")
     parser.add_argument("--market", type=Path, default=Path("saman_price_history.csv"))
@@ -32,8 +38,13 @@ def main() -> int:
     else: print(out, end="")
     for result in report["results"]:
         print(f"{result['feed']}: {result['status']}")
+    failed = report["overall_status"] in {"FAIL", "BLOCKED"} or any(r.get("status") in {"FAIL", "BLOCKED"} for r in report["results"])
+    if failed:
+        _logger.warning("cli_operation_warning operation=cli.market_fx_preflight.run status=%s", report["overall_status"])
     print(f"Overall: {report['overall_status']} (read-only; no DB/ingestion)")
-    return 1 if report["overall_status"] in {"FAIL", "BLOCKED"} or any(r.get("status") in {"FAIL", "BLOCKED"} for r in report["results"]) else 0
+    return 1 if failed else 0
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     raise SystemExit(main())

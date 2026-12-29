@@ -130,3 +130,33 @@ def test_codal_api_rejects_invalid_explicit_metadata(change,expected):
     payload=valid_metadata(); payload.update(change)
     with pytest.raises(ValueError,match=expected):
         _build_draft(draft,payload)
+
+
+def test_cleanup_worker_survives_and_logs_transient_failure_safely(monkeypatch, caplog):
+    import logging
+    import time
+
+    store = CodalDraftStore(cleanup_interval=0.02)
+    original_purge = store._purge_locked
+    calls = {"count": 0}
+
+    def fail_once():
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise OSError("sensitive temporary directory detail")
+        return original_purge()
+
+    monkeypatch.setattr(store, "_purge_locked", fail_once)
+    try:
+        with caplog.at_level(logging.ERROR, logger="analyzer.api.codal_draft"):
+            deadline = time.monotonic() + 1.0
+            while calls["count"] < 2 and time.monotonic() < deadline:
+                time.sleep(0.01)
+
+        assert calls["count"] >= 2
+        assert store._worker.is_alive()
+        assert "codal_draft_cleanup_failed" in caplog.text
+        assert "exception_type=OSError" in caplog.text
+        assert "sensitive temporary directory detail" not in caplog.text
+    finally:
+        store.close()

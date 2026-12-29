@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import logging
 from pathlib import Path
 from typing import Union
 
 from sqlalchemy.orm import Session
+
+from src.core.service_operation_logging import service_operation
 
 from src.core.jalali import is_valid_jalali_components
 from src.ingestion.common.atomic import (
@@ -22,6 +25,8 @@ from src.models.audit import IngestionRun
 from src.authentication import AuthenticatedPrincipal
 from src.models.entity import Company
 from src.models.market import MarketDaily
+
+_logger = logging.getLogger("analyzer.ingestion.market.csv")
 
 
 class OhlcIngestionResult:
@@ -95,6 +100,7 @@ def _safe_parse_codes(errors: list[str]) -> tuple[int, list[str], int]:
         codes.append(f"ROW_{idx}_{code}")
     return invalid, codes, duplicates
 
+@service_operation("ingestion.market.ingest_ohlc_csv")
 def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     source_label: str = "CSV_OHLC",
                     feed_profile: ResolvedFeedProfile | None = None,
@@ -105,7 +111,12 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
     try:
         parsed = load_ohlc_csv_rows(path)
         records_found = parsed.records_found
-    except Exception:
+    except Exception as exc:
+        _logger.warning(
+            "market_csv_parse_failed operation=market.ingestion.ingest_ohlc_csv "
+            "failure_code=CSV_PARSE_FAILED exception_type=%s",
+            type(exc).__name__,
+        )
         records_found = 0
         parse_failed = True
 
@@ -230,7 +241,12 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
     except IngestionAuditError:
         session.rollback()
         raise
-    except Exception:
+    except Exception as exc:
+        _logger.error(
+            "market_csv_transaction_failed operation=market.ingestion.ingest_ohlc_csv "
+            "failure_code=CANONICAL_TRANSACTION_FAILED exception_type=%s",
+            type(exc).__name__,
+        )
         session.rollback()
         finish_failed_run(session, run_id, records_found=records_found,
             duplicate_count=0, invalid_count=invalid_count,
@@ -240,6 +256,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
 
 
 
+@service_operation("ingestion.market.ingest_ohlc_csv_for_profile")
 def ingest_ohlc_csv_for_profile(
     session: Session, path: Union[str, Path], *,
     profile_key: str, version_number: int,

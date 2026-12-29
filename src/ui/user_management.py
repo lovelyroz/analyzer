@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
+from src.ui.operation_logging import log_ui_failure
 
 
 class UserManagementWindow:
@@ -82,6 +83,7 @@ class UserManagementWindow:
         try:
             self.users = self.api_client.list_users()
         except ApiClientError as exc:
+            log_ui_failure("user_management.list_users", exc)
             messagebox.showerror("دریافت کاربران ناموفق", exc.code, parent=self.window)
             return
         self.tree.delete(*self.tree.get_children())
@@ -125,6 +127,7 @@ class UserManagementWindow:
                 "role": self.role.get(),
             })
         except ApiClientError as exc:
+            log_ui_failure("user_management.create_user", exc)
             messagebox.showerror("ثبت کاربر ناموفق", exc.code, parent=self.window)
             return
         self._clear()
@@ -146,6 +149,7 @@ class UserManagementWindow:
         try:
             self.api_client.update_user(self.selected_user_id, payload)
         except ApiClientError as exc:
+            log_ui_failure("user_management.update_user", exc)
             messagebox.showerror("ویرایش کاربر ناموفق", exc.code, parent=self.window)
             return
         self._clear()
@@ -165,6 +169,7 @@ class UserManagementWindow:
         try:
             self.api_client.deactivate_user(self.selected_user_id)
         except ApiClientError as exc:
+            log_ui_failure("user_management.deactivate_user", exc)
             messagebox.showerror("غیرفعال‌سازی ناموفق", exc.code, parent=self.window)
             return
         self._clear()

@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from src.core.service_operation_logging import service_operation
 from typing import Dict, List, Optional
 
 from src.scoring.schema import FundamentalScoreResult
@@ -28,6 +29,7 @@ DECISION_ORDER = {
 class DecisionEngine:
     """Stage 9 V1: rule-based evidence integration."""
 
+    @service_operation("decision.engine.make_decision")
     def make_decision(
         self,
         company_id: int,
