@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-import sqlite3
+import re
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
@@ -12,6 +12,9 @@ from src.models.audit import IngestionRun
 
 
 logger = logging.getLogger(__name__)
+_SAFE_TYPE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
+_SAFE_SQLSTATE_RE = re.compile(r"^[0-9A-Z]{5}$")
+_SAFE_DB_ERROR_RE = re.compile(r"^[A-Z0-9_]{1,64}$")
 
 
 class IngestionAuditError(RuntimeError):
@@ -31,26 +34,32 @@ def _summary(*, duplicate_count: int, invalid_count: int, codes: list[str]) -> s
 
 
 def _log_audit_write_failure(*, attempt: str, exc: Exception) -> None:
-    """Log database failure metadata without SQL text, bound parameters, or user data."""
+    """Log bounded driver metadata without raw database error text or user data."""
     original = getattr(exc, "orig", None)
+    exception_type = type(exc).__name__
+    dbapi_type = type(original).__name__ if original is not None else None
+    safe_exception_type = (
+        exception_type if _SAFE_TYPE_RE.fullmatch(exception_type) else "UNAVAILABLE"
+    )
+    safe_dbapi_type = (
+        dbapi_type if dbapi_type and _SAFE_TYPE_RE.fullmatch(dbapi_type) else None
+    )
+    safe_attempt = attempt if attempt in {"STARTED", "FAILED_FALLBACK"} else "UNAVAILABLE"
     details: dict[str, object] = {
-        "attempt": attempt,
-        "exception_type": type(exc).__name__,
-        "dbapi_error_type": type(original).__name__ if original is not None else None,
+        "attempt": safe_attempt,
+        "exception_type": safe_exception_type,
+        "dbapi_error_type": safe_dbapi_type,
     }
     if original is not None:
         sqlstate = getattr(original, "sqlstate", None)
-        if sqlstate is not None:
-            details["sqlstate"] = str(sqlstate)[:20]
-        if isinstance(original, sqlite3.Error):
-            # SQLite's error text describes the constraint/locking failure, not bound values.
-            details["database_error"] = str(original).replace("\r", " ").replace("\n", " ")[:240]
-            error_name = getattr(original, "sqlite_errorname", None)
-            error_code = getattr(original, "sqlite_errorcode", None)
-            if error_name is not None:
-                details["sqlite_errorname"] = str(error_name)[:64]
-            if error_code is not None:
-                details["sqlite_errorcode"] = error_code
+        if isinstance(sqlstate, str) and _SAFE_SQLSTATE_RE.fullmatch(sqlstate):
+            details["sqlstate"] = sqlstate
+        error_name = getattr(original, "sqlite_errorname", None)
+        error_code = getattr(original, "sqlite_errorcode", None)
+        if isinstance(error_name, str) and _SAFE_DB_ERROR_RE.fullmatch(error_name):
+            details["sqlite_errorname"] = error_name
+        if type(error_code) is int:
+            details["sqlite_errorcode"] = error_code
     logger.error("Ingestion audit database write failed: %s", " ".join(
         f"{key}={value}" for key, value in details.items() if value is not None
     ))
