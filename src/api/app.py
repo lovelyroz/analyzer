@@ -76,7 +76,7 @@ def create_app() -> FastAPI:
         except Exception as exc:
             duration_ms = (time.perf_counter() - started) * 1000
             frames = traceback.extract_tb(exc.__traceback__)
-            safe_traceback = "\\n".join(
+            safe_traceback = "\n".join(
                 f'  File "{_safe_traceback_token(Path(frame.filename).name)}", '
                 f'line {frame.lineno}, in {_safe_traceback_token(frame.name)}'
                 for frame in frames
