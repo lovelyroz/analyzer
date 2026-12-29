@@ -34,6 +34,7 @@ def test_api_route_failure_log_omits_raw_exception_text(tmp_path: Path) -> None:
     assert "traceback_frames=" in content
     assert "hunter2" not in content
     assert "private-value" not in content
+    assert str(tmp_path) not in content
 
 
 def test_api_route_failure_log_sanitizes_event_and_error_codes(tmp_path: Path) -> None:
