@@ -217,8 +217,9 @@ def main() -> int:
 
 
     except urllib.error.HTTPError as exc:
-        _logger.warning(
-            "cli_operation_warning operation=cli.audit_codal_fiscal_year_metadata.run http_status=%s",
+        _logger.error(
+            "cli_operation_failed operation=cli.audit_codal_fiscal_year_metadata.run "
+            "error_code=HTTP_ERROR http_status=%s",
             exc.code,
         )
         lines += [
@@ -229,8 +230,8 @@ def main() -> int:
         ]
     except Exception as exc:  # noqa: BLE001 - preserve safe failure metadata
         _logger.error(
-            "cli_operation_failed operation=cli.audit_codal_fiscal_year_metadata.run error_type=%s",
-            type(exc).__name__,
+            "cli_operation_failed operation=cli.audit_codal_fiscal_year_metadata.run "
+            "error_code=UNEXPECTED_ERROR",
         )
         lines += [
             "",
