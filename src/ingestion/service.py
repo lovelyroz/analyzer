@@ -483,7 +483,6 @@ def ingest_codal_report_with_session_factory(
 
 
 
-@service_operation("ingestion.service.ingest_ohlc_csv")
 def ingest_ohlc_csv(
     session: Session,
     path: Union[str, Path],
