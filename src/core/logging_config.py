@@ -128,12 +128,9 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
             encoding="utf-8", delay=False,
         )
         handler.setLevel(logging.INFO)
-        if os.name == "posix":
-            try:
-                os.chmod(path, 0o600)
-            except OSError:
-                handler.close()
-                raise
+        # SafeRotatingFileHandler._open applies mode 0600 to the opened
+        # descriptor itself. Avoid a second path-based chmod, which could
+        # follow a substituted symlink after the file was opened.
         handler.setFormatter(SafeFormatter(
             "%(asctime)sZ %(levelname)s %(name)s pid=%(process)d "
             "thread=%(threadName)s %(message)s",
