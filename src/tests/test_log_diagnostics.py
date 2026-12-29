@@ -46,6 +46,7 @@ def test_log_reader_exposes_only_safe_admin_diagnostics_audit_metadata(tmp_path:
     assert event["operation_id"] == "market.ingest"
     assert event["returned_count"] == "12"
     assert "request_id" not in event
+    assert "path" not in event
     assert "password" not in event
     assert "untrusted-client-value" not in repr(event)
     assert "secret" not in repr(event)
