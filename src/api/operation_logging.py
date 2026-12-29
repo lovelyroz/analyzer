@@ -59,7 +59,7 @@ def log_api_failure(
         "api_operation_failed request_id=%s operation=%s exception_type=%s http_status=%s error_code=%s traceback_frames=%s",
         _request_id.get(),
         operation,
-        type(exc).__name__,
+        _safe_frame_token(type(exc).__name__),
         status_code,
         error_code,
         safe_frames,
