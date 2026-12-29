@@ -64,3 +64,22 @@ def test_configure_logging_uses_distinct_file_per_process(tmp_path: Path, monkey
     assert "second_process_event" not in first.read_text(encoding="utf-8")
     assert "second_process_event" in second.read_text(encoding="utf-8")
     assert "first_process_event" not in second.read_text(encoding="utf-8")
+
+
+def test_configure_logging_rotates_and_retains_bounded_backups(tmp_path: Path, monkeypatch) -> None:
+    import src.core.logging_config as logging_config
+
+    monkeypatch.setattr(logging_config, "_MAX_BYTES", 300)
+    monkeypatch.setattr(logging_config, "_BACKUP_COUNT", 2)
+    path = configure_logging("rotationtest", log_dir=tmp_path)
+    logger = logging.getLogger("analyzer.rotationtest")
+    for index in range(12):
+        logger.info("rotation_probe index=%s payload=%s", index, "x" * 100)
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
+
+    assert path.exists()
+    assert Path(f"{path}.1").exists()
+    assert Path(f"{path}.2").exists()
+    assert not Path(f"{path}.3").exists()
+    assert path.stat().st_size <= 300
