@@ -33,7 +33,7 @@ def test_log_reader_returns_only_allowlisted_metadata(tmp_path: Path) -> None:
 
 def test_log_reader_exposes_only_safe_admin_diagnostics_audit_metadata(tmp_path: Path) -> None:
     _write_log(tmp_path / "api-41001.log", [
-        "2026-12-29T10:03:00Z INFO analyzer.api.diagnostics pid=41001 thread=MainThread log_diagnostics_accessed actor_user_id=7 component=desktop filter_severity=ERROR filter_pid=41002 operation_id=market.ingest returned_count=12 request_id=untrusted-client-value password=secret",
+        "2026-12-29T10:03:00Z INFO analyzer.api.diagnostics pid=41001 thread=MainThread log_diagnostics_accessed actor_user_id=7 component=desktop filter_severity=ERROR filter_pid=41002 filter_operation_id=market.ingest filter_request_id=0123456789abcdef0123456789abcdef returned_count=12 request_id=untrusted-client-value password=secret",
     ])
     events = read_log_events(log_directory=tmp_path, component="api")
     assert len(events) == 1
@@ -43,7 +43,8 @@ def test_log_reader_exposes_only_safe_admin_diagnostics_audit_metadata(tmp_path:
     assert event["component"] == "desktop"
     assert event["filter_severity"] == "ERROR"
     assert event["filter_pid"] == "41002"
-    assert event["operation_id"] == "market.ingest"
+    assert event["filter_operation_id"] == "market.ingest"
+    assert event["filter_request_id"] == "0123456789abcdef0123456789abcdef"
     assert event["returned_count"] == "12"
     assert "request_id" not in event
     assert "path" not in event
