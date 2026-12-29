@@ -46,6 +46,7 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def log_api_requests(request: Request, call_next):
+        # Exclude frequent health probes; never log query strings, headers or bodies.
         if request.url.path == "/health" or not request.url.path.startswith("/api/"):
             return await call_next(request)
 
