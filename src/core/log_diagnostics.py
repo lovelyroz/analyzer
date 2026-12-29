@@ -25,7 +25,7 @@ _EVENT = re.compile(r"^(?P<event>[a-z][a-z0-9_]{1,79})(?:\s|$)")
 _SAFE_VALUE = re.compile(r"^[A-Za-z0-9_.:/@+-]{1,160}$")
 _OPERATION_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 _ALLOWED_FIELDS = {
-    "operation_id", "request_id", "component", "method", "path", "status",
+    "operation_id", "component", "method", "path", "status",
     "http_status", "error_code", "exception_type", "duration_ms", "port",
     "exit_code", "level", "rows", "records_found", "records_inserted",
     "records_failed", "records_duplicated", "records_invalid",
@@ -48,6 +48,8 @@ def _safe_record(line: str) -> dict[str, Any] | None:
         "event": event_match.group("event"),
     }
     # Expose only explicitly allowlisted, strictly validated key/value tokens.
+    # request_id is intentionally excluded: it originates in a client header
+    # and is not guaranteed to be an opaque server-generated correlation ID.
     for token in message[event_match.end():].split():
         if "=" not in token:
             continue
