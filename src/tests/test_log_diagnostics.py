@@ -77,3 +77,14 @@ def test_log_reader_rejects_symlink_and_bootstrap_files(tmp_path: Path) -> None:
 def test_log_reader_rejects_invalid_filters(tmp_path: Path, kwargs) -> None:
     with pytest.raises(ValueError):
         read_log_events(log_directory=tmp_path, **kwargs)
+
+
+def test_log_reader_includes_rotated_process_log_files(tmp_path: Path) -> None:
+    _write_log(tmp_path / "api-41001.log", [
+        "2026-12-29T10:02:00Z INFO analyzer.api pid=41001 thread=MainThread api_request_completed request_id=current",
+    ])
+    _write_log(tmp_path / "api-41001.log.1", [
+        "2026-12-29T10:01:00Z ERROR analyzer.api pid=41001 thread=MainThread api_request_failed request_id=rotated error_code=HTTP_500",
+    ])
+    events = read_log_events(log_directory=tmp_path, component="api", pid=41001)
+    assert [event["request_id"] for event in events] == ["rotated", "current"]
