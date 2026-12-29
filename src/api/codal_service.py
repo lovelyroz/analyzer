@@ -6,11 +6,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import hashlib
 import json
+import logging
 import secrets
 import shutil
 import tempfile
 import threading
 import time
+
+
+_logger = logging.getLogger("analyzer.api.codal_draft")
 
 
 @dataclass
@@ -112,8 +116,18 @@ class CodalDraftStore:
 
     def _cleanup_loop(self) -> None:
         while not self._stop.wait(self.cleanup_interval):
-            with self._lock:
-                self._purge_locked()
+            try:
+                with self._lock:
+                    self._purge_locked()
+            except Exception as exc:
+                # A transient filesystem/cleanup failure must not silently kill
+                # the daemon thread. Record only the exception type, not its
+                # message or temporary-file details, then retry next interval.
+                _logger.error(
+                    "codal_draft_cleanup_failed operation=api.codal_draft.cleanup "
+                    "failure_code=CODAL_DRAFT_CLEANUP_FAILED exception_type=%s",
+                    type(exc).__name__,
+                )
 
     @service_operation("api.codal_draft.close")
     def close(self) -> None:
