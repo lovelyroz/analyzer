@@ -7,6 +7,7 @@ from typing import Any, Protocol, runtime_checkable
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from src.core.service_operation_logging import service_operation
 from src.models.market import MarketDaily, MarketDailyCorrection
 
 
@@ -63,6 +64,7 @@ def _payload_for_values(session: Session, values: dict[str, Any]) -> str:
     ).scalar_one()
 
 
+@service_operation("ingestion.market.correct_market_daily")
 def correct_market_daily(
     session: Session,
     *,
