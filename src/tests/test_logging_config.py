@@ -63,6 +63,25 @@ def test_configure_logging_keeps_application_owned_directory_private(
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
 
 
+def test_configure_logging_refuses_symlink_default_directory(tmp_path: Path, monkeypatch) -> None:
+    import os
+    import pytest
+    import src.core.logging_config as logging_config
+
+    if os.name != "posix":
+        return
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = tmp_path / "application-logs"
+    link.symlink_to(outside, target_is_directory=True)
+    monkeypatch.setattr(logging_config, "_LOG_DIR", link)
+
+    with pytest.raises(OSError, match="LOG_DIRECTORY_SYMLINK"):
+        configure_logging("default_dir_symlink", log_dir=None)
+    assert outside.is_dir()
+    assert not list(outside.iterdir())
+
+
 def test_configure_logging_redacts_common_secret_fields(tmp_path: Path) -> None:
     path = configure_logging("test_redaction", log_dir=tmp_path)
     logging.getLogger("analyzer.test").error(
