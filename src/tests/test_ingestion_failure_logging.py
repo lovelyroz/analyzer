@@ -55,16 +55,21 @@ def test_fx_profile_workbook_read_failure_emits_safe_event(monkeypatch, caplog):
 
 
 
-def test_audit_database_failure_log_omits_raw_sqlite_error_text(caplog):
-    error = sqlite3.OperationalError(
-        "unable to open database file C:\\private\\tenant.db token=secret-value"
-    )
-    with caplog.at_level(logging.ERROR, logger="src.ingestion.common.atomic"):
-        _log_audit_write_failure(attempt="STARTED", exc=error)
+def test_audit_database_failure_log_omits_raw_sqlite_error_text(tmp_path):
+    from src.core.logging_config import configure_logging
 
-    assert "Ingestion audit database write failed" in caplog.text
-    assert "exception_type=OperationalError" in caplog.text
-    assert "unable to open database file" not in caplog.text
-    assert "tenant.db" not in caplog.text
-    assert "secret-value" not in caplog.text
-    assert "database_error=" not in caplog.text
+    path = configure_logging("ingestion_audit_failure_test", log_dir=tmp_path)
+    error = sqlite3.OperationalError(
+        "unable to open database file C:\\\\private\\\\tenant.db token=secret-value"
+    )
+    _log_audit_write_failure(attempt="STARTED", exc=error)
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
+
+    content = path.read_text(encoding="utf-8")
+    assert "Ingestion audit database write failed" in content
+    assert "exception_type=OperationalError" in content
+    assert "unable to open database file" not in content
+    assert "tenant.db" not in content
+    assert "secret-value" not in content
+    assert "database_error=" not in content
