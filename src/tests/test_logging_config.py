@@ -107,6 +107,10 @@ def test_configure_logging_rotates_and_retains_bounded_backups(tmp_path: Path, m
     assert Path(f"{path}.2").exists()
     assert not Path(f"{path}.3").exists()
     assert path.stat().st_size <= 300
+    if __import__("os").name == "posix":
+        import stat
+        for rotated_path in (path, Path(f"{path}.1"), Path(f"{path}.2")):
+            assert stat.S_IMODE(rotated_path.stat().st_mode) == 0o600
 
 
 
