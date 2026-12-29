@@ -40,3 +40,27 @@ def test_configure_logging_is_idempotent_for_same_process_and_component(tmp_path
 
     assert first == second
     assert tuple(logging.getLogger().handlers) == handlers_before
+
+
+def test_configure_logging_uses_distinct_file_per_process(tmp_path: Path, monkeypatch) -> None:
+    import src.core.logging_config as logging_config
+
+    monkeypatch.setattr(logging_config.os, "getpid", lambda: 41001)
+    first = configure_logging("isolated", log_dir=tmp_path)
+    logging.getLogger("analyzer.test").info("first_process_event")
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
+
+    monkeypatch.setattr(logging_config.os, "getpid", lambda: 41002)
+    second = configure_logging("isolated", log_dir=tmp_path)
+    logging.getLogger("analyzer.test").info("second_process_event")
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
+
+    assert first != second
+    assert first.name == "isolated-41001.log"
+    assert second.name == "isolated-41002.log"
+    assert "first_process_event" in first.read_text(encoding="utf-8")
+    assert "second_process_event" not in first.read_text(encoding="utf-8")
+    assert "second_process_event" in second.read_text(encoding="utf-8")
+    assert "first_process_event" not in second.read_text(encoding="utf-8")
