@@ -207,3 +207,25 @@ def test_file_handler_write_failure_uses_sanitized_non_recursive_fallback(
     assert "DO_NOT_LEAK" not in captured
     assert "private/path" not in captured
     assert path.name == f"handler_failure-{logging_config.os.getpid()}.log"
+
+
+def test_configure_logging_refuses_preexisting_symlink_log_file(tmp_path: Path) -> None:
+    import os
+    import pytest
+
+    if os.name != "posix" or not hasattr(os, "O_NOFOLLOW"):
+        return
+
+    from src.core.logging_config import configure_logging
+
+    target = tmp_path / "outside-target.log"
+    target.write_text("do-not-modify\\n", encoding="utf-8")
+    component = "symlink_guard"
+    link = tmp_path / f"{component}-{os.getpid()}.log"
+    link.symlink_to(target)
+
+    with pytest.raises(OSError):
+        configure_logging(component, log_dir=tmp_path)
+
+    assert link.is_symlink()
+    assert target.read_text(encoding="utf-8") == "do-not-modify\\n"
