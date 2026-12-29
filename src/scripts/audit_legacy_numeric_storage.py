@@ -143,7 +143,7 @@ def main() -> int:
     # uses a second read-only connection and never changes the database.
     result = inspect_database(args.database)
     if result:
-        _logger.warning("cli_operation_warning operation=cli.audit_legacy_numeric_storage.main status=%s", result)
+        _logger.error("cli_operation_failed operation=cli.audit_legacy_numeric_storage.main error_code=AUDIT_FAILED status=%s", result)
         return result
     if not args.show_fractional_records:
         return result
