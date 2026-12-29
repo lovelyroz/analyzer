@@ -10792,3 +10792,22 @@ The owner directed that logging be treated as a foundational, blocking engineeri
 
 The owner approved recording and prioritizing this roadmap. This approval is not blanket authorization to change production, run migrations, alter audit schemas, delete/rotate existing evidence, or merge future implementation PRs. Implementation must proceed in reviewable stages with tests; database or production actions require separate explicit authorization. Existing logs and local files must be preserved during investigation.
 
+## §9.397 — Owner-approved two-stage industry price extraction and import (2026-12-28)
+
+- Owner approved replacing direct extraction-to-database with a two-stage workflow. This section supersedes the earlier runtime design for new extraction operations; earlier entries remain historical implementation evidence.
+- **Stage 1 — CSV extraction only:** call the exact owner-tested `finpy_tse.Get_Price_History` entrypoint and keyword arguments from `stock_price_history.py`. Obtain all active symbols dynamically from the selected industry and export actual returned price rows to an industry CSV. This stage is read-only with respect to the database: no extraction audit, review queue, symbol state, industry watermark, or MarketDaily writes.
+- Incremental start is derived only from imported canonical data: for each symbol with MarketDaily history, request from the day after its latest imported Jalali price date; use the operator-supplied initial date only when that symbol has no imported price history. Exporting a CSV does not advance progress.
+- End date is Tehran-local current date minus two Gregorian calendar days. No exchange-calendar inference, synthetic no-trade rows, or forward-filled prices are permitted. Empty or ambiguous provider output remains unresolved and is not labelled confirmed no-trade.
+- **Stage 2 — grouped CSV import:** the desktop UI accepts multiple `*_price_history.csv` files in one operation. The API validates archive paths, file names, CSV structure, row values, and all source files before canonical persistence. Files are normalized into one batch and submitted once to the existing market ingestion transaction.
+- Any duplicate inside one file, across selected files, or against an existing MarketDaily company/Jalali-date key rejects the complete batch. No partial insert, upsert, or overwrite is permitted. If all checks pass, the complete selected set is committed in one database transaction. Price corrections remain on the separate audited correction workflow.
+- Existing extraction-state/audit tables and historical records are retained for compatibility; the new two-stage flow does not write to those tables. No schema migration is required for this redesign.
+
+## §9.398 — Two-stage CSV workflow integration and verification evidence (2026-12-29)
+
+- PR #28 integrates the owner-approved workflow from §9.397 onto the current `master` base while preserving the request-correlated API client logging changes.
+- The export endpoint returns an industry CSV using the owner-approved finpy adapter and performs no database writes. The output retains the source `Final` and `Market` columns as informational fields; they are not mapped into canonical MarketDaily fields.
+- The grouped-import UI packages selected `*_price_history.csv` files into one ZIP request. The API enforces upload, file-count, expanded-size, archive-path, filename, and CSV validation limits before calling the canonical ingestion service once.
+- Valid files are normalized into one batch. Duplicates within a file, across files, or against existing MarketDaily keys reject the complete batch; valid batches are committed atomically. Stage 1 progress is derived only from imported canonical MarketDaily rows.
+- At code head `558d87017a97c7e9d24491eded780fd8cee2a1b0`, GitHub Actions run `52566632855` completed successfully, including all targeted workflow checks and the full test suite. This evidence applies to that exact code head; the documentation-only update adding this section requires a fresh CI run before the PR can be considered fully verified.
+- PR #28 remains open and Draft pending human review and explicit owner merge authorization. PR #13 remains unmerged. No live finpy/TSETMC request, database migration, development-database write, or production-database write was performed for this integration.
+
