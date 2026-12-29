@@ -22,6 +22,7 @@ from src.ui.login import LoginDialog
 from src.ui.account_settings import AccountSettingsDialog
 from src.ui.user_management import register_user_management_menu_action
 from src.ui.market_fx_import import register_market_fx_import_menu_action
+from src.ui.log_diagnostics import register_log_diagnostics_menu_action
 
 
 logger = logging.getLogger("analyzer.ui")
@@ -69,6 +70,9 @@ class AnalyzerApplication:
                 management_menu, self.root, self.api_client
             )
             register_user_management_menu_action(
+                management_menu, self.root, self.principal, self.api_client
+            )
+            register_log_diagnostics_menu_action(
                 management_menu, self.root, self.principal, self.api_client
             )
             register_market_fx_import_menu_action(

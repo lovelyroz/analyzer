@@ -16,6 +16,7 @@ from src.api.routes.ingestion import router as ingestion_router
 from src.api.routes.codal import router as codal_router
 from src.api.routes.backup import router as backup_router
 from src.api.routes.market_extraction import router as market_extraction_router
+from src.api.routes.diagnostics import router as diagnostics_router
 from src.api.codal_service import CodalDraftStore
 
 
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
     app.include_router(codal_router, prefix="/api/v1")
     app.include_router(backup_router, prefix="/api/v1")
     app.include_router(market_extraction_router, prefix="/api/v1")
+    app.include_router(diagnostics_router, prefix="/api/v1")
     return app
 
 

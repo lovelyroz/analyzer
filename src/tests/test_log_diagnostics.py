@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from src.core.log_diagnostics import read_log_events
+
+
+def _write_log(path: Path, lines: list[str]) -> None:
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def test_log_reader_returns_only_allowlisted_metadata(tmp_path: Path) -> None:
+    _write_log(tmp_path / "api-41001.log", [
+        "2026-12-29T10:00:00Z INFO analyzer.api.requests pid=41001 thread=MainThread api_request_completed request_id=req-42 operation_id=ingest.market status=200 path=/api/v1/market password=super-secret detail=private-payload",
+        "Traceback (most recent call last):",
+        "RuntimeError: private-exception-message token=private-token",
+    ])
+    events = read_log_events(log_directory=tmp_path, component="api")
+    assert len(events) == 1
+    event = events[0]
+    assert event["event"] == "api_request_completed"
+    assert event["pid"] == 41001
+    assert "request_id" not in event
+    assert event["operation_id"] == "ingest.market"
+    assert event["status"] == "200"
+    assert "password" not in event
+    assert "detail" not in event
+    assert "private" not in repr(event)
+    assert "super-secret" not in repr(event)
+
+
+def test_log_reader_exposes_only_safe_admin_diagnostics_audit_metadata(tmp_path: Path) -> None:
+    _write_log(tmp_path / "api-41001.log", [
+        "2026-12-29T10:03:00Z INFO analyzer.api.diagnostics pid=41001 thread=MainThread log_diagnostics_accessed actor_user_id=7 component=desktop filter_severity=ERROR filter_pid=41002 operation_id=market.ingest returned_count=12 request_id=untrusted-client-value password=secret",
+    ])
+    events = read_log_events(log_directory=tmp_path, component="api")
+    assert len(events) == 1
+    event = events[0]
+    assert event["event"] == "log_diagnostics_accessed"
+    assert event["actor_user_id"] == "7"
+    assert event["component"] == "desktop"
+    assert event["filter_severity"] == "ERROR"
+    assert event["filter_pid"] == "41002"
+    assert event["operation_id"] == "market.ingest"
+    assert event["returned_count"] == "12"
+    assert "request_id" not in event
+    assert "password" not in event
+    assert "untrusted-client-value" not in repr(event)
+    assert "secret" not in repr(event)
+
+
+def test_log_reader_filters_component_severity_pid_and_operation_id(tmp_path: Path) -> None:
+    _write_log(tmp_path / "api-41001.log", [
+        "2026-12-29T10:00:00Z INFO analyzer.service pid=41001 thread=MainThread service_operation_completed operation_id=company.update",
+        "2026-12-29T10:01:00Z ERROR analyzer.service pid=41001 thread=MainThread service_operation_failed operation_id=market.ingest error_code=INGEST_FAILED",
+    ])
+    _write_log(tmp_path / "desktop-41002.log", [
+        "2026-12-29T10:02:00Z ERROR analyzer.ui pid=41002 thread=MainThread ui_operation_failed operation_id=login error_code=LOGIN_FAILED",
+    ])
+    events = read_log_events(
+        log_directory=tmp_path,
+        component="api",
+        severity="ERROR",
+        pid=41001,
+        operation_id="market.ingest",
+    )
+    assert len(events) == 1
+    assert events[0]["event"] == "service_operation_failed"
+    assert events[0]["error_code"] == "INGEST_FAILED"
+
+
+def test_log_reader_rejects_symlink_and_bootstrap_files(tmp_path: Path) -> None:
+    target = tmp_path / "outside.log"
+    target.write_text(
+        "2026-12-29T10:00:00Z ERROR analyzer.api pid=41001 thread=MainThread api_failed error_code=FAILED\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "api-41001.log").symlink_to(target)
+    _write_log(tmp_path / "api-bootstrap-41001.log", [
+        "2026-12-29T10:00:00Z ERROR analyzer.api pid=41001 thread=MainThread bootstrap_failed password=secret",
+    ])
+    assert read_log_events(log_directory=tmp_path, component="api") == []
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"component": "../logs"},
+        {"severity": "TRACE"},
+        {"pid": 0},
+        {"operation_id": "../secret"},
+        {"limit": 501},
+    ],
+)
+def test_log_reader_rejects_invalid_filters(tmp_path: Path, kwargs) -> None:
+    with pytest.raises(ValueError):
+        read_log_events(log_directory=tmp_path, **kwargs)
+
+
+def test_log_reader_includes_rotated_process_log_files(tmp_path: Path) -> None:
+    _write_log(tmp_path / "api-41001.log", [
+        "2026-12-29T10:02:00Z INFO analyzer.api pid=41001 thread=MainThread api_request_completed request_id=current",
+    ])
+    _write_log(tmp_path / "api-41001.log.1", [
+        "2026-12-29T10:01:00Z ERROR analyzer.api pid=41001 thread=MainThread api_request_failed request_id=rotated error_code=HTTP_500",
+    ])
+    events = read_log_events(log_directory=tmp_path, component="api", pid=41001)
+    assert len(events) == 2
+    assert all("request_id" not in event for event in events)
+    assert [event["error_code"] for event in events if "error_code" in event] == ["HTTP_500"]
