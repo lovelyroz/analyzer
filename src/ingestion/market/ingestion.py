@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import logging
 from pathlib import Path
 from typing import Union
 
@@ -22,6 +23,8 @@ from src.models.audit import IngestionRun
 from src.authentication import AuthenticatedPrincipal
 from src.models.entity import Company
 from src.models.market import MarketDaily
+
+_logger = logging.getLogger("analyzer.ingestion.market.csv")
 
 
 class OhlcIngestionResult:
@@ -106,6 +109,10 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
         parsed = load_ohlc_csv_rows(path)
         records_found = parsed.records_found
     except Exception:
+        _logger.warning(
+            "market_csv_parse_failed operation=market.ingestion.ingest_ohlc_csv "
+            "failure_code=CSV_PARSE_FAILED"
+        )
         records_found = 0
         parse_failed = True
 
@@ -231,6 +238,10 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
         session.rollback()
         raise
     except Exception:
+        _logger.error(
+            "market_csv_transaction_failed operation=market.ingestion.ingest_ohlc_csv "
+            "failure_code=CANONICAL_TRANSACTION_FAILED"
+        )
         session.rollback()
         finish_failed_run(session, run_id, records_found=records_found,
             duplicate_count=0, invalid_count=invalid_count,
