@@ -16,6 +16,7 @@ def test_configure_logging_writes_structured_process_log(tmp_path: Path) -> None
     assert "logging_initialized" in content
     assert "operation_completed" in content
     assert "pid=" in content
+    assert f"path={path}" not in content
 
 
 def test_configure_logging_redacts_common_secret_fields(tmp_path: Path) -> None:
