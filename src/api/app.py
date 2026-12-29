@@ -60,8 +60,8 @@ def create_app() -> FastAPI:
         request_id_token = set_request_id(request_id)
         started = time.perf_counter()
         request_logger.info(
-            "api_request_started request_id=%s method=%s path=%s",
-            request_id, request.method, request.url.path,
+            "api_request_started request_id=%s method=%s",
+            request_id, request.method,
         )
         try:
             response = await call_next(request)
@@ -73,9 +73,9 @@ def create_app() -> FastAPI:
                 for frame in frames
             )
             request_logger.error(
-                "api_request_failed request_id=%s method=%s path=%s exception_type=%s duration_ms=%.1f\n"
+                "api_request_failed request_id=%s method=%s exception_type=%s duration_ms=%.1f\n"
                 "Traceback (most recent call last):\n%s\n%s: [exception message omitted]",
-                request_id, request.method, request.url.path, type(exc).__name__,
+                request_id, request.method, type(exc).__name__,
                 duration_ms, safe_traceback, type(exc).__name__,
             )
             raise
@@ -89,8 +89,8 @@ def create_app() -> FastAPI:
         )
         request_logger.log(
             level,
-            "api_request_completed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
-            request_id, request.method, request.url.path, response.status_code, duration_ms,
+            "api_request_completed request_id=%s method=%s status=%s duration_ms=%.1f",
+            request_id, request.method, response.status_code, duration_ms,
         )
         return response
 
