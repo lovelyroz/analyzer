@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
+import re
 import time
 import traceback
 import uuid
@@ -23,6 +25,13 @@ from src.api.codal_service import CodalDraftStore
 
 
 request_logger = logging.getLogger("analyzer.api.requests")
+_SAFE_TRACEBACK_TOKEN = re.compile(r"[^A-Za-z0-9_.-]+")
+
+
+def _safe_traceback_token(value: object) -> str:
+    if not isinstance(value, str):
+        return "unavailable"
+    return _SAFE_TRACEBACK_TOKEN.sub("_", value)[:96].strip("._-") or "unavailable"
 
 
 def create_app() -> FastAPI:
@@ -67,8 +76,9 @@ def create_app() -> FastAPI:
         except Exception as exc:
             duration_ms = (time.perf_counter() - started) * 1000
             frames = traceback.extract_tb(exc.__traceback__)
-            safe_traceback = "\n".join(
-                f'  File "{frame.filename}", line {frame.lineno}, in {frame.name}'
+            safe_traceback = "\\n".join(
+                f'  File "{_safe_traceback_token(Path(frame.filename).name)}", '
+                f'line {frame.lineno}, in {_safe_traceback_token(frame.name)}'
                 for frame in frames
             )
             request_logger.error(
