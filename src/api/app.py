@@ -68,13 +68,13 @@ def create_app() -> FastAPI:
         except Exception as exc:
             duration_ms = (time.perf_counter() - started) * 1000
             frames = traceback.extract_tb(exc.__traceback__)
-            safe_traceback = "\\n".join(
+            safe_traceback = "\n".join(
                 f'  File "{frame.filename}", line {frame.lineno}, in {frame.name}'
                 for frame in frames
             )
             request_logger.error(
-                "api_request_failed request_id=%s method=%s path=%s exception_type=%s duration_ms=%.1f\\n"
-                "Traceback (most recent call last):\\n%s\\n%s: [exception message omitted]",
+                "api_request_failed request_id=%s method=%s path=%s exception_type=%s duration_ms=%.1f\n"
+                "Traceback (most recent call last):\n%s\n%s: [exception message omitted]",
                 request_id, request.method, request.url.path, type(exc).__name__,
                 duration_ms, safe_traceback, type(exc).__name__,
             )
