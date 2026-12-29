@@ -54,6 +54,7 @@ def test_api_request_logs_traceback_without_raw_exception_message(tmp_path: Path
     assert "fail_for_logging_test" in content
     assert "sensitive-controlled-test-failure" not in content
     assert "hunter2" not in content
+    assert str(Path(__file__).resolve().parents[1]) not in content
     assert "[exception message omitted]" in content
 
 
