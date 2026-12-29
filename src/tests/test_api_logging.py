@@ -27,9 +27,11 @@ def test_api_request_logs_start_completion_and_correlation_id(tmp_path: Path) ->
     _flush_analyzer_handlers()
     content = path.read_text(encoding="utf-8")
     assert response.status_code == 200
-    assert response.headers["X-Request-ID"] == "test-request-42"
-    assert "api_request_started request_id=test-request-42" in content
-    assert "api_request_completed request_id=test-request-42" in content
+    server_request_id = response.headers["X-Request-ID"]
+    assert server_request_id != "test-request-42"
+    assert len(server_request_id) == 32
+    assert f"api_request_started request_id={server_request_id}" in content
+    assert f"api_request_completed request_id={server_request_id}" in content
 
 
 def test_api_request_logs_traceback_without_raw_exception_message(tmp_path: Path) -> None:
@@ -75,7 +77,9 @@ def test_api_route_failure_log_inherits_request_id_from_middleware(tmp_path: Pat
     _flush_analyzer_handlers()
     content = path.read_text(encoding="utf-8")
     assert response.status_code == 200
-    assert "request_id=route-correlation-77" in content
+    server_request_id = response.headers["X-Request-ID"]
+    assert server_request_id != "route-correlation-77"
+    assert f"request_id={server_request_id}" in content
     assert "operation=companies.create" in content
     assert "private" not in content
 
@@ -115,8 +119,12 @@ def test_api_database_session_logs_commit_and_rollback_without_sql_or_values(
     content = path.read_text(encoding="utf-8")
     assert committed.status_code == 200
     assert rolled_back.status_code == 200
-    assert "db_transaction_committed request_id=db-commit-1" in content
-    assert "db_transaction_rolled_back request_id=db-rollback-1" in content
-    assert "db_session_opened request_id=db-commit-1" in content
-    assert "db_session_closed request_id=db-rollback-1" in content
+    commit_id = committed.headers["X-Request-ID"]
+    rollback_id = rolled_back.headers["X-Request-ID"]
+    assert commit_id != "db-commit-1"
+    assert rollback_id != "db-rollback-1"
+    assert f"db_transaction_committed request_id={commit_id}" in content
+    assert f"db_transaction_rolled_back request_id={rollback_id}" in content
+    assert f"db_session_opened request_id={commit_id}" in content
+    assert f"db_session_closed request_id={rollback_id}" in content
     assert "SELECT 1" not in content
