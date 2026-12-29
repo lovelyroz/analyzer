@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from types import SimpleNamespace
 
+from src.ingestion.fx import adapter as fx_adapter
 from src.ingestion.fx import ingestion as fx_ingestion
 
 
@@ -24,7 +25,7 @@ def test_fx_profile_workbook_read_failure_emits_safe_event(monkeypatch, caplog):
     def fail_parse(*args, **kwargs):
         raise RuntimeError("private workbook content")
 
-    monkeypatch.setattr(fx_ingestion, "parse_fx_xlsx", fail_parse)
+    monkeypatch.setattr(fx_adapter, "parse_fx_xlsx", fail_parse)
     captured = {}
 
     def fake_ingest(*args, **kwargs):
