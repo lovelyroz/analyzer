@@ -45,6 +45,24 @@ def test_configure_logging_restricts_posix_file_permissions(tmp_path: Path) -> N
     assert file_mode == 0o600
 
 
+def test_configure_logging_keeps_application_owned_directory_private(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import os
+    import stat
+    import src.core.logging_config as logging_config
+
+    if os.name != "posix":
+        return
+    private_dir = tmp_path / "application-logs"
+    monkeypatch.setattr(logging_config, "_LOG_DIR", private_dir)
+    path = configure_logging("default_private_dir", log_dir=None)
+
+    assert path.parent == private_dir
+    assert stat.S_IMODE(private_dir.stat().st_mode) == 0o700
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
 def test_configure_logging_redacts_common_secret_fields(tmp_path: Path) -> None:
     path = configure_logging("test_redaction", log_dir=tmp_path)
     logging.getLogger("analyzer.test").error(
