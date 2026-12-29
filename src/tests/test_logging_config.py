@@ -107,3 +107,4 @@ def test_exception_formatter_omits_exception_and_source_line_text(tmp_path: Path
     assert "raise_sensitive_exception" in content
     assert "EXCEPTION_VALUE_SECRET_MARKER" not in content
     assert "raise RuntimeError" not in content
+    assert str(Path(__file__).resolve().parents[1]) not in content
