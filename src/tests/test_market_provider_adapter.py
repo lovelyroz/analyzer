@@ -37,9 +37,17 @@ def test_provider_maps_only_approved_fields_and_ignores_final_market():
     assert result.rows[0].adjusted_close is None
     assert result.rows[0].source_name == "شرکت نمونه"
     assert result.rows[0].source_jalali_date == "1405-01-05"
-    assert calls[0]["adjust_price"] is False
-    assert calls[0]["show_weekday"] is False
-    assert calls[0]["double_date"] is False
+    assert result.rows[0].source_final == "1240"
+    assert result.rows[0].source_market == "فرابورس"
+    assert calls[0] == {
+        "stock": "سامان",
+        "start_date": "1405-01-01",
+        "end_date": "1405-01-10",
+        "ignore_date": False,
+        "adjust_price": False,
+        "show_weekday": False,
+        "double_date": False,
+    }
 
 
 def test_empty_provider_result_is_ambiguous_not_no_trade():
@@ -75,13 +83,13 @@ def test_duplicate_provider_dates_fail_closed():
     assert result.detail.startswith("DUPLICATE_PROVIDER_DATE")
 
 
-def test_binary_float_values_are_rejected():
+def test_dataframe_float_scalars_are_normalized_without_binary_artifacts():
     index, row = sample_frame()._rows[0]
     bad = FakeFrame([(index, dict(row, Close=1250.0))])
     result = fetch_symbol_history("سامان", "1405-01-01", "1405-01-10",
                                   provider=lambda **_: bad)
-    assert result.status == "INVALID_RESPONSE"
-    assert result.detail.startswith("INVALID_REQUIRED_VALUE")
+    assert result.status == "SUCCESS"
+    assert result.rows[0].close_price == Decimal("1250.0")
 
 
 def test_csv_duplicate_diagnostics_are_not_counted_as_invalid_rows():
@@ -94,3 +102,36 @@ def test_csv_duplicate_diagnostics_are_not_counted_as_invalid_rows():
     assert duplicates == 1
     assert invalid == 1
     assert codes == ["ROW_1_IN_BATCH_DUPLICATE_KEY", "ROW_2_INVALID_JALALI_DATE"]
+
+
+
+def test_default_provider_uses_exact_stock_price_history_finpy_entrypoint(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    calls = []
+    expected = sample_frame()
+
+    def get_price_history(**kwargs):
+        calls.append(kwargs)
+        return expected
+
+    monkeypatch.setitem(
+        sys.modules,
+        "finpy_tse",
+        SimpleNamespace(Get_Price_History=get_price_history),
+    )
+
+    result = fetch_symbol_history("سامان", "1405-01-01", "1405-01-10")
+
+    assert result.status == "SUCCESS"
+    assert len(result.rows) == 1
+    assert calls == [{
+        "stock": "سامان",
+        "start_date": "1405-01-01",
+        "end_date": "1405-01-10",
+        "ignore_date": False,
+        "adjust_price": False,
+        "show_weekday": False,
+        "double_date": False,
+    }]
