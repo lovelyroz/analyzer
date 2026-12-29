@@ -16,6 +16,7 @@ from src.api.routes.ingestion import router as ingestion_router
 from src.api.routes.codal import router as codal_router
 from src.api.routes.backup import router as backup_router
 from src.api.routes.market_extraction import router as market_extraction_router
+from src.api.routes.diagnostics import router as diagnostics_router
 from src.api.codal_service import CodalDraftStore
 
 
@@ -45,7 +46,6 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def log_api_requests(request: Request, call_next):
-        # Exclude frequent health probes; never log query strings, headers or bodies.
         if request.url.path == "/health" or not request.url.path.startswith("/api/"):
             return await call_next(request)
 
@@ -76,7 +76,7 @@ def create_app() -> FastAPI:
         request_logger.log(
             level,
             "api_request_completed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
-            request_id, request.method, request.url.path, response.status_code, duration_ms,
+            request.method, request.url.path, response.status_code, duration_ms,
         )
         return response
 
@@ -92,6 +92,7 @@ def create_app() -> FastAPI:
     app.include_router(codal_router, prefix="/api/v1")
     app.include_router(backup_router, prefix="/api/v1")
     app.include_router(market_extraction_router, prefix="/api/v1")
+    app.include_router(diagnostics_router, prefix="/api/v1")
     return app
 
 
