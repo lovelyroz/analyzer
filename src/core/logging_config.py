@@ -11,6 +11,7 @@ import re
 import sys
 import threading
 import time
+import traceback
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -32,6 +33,14 @@ def _redact(value: str) -> str:
 
 
 class SafeFormatter(logging.Formatter):
+    """Format exception locations without serializing untrusted exception text."""
+
+    def formatException(self, exc_info) -> str:
+        exc_type, _exc_value, exc_traceback = exc_info
+        frames = "".join(traceback.format_tb(exc_traceback)) if exc_traceback else ""
+        type_name = getattr(exc_type, "__name__", "Exception")
+        return f"Traceback (most recent call last):\n{frames}{type_name}: [exception message omitted]"
+
     def format(self, record: logging.LogRecord) -> str:
         rendered = super().format(record)
         return _redact(rendered)

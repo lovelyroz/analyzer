@@ -27,6 +27,8 @@ from typing import Callable, Optional, Sequence, Tuple, Union
 
 from sqlalchemy.orm import Session
 
+from src.core.database import install_session_transaction_logging
+
 from src.ingestion.codal.numbers import normalize_digits
 from src.ingestion.common.atomic import (
     IngestionAuditError,
@@ -457,6 +459,7 @@ def ingest_codal_report_with_session_factory(
     that Session is always closed here. Caller-owned ORM/Core work is never
     committed or rolled back by this function.
     """
+    install_session_transaction_logging(session_factory)
     owned_session = session_factory()
     try:
         return ingest_codal_report(

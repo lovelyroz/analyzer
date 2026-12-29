@@ -11,6 +11,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from src.core.logging_config import configure_logging, install_exception_hooks
+from src.ui.operation_logging import log_ui_failure
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 from src.api.lifecycle import ApiStartupError, ManagedApiProcess
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
@@ -118,6 +119,7 @@ class AnalyzerApplication:
         try:
             result = self.api_client.create_database_backup()
         except ApiClientError as exc:
+            log_ui_failure("database_backup.create", exc)
             messagebox.showerror(
                 "پشتیبان‌گیری ناموفق",
                 f"نسخه پشتیبان ایجاد نشد: {exc.code}",
@@ -172,7 +174,8 @@ class AnalyzerApplication:
             current = self.api_client.current_principal()
             if current.user_id != self.principal.user_id:
                 raise ApiClientError(401, "APPLICATION_SESSION_INVALID_OR_EXPIRED")
-        except ApiClientError:
+        except ApiClientError as exc:
+            log_ui_failure("authentication.check_session", exc)
             messagebox.showwarning(
                 "پایان نشست",
                 "نشست معتبر نیست یا سرویس برنامه در دسترس نیست؛ برنامه بسته می‌شود.",
@@ -189,8 +192,8 @@ class AnalyzerApplication:
         logger.info("user_logout_requested")
         try:
             self.api_client.logout()
-        except Exception:
-            logger.exception("user_logout_failed")
+        except Exception as exc:
+            log_ui_failure("authentication.logout", exc, exc.__traceback__)
             raise
         finally:
             self.root.destroy()
@@ -239,6 +242,7 @@ def main() -> None:
     try:
         base_url = api_process.start()
     except ApiStartupError as exc:
+        log_ui_failure("api_process.startup", exc)
         root = tk.Tk()
         root.withdraw()
         messagebox.showerror(
@@ -260,12 +264,12 @@ def main() -> None:
         root.deiconify()
         AnalyzerApplication(root, login.principal, api_client)
         def report_callback_exception(exc_type, exc_value, exc_traceback):
-            logger.critical("tk_callback_exception", exc_info=(exc_type, exc_value, exc_traceback))
+            log_ui_failure("desktop.tk_callback", exc_value, exc_traceback)
         root.report_callback_exception = report_callback_exception
         logger.info("desktop_event_loop_started")
         root.mainloop()
-    except Exception:
-        logger.exception("desktop_runtime_failed")
+    except Exception as exc:
+        log_ui_failure("desktop.runtime", exc, exc.__traceback__)
         raise
     finally:
         api_client.close()
