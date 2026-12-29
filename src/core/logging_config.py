@@ -113,7 +113,11 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
     if key in _CONFIGURED:
         return path
     try:
+        if log_dir is None and directory.is_symlink():
+            raise OSError("LOG_DIRECTORY_SYMLINK")
         directory.mkdir(parents=True, exist_ok=True)
+        if log_dir is None and (directory.is_symlink() or not directory.is_dir()):
+            raise OSError("LOG_DIRECTORY_NOT_PRIVATE_DIRECTORY")
         # The application-owned default directory is private. A caller-supplied
         # directory may be shared or managed by the caller; never change its
         # permissions as a side effect of configuring a file handler.
