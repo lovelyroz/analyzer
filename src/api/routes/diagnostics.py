@@ -31,7 +31,7 @@ def read_operational_logs(
         limit=limit,
     )
     diagnostics_logger.info(
-        "log_diagnostics_accessed actor_user_id=%s component=%s severity=%s pid=%s operation_id=%s returned_count=%s",
+        "log_diagnostics_accessed actor_user_id=%s component=%s filter_severity=%s filter_pid=%s operation_id=%s returned_count=%s",
         _principal.user_id,
         component,
         severity or "ANY",
