@@ -29,6 +29,19 @@ def test_configure_logging_writes_structured_process_log(tmp_path: Path) -> None
     assert f"path={path}" not in content
 
 
+def test_configure_logging_restricts_posix_file_permissions(tmp_path: Path) -> None:
+    import os
+    import stat
+
+    if os.name != "posix":
+        return
+    path = configure_logging("private_permissions", log_dir=tmp_path)
+    directory_mode = stat.S_IMODE(tmp_path.stat().st_mode)
+    file_mode = stat.S_IMODE(path.stat().st_mode)
+    assert directory_mode == 0o700
+    assert file_mode == 0o600
+
+
 def test_configure_logging_redacts_common_secret_fields(tmp_path: Path) -> None:
     path = configure_logging("test_redaction", log_dir=tmp_path)
     logging.getLogger("analyzer.test").error(
