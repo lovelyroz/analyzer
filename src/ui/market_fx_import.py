@@ -327,8 +327,8 @@ def _download_single_stock_csv(root: tk.Misc) -> None:
         return
 
     start_date, end_date = start_date.strip(), end_date.strip()
-    if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", start_date) or not re.fullmatch(
-        r"\\d{4}-\\d{2}-\\d{2}", end_date
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", start_date) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}", end_date
     ):
         messagebox.showerror(
             "تاریخ نامعتبر", "قالب هر دو تاریخ باید YYYY-MM-DD باشد.", parent=root
@@ -352,8 +352,8 @@ def _download_single_stock_csv(root: tk.Misc) -> None:
 
     if not messagebox.askyesno(
         "تأیید دانلود",
-        f"قیمت روزانه نماد «{ticker}» از {start_date} تا {end_date} دریافت و در مسیر زیر ذخیره شود؟\\n\\n"
-        f"{output_path}\\n\\nاین عملیات فقط فایل CSV تولید می‌کند و هیچ تغییری در دیتابیس نمی‌دهد.",
+        f"قیمت روزانه نماد «{ticker}» از {start_date} تا {end_date} دریافت و در مسیر زیر ذخیره شود؟\n\n"
+        f"{output_path}\n\nاین عملیات فقط فایل CSV تولید می‌کند و هیچ تغییری در دیتابیس نمی‌دهد.",
         parent=root,
     ):
         return
@@ -409,14 +409,14 @@ def _download_single_stock_csv(root: tk.Misc) -> None:
         if status == "success":
             messagebox.showinfo(
                 "دانلود کامل شد",
-                f"نماد: {ticker}\\nبازه: {start_date} تا {end_date}\\n"
-                f"تعداد ردیف: {result}\\nفایل: {output_path}",
+                f"نماد: {ticker}\nبازه: {start_date} تا {end_date}\n"
+                f"تعداد ردیف: {result}\nفایل: {output_path}",
                 parent=root,
             )
         else:
             messagebox.showerror(
                 "خطا در دانلود قیمت سهم",
-                f"فایل خروجی تولید نشد.\\n{result}",
+                f"فایل خروجی تولید نشد.\n{result}",
                 parent=root,
             )
 
