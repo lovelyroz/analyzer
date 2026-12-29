@@ -34,7 +34,8 @@ def test_session_factory_logs_transaction_boundaries_without_session_payloads(ca
     assert sum("db_transaction_committed" in message for message in messages) == 1
     assert sum("db_transaction_rolled_back" in message for message in messages) == 1
     assert all("request-123" in message for message in messages)
-    assert all("/api/v1/companies" in message for message in messages)
+    assert all("path=" not in message for message in messages)
+    assert all("/api/v1/companies" not in message for message in messages)
     assert all("must-not-appear" not in message for message in messages)
     assert all("password" not in message for message in messages)
     session.close()
