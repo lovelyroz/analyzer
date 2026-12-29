@@ -12,6 +12,9 @@ import hashlib
 from pathlib import Path
 import sqlite3
 import sys
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
 from datetime import datetime
 
 EXPECTED_WORKING_SHA256 = "3c0c1480685f6874ae4a5c2d2ee625f51a370c0e89bffa5978607eb50ff86cfd"
@@ -100,6 +103,7 @@ def copy_sqlite(source: Path, destination: Path) -> None:
             dst.close()
 
 
+@service_operation("cli.recover_historical_v9_database.main")
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--working-copy", type=Path, default=Path("D:/migration-staging/recovery_working.db"))
@@ -207,8 +211,13 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    configure_logging("recover_historical_v9_database")
+    install_exception_hooks("recover_historical_v9_database")
     try:
         raise SystemExit(main())
-    except RecoveryStop as exc:
-        print(f"RECOVERY_STOP={exc}", file=sys.stderr)
+    except RecoveryStop:
+        print("RECOVERY_STOP=See logs/recover_historical_v9_database.log for sanitized diagnostics.", file=sys.stderr)
+        raise SystemExit(2)
+    except Exception:
+        print("RECOVERY_STOP=Unexpected failure; see sanitized diagnostics in the operation log.", file=sys.stderr)
         raise SystemExit(2)

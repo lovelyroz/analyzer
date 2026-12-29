@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from src.core.service_operation_logging import service_operation
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -33,6 +34,7 @@ class ShareObservationReceipt:
     supersedes_observation_id: int | None
 
 
+@service_operation("ingestion.share_history.record_share_observation")
 def record_share_observation(
     session: Session,
     *,
@@ -157,6 +159,7 @@ def record_share_observation(
     )
 
 
+@service_operation("ingestion.share_history.set_company_software_use_start")
 def set_company_software_use_start(
     session: Session,
     *,

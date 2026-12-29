@@ -5,6 +5,8 @@ setup can persist the calendar atomically with the surrounding workflow.
 """
 from __future__ import annotations
 
+from src.core.service_operation_logging import service_operation
+
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -32,6 +34,7 @@ class CompanyFiscalCalendarError(ValueError):
         super().__init__(code)
 
 
+@service_operation("companies.fiscal_calendar_service.set_company_fiscal_year_start_month")
 def set_company_fiscal_year_start_month(
     session: Session,
     *,

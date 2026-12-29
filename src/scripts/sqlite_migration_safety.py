@@ -10,12 +10,18 @@ from __future__ import annotations
 import argparse
 from contextlib import closing
 import hashlib
+import logging
 import os
 from pathlib import Path
 import shutil
 import sqlite3
 import sys
 import tempfile
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 
 class SafetyStop(RuntimeError):
@@ -86,6 +92,7 @@ def verify_database(
     return {"path": str(path), "sha256": actual_hash, "ledger": ledger}
 
 
+@service_operation("cli.sqlite_migration_safety.backup_database")
 def backup_database(source: Path, destination: Path) -> dict[str, object]:
     source = source.resolve()
     destination = destination.resolve()
@@ -117,6 +124,7 @@ def backup_database(source: Path, destination: Path) -> dict[str, object]:
         raise
 
 
+@service_operation("cli.sqlite_migration_safety.restore_database")
 def restore_database(
     backup: Path,
     target: Path,
@@ -182,6 +190,7 @@ def restore_database(
         staged.unlink(missing_ok=True)
 
 
+@service_operation("cli.sqlite_migration_safety.main")
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -210,8 +219,11 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     try:
         raise SystemExit(main())
     except (SafetyStop, OSError, sqlite3.Error) as exc:
-        print(f"SAFETY_OPERATION=STOP: {exc}", file=sys.stderr)
+        _logger.error("cli_operation_failed operation=cli.sqlite_migration_safety.main error_type=%s", type(exc).__name__)
+        print("SAFETY_OPERATION=STOP: see sanitized operation log for diagnostics.", file=sys.stderr)
         raise SystemExit(2)

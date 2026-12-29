@@ -27,6 +27,8 @@ import jdatetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from src.core.service_operation_logging import service_operation
+
 from src.forecast.adapter import build_financial_context
 from src.forecast.builder import build_weighted_average_shares
 from src.forecast.engine import ForecastEngine
@@ -381,6 +383,7 @@ def _eps_attributable_basis(extra_facts: Optional[Dict[str, Any]]) -> str:
     return "UNVERIFIED_TOTAL_NET_PROFIT"
 
 
+@service_operation("forecast.service.generate_forecast")
 def generate_forecast(
     session: Session,
     company_id: int,

@@ -5,6 +5,9 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "tehran_stock.db"
 EXPECTED_MIGRATION_NAME = "codal_excel_source_metadata"
@@ -54,6 +57,7 @@ def inspect_state(connection: sqlite3.Connection) -> dict:
     }
 
 
+@service_operation("cli.cleanup_incomplete_migration_9.main")
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Safely remove the unimplemented Migration 9 residue."
@@ -168,4 +172,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    configure_logging("cleanup_incomplete_migration_9")
+    install_exception_hooks("cleanup_incomplete_migration_9")
+    try:
+        main()
+    except Exception:
+        print("Migration 9 cleanup stopped. See logs/cleanup_incomplete_migration_9.log.", file=__import__("sys").stderr)
+        raise SystemExit(2)

@@ -1,6 +1,8 @@
 """Consistent, non-destructive SQLite online backups."""
 from __future__ import annotations
 
+from src.core.service_operation_logging import service_operation
+
 from contextlib import closing
 from datetime import datetime, timezone
 import os
@@ -19,6 +21,7 @@ class DatabaseBackupError(RuntimeError):
         super().__init__(code)
 
 
+@service_operation("backup.service.create_database_backup")
 def create_database_backup(
     backup_directory: str | Path | None = None,
 ) -> dict[str, object]:

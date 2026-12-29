@@ -1,3 +1,4 @@
+from src.core.service_operation_logging import service_operation
 from typing import Optional, Sequence, Dict, List
 from datetime import datetime, timezone
 
@@ -53,6 +54,7 @@ class TrendEngine:
     Stage 4 produces no score of its own.
     """
 
+    @service_operation("trend.engine.evaluate_trend")
     def evaluate_trend(
         self,
         company_id: int,

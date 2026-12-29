@@ -11,6 +11,9 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "tehran_stock.db"
 REPORT_PATH = ROOT / "reply.md"
@@ -62,9 +65,10 @@ def qname(identifier: str) -> str:
     return '"' + identifier.replace('"', '""') + '"'
 
 
+@service_operation("cli.audit_normalized_derived_fact_links.run")
 def main() -> None:
     if not DB_PATH.exists():
-        raise SystemExit(f"Database not found: {DB_PATH}")
+        raise RuntimeError("AUDIT_DATABASE_NOT_FOUND")
 
     connection = sqlite3.connect(DB_PATH.resolve().as_uri() + "?mode=ro", uri=True)
     lines = [
@@ -209,4 +213,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     main()

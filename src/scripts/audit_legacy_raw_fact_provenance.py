@@ -12,6 +12,9 @@ import re
 import sqlite3
 from pathlib import Path
 
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "tehran_stock.db"
 REPORT_PATH = ROOT / "reply.md"
@@ -28,9 +31,10 @@ def quote_identifier(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
 
 
+@service_operation("cli.audit_legacy_raw_fact_provenance.run")
 def main() -> None:
     if not DB_PATH.exists():
-        raise SystemExit(f"Database not found: {DB_PATH}")
+        raise RuntimeError("AUDIT_DATABASE_NOT_FOUND")
 
     uri = DB_PATH.resolve().as_uri() + "?mode=ro"
     connection = sqlite3.connect(uri, uri=True)
@@ -51,7 +55,7 @@ def main() -> None:
             )
         }
         if "raw_financial_facts" not in tables:
-            raise SystemExit("Table raw_financial_facts does not exist.")
+            raise RuntimeError("AUDIT_REQUIRED_TABLE_MISSING")
 
         columns = {
             row["name"]
@@ -179,4 +183,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     main()
