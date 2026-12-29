@@ -2,6 +2,16 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+import multiprocessing
+
+
+def _write_process_log(log_dir: str, worker_id: str) -> None:
+    path = configure_logging("multiprocess", log_dir=log_dir)
+    logger = logging.getLogger("analyzer.multiprocess.worker")
+    for index in range(40):
+        logger.info("concurrent_worker_event worker_id=%s index=%s", worker_id, index)
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
 
 from src.core.logging_config import configure_logging
 
@@ -109,3 +119,33 @@ def test_exception_formatter_omits_exception_and_source_line_text(tmp_path: Path
     assert "EXCEPTION_VALUE_SECRET_MARKER" not in content
     assert "raise RuntimeError" not in content
     assert str(Path(__file__).resolve().parents[1]) not in content
+
+
+
+def test_independent_processes_write_concurrently_to_isolated_log_files(tmp_path: Path) -> None:
+    context = multiprocessing.get_context("spawn")
+    workers = [
+        context.Process(target=_write_process_log, args=(str(tmp_path), worker_id))
+        for worker_id in ("worker_a", "worker_b")
+    ]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join(timeout=20)
+    for worker in workers:
+        if worker.is_alive():
+            worker.terminate()
+            worker.join(timeout=5)
+            raise AssertionError("logging worker process did not exit")
+        assert worker.exitcode == 0
+
+    files = sorted(tmp_path.glob("multiprocess-*.log"))
+    assert len(files) == 2
+    contents = [path.read_text(encoding="utf-8") for path in files]
+    assert all(content.count("concurrent_worker_event") == 40 for content in contents)
+    assert sum("worker_id=worker_a" in content for content in contents) == 1
+    assert sum("worker_id=worker_b" in content for content in contents) == 1
+    assert all(
+        not ("worker_id=worker_a" in content and "worker_id=worker_b" in content)
+        for content in contents
+    )
