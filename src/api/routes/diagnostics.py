@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Literal
+import logging
 
 from fastapi import APIRouter, Depends, Query
 
@@ -10,6 +11,7 @@ from src.authentication import AuthenticatedPrincipal
 from src.core.log_diagnostics import read_log_events
 
 router = APIRouter(prefix="/system", tags=["diagnostics"])
+diagnostics_logger = logging.getLogger("analyzer.api.diagnostics")
 
 
 @router.get("/logs")
@@ -27,5 +29,14 @@ def read_operational_logs(
         pid=pid,
         operation_id=operation_id,
         limit=limit,
+    )
+    diagnostics_logger.info(
+        "log_diagnostics_accessed actor_user_id=%s component=%s severity=%s pid=%s operation_id=%s returned_count=%s",
+        _principal.user_id,
+        component,
+        severity or "ANY",
+        pid if pid is not None else "ANY",
+        operation_id or "ANY",
+        len(events),
     )
     return {"count": len(events), "events": events}
