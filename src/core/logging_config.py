@@ -114,7 +114,10 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
         return path
     try:
         directory.mkdir(parents=True, exist_ok=True)
-        if os.name == "posix":
+        # The application-owned default directory is private. A caller-supplied
+        # directory may be shared or managed by the caller; never change its
+        # permissions as a side effect of configuring a file handler.
+        if os.name == "posix" and log_dir is None:
             os.chmod(directory, 0o700)
         handler = SafeRotatingFileHandler(
             path, maxBytes=_MAX_BYTES, backupCount=_BACKUP_COUNT,
