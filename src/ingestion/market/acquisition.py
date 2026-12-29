@@ -19,6 +19,7 @@ from src.ingestion.market.tsetmc_provider import (
     StrictSymbolResult,
     fetch_tsetmc_symbol_history,
 )
+from src.core.service_operation_logging import service_operation
 from src.models.entity import Company, Industry
 from src.models.market_extraction import (
     MarketIndustryExtractionState,
@@ -70,6 +71,7 @@ def extraction_end_date(*, today: date | None = None) -> str:
     return _format_jalali(_jalali_from_gregorian(current - timedelta(days=2)))
 
 
+@service_operation("ingestion.market.acquire_industry")
 def acquire_industry(
     session: Session,
     industry_id: int,
@@ -203,6 +205,7 @@ def _jalali_to_gregorian(value: str) -> date:
         raise ValueError("INVALID_INITIAL_JALALI_DATE") from exc
 
 
+@service_operation("ingestion.market.acquire_all_industries")
 def acquire_all_industries(
     session: Session,
     *,
