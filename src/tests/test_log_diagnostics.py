@@ -31,6 +31,26 @@ def test_log_reader_returns_only_allowlisted_metadata(tmp_path: Path) -> None:
     assert "super-secret" not in repr(event)
 
 
+def test_log_reader_exposes_only_safe_admin_diagnostics_audit_metadata(tmp_path: Path) -> None:
+    _write_log(tmp_path / "api-41001.log", [
+        "2026-12-29T10:03:00Z INFO analyzer.api.diagnostics pid=41001 thread=MainThread log_diagnostics_accessed actor_user_id=7 component=desktop filter_severity=ERROR filter_pid=41002 operation_id=market.ingest returned_count=12 request_id=untrusted-client-value password=secret",
+    ])
+    events = read_log_events(log_directory=tmp_path, component="api")
+    assert len(events) == 1
+    event = events[0]
+    assert event["event"] == "log_diagnostics_accessed"
+    assert event["actor_user_id"] == "7"
+    assert event["component"] == "desktop"
+    assert event["filter_severity"] == "ERROR"
+    assert event["filter_pid"] == "41002"
+    assert event["operation_id"] == "market.ingest"
+    assert event["returned_count"] == "12"
+    assert "request_id" not in event
+    assert "password" not in event
+    assert "untrusted-client-value" not in repr(event)
+    assert "secret" not in repr(event)
+
+
 def test_log_reader_filters_component_severity_pid_and_operation_id(tmp_path: Path) -> None:
     _write_log(tmp_path / "api-41001.log", [
         "2026-12-29T10:00:00Z INFO analyzer.service pid=41001 thread=MainThread service_operation_completed operation_id=company.update",
