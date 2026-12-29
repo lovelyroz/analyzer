@@ -18,11 +18,18 @@ from pathlib import Path
 _LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
 _MAX_BYTES = 5 * 1024 * 1024
 _BACKUP_COUNT = 5
+_SAFE_FRAME_TOKEN = re.compile(r"[^A-Za-z0-9_.-]+")
 _CONFIGURED: set[tuple[int, str]] = set()
 _SECRET_PATTERNS = (
     re.compile(r"(?i)(password|passwd|token|secret|api[_-]?key)(\s*[=:]\s*)[^\s,;]+"),
     re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[^\s,;]+"),
 )
+
+
+def _safe_frame_token(value: object) -> str:
+    if not isinstance(value, str):
+        return "unavailable"
+    return _SAFE_FRAME_TOKEN.sub("_", value)[:96].strip("._-") or "unavailable"
 
 
 def _redact(value: str) -> str:
@@ -40,10 +47,11 @@ class SafeFormatter(logging.Formatter):
         frames = ""
         if exc_traceback is not None:
             frames = "".join(
-                f'  File "{frame.filename}", line {frame.lineno}, in {frame.name}\n'
+                f'  File "{_safe_frame_token(Path(frame.filename).name)}", '
+                f'line {frame.lineno}, in {_safe_frame_token(frame.name)}\\n'
                 for frame in traceback.extract_tb(exc_traceback)[-20:]
             )
-        type_name = getattr(exc_type, "__name__", "Exception")
+        type_name = _safe_frame_token(getattr(exc_type, "__name__", "Exception"))
         return f"Traceback (most recent call last):\n{frames}{type_name}: [exception message omitted]"
 
     def format(self, record: logging.LogRecord) -> str:
