@@ -178,7 +178,7 @@ def test_api_client_requests_sanitized_log_events_with_optional_filters(fake_htt
 
     result = client.get_log_events(
         component="desktop", severity="ERROR", pid=41001,
-        operation_id="market.ingest", limit=50,
+        operation_id="market.ingest", request_id="0123456789abcdef0123456789abcdef", limit=50,
     )
     empty = client.get_log_events(component="api")
 
@@ -187,7 +187,7 @@ def test_api_client_requests_sanitized_log_events_with_optional_filters(fake_htt
     assert http.calls[0][1] == "/api/v1/system/logs"
     assert http.calls[0][3]["params"] == {
         "component": "desktop", "severity": "ERROR", "pid": 41001,
-        "operation_id": "market.ingest", "limit": 50,
+        "operation_id": "market.ingest", "request_id": "0123456789abcdef0123456789abcdef", "limit": 50,
     }
     assert http.calls[1][3]["params"] == {"component": "api", "limit": 200}
 
