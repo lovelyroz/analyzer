@@ -170,7 +170,7 @@ def test_independent_processes_write_concurrently_to_isolated_log_files(tmp_path
 
 
 def test_file_handler_write_failure_uses_sanitized_non_recursive_fallback(
-    tmp_path: Path, monkeypatch, capsys
+    tmp_path: Path, monkeypatch
 ) -> None:
     import io
     import src.core.logging_config as logging_config
@@ -189,6 +189,12 @@ def test_file_handler_write_failure_uses_sanitized_non_recursive_fallback(
 
         def flush(self) -> None:
             return None
+
+        def seek(self, *_args) -> None:
+            return None
+
+        def tell(self) -> int:
+            return 0
 
     monkeypatch.setattr(handler, "stream", FailingStream())
     # A handler I/O failure must not escape the logging call or expose the
