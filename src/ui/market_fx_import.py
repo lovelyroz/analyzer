@@ -293,10 +293,24 @@ def _show_market_extraction_review_queue(root: tk.Misc, api_client: ApiClient) -
     )
 
 
+def _parse_jalali_date_text(value: str) -> tuple[int, int, int]:
+    """Parse and validate a YYYY-MM-DD Jalali date using the shared calendar contract."""
+    from src.core.jalali import validate_jalali_date
+
+    parts = value.strip().split("-")
+    if len(parts) != 3 or any(
+        len(part) != width or not part.isascii() or not part.isdigit()
+        for part, width in zip(parts, (4, 2, 2))
+    ):
+        raise ValueError("قالب تاریخ باید YYYY-MM-DD باشد.")
+    try:
+        return validate_jalali_date(tuple(int(part) for part in parts), label="تاریخ")
+    except ValueError as exc:
+        raise ValueError("تاریخ شمسی واردشده معتبر نیست.") from exc
+
+
 def _download_single_stock_csv(root: tk.Misc) -> None:
     """Download one symbol's daily history directly to a user-selected CSV; no DB writes."""
-    import re
-
     ticker = simpledialog.askstring(
         "دانلود قیمت روزانه سهم",
         "نماد سهم را وارد کنید:",
@@ -327,14 +341,13 @@ def _download_single_stock_csv(root: tk.Misc) -> None:
         return
 
     start_date, end_date = start_date.strip(), end_date.strip()
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", start_date) or not re.fullmatch(
-        r"\d{4}-\d{2}-\d{2}", end_date
-    ):
-        messagebox.showerror(
-            "تاریخ نامعتبر", "قالب هر دو تاریخ باید YYYY-MM-DD باشد.", parent=root
-        )
+    try:
+        start_components = _parse_jalali_date_text(start_date)
+        end_components = _parse_jalali_date_text(end_date)
+    except ValueError as exc:
+        messagebox.showerror("تاریخ نامعتبر", str(exc), parent=root)
         return
-    if start_date > end_date:
+    if start_components > end_components:
         messagebox.showerror(
             "بازه نامعتبر", "تاریخ شروع نباید بعد از تاریخ پایان باشد.", parent=root
         )
