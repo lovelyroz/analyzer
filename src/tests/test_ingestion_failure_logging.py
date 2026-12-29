@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 from types import SimpleNamespace
 
 from src.ingestion.fx import adapter as fx_adapter
 from src.ingestion.fx import ingestion as fx_ingestion
+from src.ingestion.common.atomic import _log_audit_write_failure
 
 
 def test_fx_profile_workbook_read_failure_emits_safe_event(monkeypatch, caplog):
@@ -50,3 +52,19 @@ def test_fx_profile_workbook_read_failure_emits_safe_event(monkeypatch, caplog):
         "failure_code=FX_WORKBOOK_READ_FAILED"
     ) in caplog.text
     assert "private workbook content" not in caplog.text
+
+
+
+def test_audit_database_failure_log_omits_raw_sqlite_error_text(caplog):
+    error = sqlite3.OperationalError(
+        "unable to open database file C:\\private\\tenant.db token=secret-value"
+    )
+    with caplog.at_level(logging.ERROR, logger="src.ingestion.common.atomic"):
+        _log_audit_write_failure(attempt="STARTED", exc=error)
+
+    assert "Ingestion audit database write failed" in caplog.text
+    assert "exception_type=OperationalError" in caplog.text
+    assert "unable to open database file" not in caplog.text
+    assert "tenant.db" not in caplog.text
+    assert "secret-value" not in caplog.text
+    assert "database_error=" not in caplog.text
