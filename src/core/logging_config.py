@@ -53,7 +53,7 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
     pid = os.getpid()
     key = (pid, component)
     directory = Path(log_dir).resolve() if log_dir is not None else _LOG_DIR
-    path = directory / f"{component}.log"
+    path = directory / f"{component}-{pid}.log"
     if key in _CONFIGURED:
         return path
     try:
