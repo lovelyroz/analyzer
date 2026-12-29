@@ -178,7 +178,8 @@ def test_log_diagnostics_requires_admin_and_returns_sanitized_events(api_client,
     payload = response.json()
     assert payload["count"] == 1
     assert payload["events"][0]["operation_id"] == "market.ingest"
-    assert payload["events"][0]["request_id"] == "req-99"
+    assert "request_id" not in payload["events"][0]
+    assert "req-99" not in response.text
     assert "top-secret" not in response.text
     assert "hidden-token" not in response.text
     assert "private-exception-text" not in response.text
