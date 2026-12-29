@@ -11,7 +11,7 @@ from src.authentication import AuthenticatedPrincipal, require_permission_actor,
 from src.models.audit import IngestionRun
 
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("analyzer.ingestion.audit")
 _SAFE_TYPE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
 _SAFE_SQLSTATE_RE = re.compile(r"^[0-9A-Z]{5}$")
 _SAFE_DB_ERROR_RE = re.compile(r"^[A-Z0-9_]{1,64}$")
