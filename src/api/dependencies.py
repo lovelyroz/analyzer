@@ -24,17 +24,15 @@ def get_db(request: Request) -> Generator[Session, None, None]:
     """Own and audit one SQLAlchemy session for the lifetime of an API request."""
     request_id = getattr(request.state, "request_id", "unavailable")
     method = request.method
-    path = request.url.path
     install_session_transaction_logging(SessionLocal)
     session = SessionLocal()
     session.info["analyzer_logging_context"] = {
         "request_id": request_id,
         "method": method,
-        "path": path,
     }
     database_logger.info(
-        "db_session_opened request_id=%s method=%s path=%s",
-        request_id, method, path,
+        "db_session_opened request_id=%s method=%s",
+        request_id, method,
     )
     try:
         yield session
@@ -43,14 +41,14 @@ def get_db(request: Request) -> Generator[Session, None, None]:
             session.close()
         except Exception as exc:
             database_logger.error(
-                "db_session_close_failed request_id=%s method=%s path=%s exception_type=%s",
-                request_id, method, path, type(exc).__name__,
+                "db_session_close_failed request_id=%s method=%s exception_type=%s",
+                request_id, method, type(exc).__name__,
             )
             raise
         finally:
             database_logger.info(
-                "db_session_closed request_id=%s method=%s path=%s",
-                request_id, method, path,
+                "db_session_closed request_id=%s method=%s",
+                request_id, method,
             )
 
 
