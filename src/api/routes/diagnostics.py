@@ -33,12 +33,13 @@ def read_operational_logs(
         limit=limit,
     )
     diagnostics_logger.info(
-        "log_diagnostics_accessed actor_user_id=%s component=%s filter_severity=%s filter_pid=%s operation_id=%s returned_count=%s",
+        "log_diagnostics_accessed actor_user_id=%s component=%s filter_severity=%s filter_pid=%s filter_operation_id=%s filter_request_id=%s returned_count=%s",
         _principal.user_id,
         component,
         severity or "ANY",
         pid if pid is not None else "ANY",
         operation_id or "ANY",
+        request_id or "ANY",
         len(events),
     )
     return {"count": len(events), "events": events}
