@@ -111,10 +111,11 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
     try:
         parsed = load_ohlc_csv_rows(path)
         records_found = parsed.records_found
-    except Exception:
+    except Exception as exc:
         _logger.warning(
             "market_csv_parse_failed operation=market.ingestion.ingest_ohlc_csv "
-            "failure_code=CSV_PARSE_FAILED"
+            "failure_code=CSV_PARSE_FAILED exception_type=%s",
+            type(exc).__name__,
         )
         records_found = 0
         parse_failed = True
@@ -240,10 +241,11 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
     except IngestionAuditError:
         session.rollback()
         raise
-    except Exception:
+    except Exception as exc:
         _logger.error(
             "market_csv_transaction_failed operation=market.ingestion.ingest_ohlc_csv "
-            "failure_code=CANONICAL_TRANSACTION_FAILED"
+            "failure_code=CANONICAL_TRANSACTION_FAILED exception_type=%s",
+            type(exc).__name__,
         )
         session.rollback()
         finish_failed_run(session, run_id, records_found=records_found,
