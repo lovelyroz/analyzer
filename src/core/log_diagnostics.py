@@ -29,6 +29,7 @@ _ALLOWED_FIELDS = {
     "http_status", "error_code", "exception_type", "duration_ms", "port",
     "exit_code", "level", "rows", "records_found", "records_inserted",
     "records_failed", "records_duplicated", "records_invalid",
+    "actor_user_id", "filter_severity", "filter_pid", "returned_count",
 }
 
 
