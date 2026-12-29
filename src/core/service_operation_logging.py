@@ -16,7 +16,16 @@ from typing import Callable, TypeVar, cast
 _F = TypeVar("_F", bound=Callable)
 _OPERATION_RE = re.compile(r"[a-z][a-z0-9_.-]{1,95}")
 _ERROR_CODE_RE = re.compile(r"[A-Z0-9_]{1,96}")
+_SAFE_METADATA_RE = re.compile(r"[^A-Za-z0-9_.-]+")
 _logger = logging.getLogger("analyzer.service")
+
+
+def _safe_metadata_token(value: object) -> str:
+    """Keep metadata fields single-line and bounded, without raw values."""
+    if not isinstance(value, str):
+        return "UNAVAILABLE"
+    token = _SAFE_METADATA_RE.sub("_", value)[:96].strip("._-")
+    return token or "UNAVAILABLE"
 
 
 def service_operation(operation: str):
@@ -42,14 +51,14 @@ def service_operation(operation: str):
                 tb = exc.__traceback__
                 if tb is not None:
                     for frame in traceback.extract_tb(tb):
-                        frames.append(
-                            f"{Path(frame.filename).name}:{frame.lineno}:{frame.name}"
-                        )
+                        filename = _safe_metadata_token(Path(frame.filename).name)
+                        function_name = _safe_metadata_token(frame.name)
+                        frames.append(f"{filename}:{frame.lineno}:{function_name}")
                 _logger.error(
                     "service_operation_failed operation=%s duration_ms=%s "
                     "error_type=%s error_code=%s traceback_frames=%s",
-                    operation, duration_ms, type(exc).__name__, error_code,
-                    ";".join(frames[-12:]) or "UNAVAILABLE",
+                    operation, duration_ms, _safe_metadata_token(type(exc).__name__),
+                    error_code, ";".join(frames[-12:]) or "UNAVAILABLE",
                 )
                 raise
             duration_ms = round((time.perf_counter() - started) * 1000, 3)
