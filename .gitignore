@@ -16,6 +16,7 @@ Include/
 pdf/
 pdf_test/
 /excel/
+extraction/
 !src/scripts/
 
 
