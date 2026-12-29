@@ -83,3 +83,27 @@ def test_configure_logging_rotates_and_retains_bounded_backups(tmp_path: Path, m
     assert Path(f"{path}.2").exists()
     assert not Path(f"{path}.3").exists()
     assert path.stat().st_size <= 300
+
+
+
+def test_exception_formatter_omits_exception_and_source_line_text(tmp_path: Path) -> None:
+    path = configure_logging("safe_traceback_test", log_dir=tmp_path)
+    logger = logging.getLogger("analyzer.test.safe_traceback")
+
+    def raise_sensitive_exception() -> None:
+        raise RuntimeError("EXCEPTION_VALUE_SECRET_MARKER")
+
+    try:
+        raise_sensitive_exception()
+    except RuntimeError:
+        logger.exception("controlled_failure")
+
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
+
+    content = path.read_text(encoding="utf-8")
+    assert "controlled_failure" in content
+    assert "RuntimeError" in content
+    assert "raise_sensitive_exception" in content
+    assert "EXCEPTION_VALUE_SECRET_MARKER" not in content
+    assert "raise RuntimeError" not in content
