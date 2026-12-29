@@ -285,3 +285,20 @@ def test_migration_6_adds_fx_jalali_columns():
     cols = {c["name"] for c in inspect(engine).get_columns("fx_rates")}
     assert {"jalali_year", "jalali_month", "jalali_day"}.issubset(cols)
     assert runner.upgrade() == version
+
+
+def test_fx_xlsx_parser_failure_logs_only_safe_exception_metadata(session, monkeypatch, caplog):
+    import logging
+
+    def fail_parser(*args, **kwargs):
+        raise TimeoutError("sensitive workbook path and provider detail")
+
+    monkeypatch.setattr("src.ingestion.fx.adapter.parse_fx_xlsx", fail_parser)
+    with caplog.at_level(logging.ERROR, logger="analyzer.ingestion.fx"):
+        result = ingest_fx_xlsx(session, "unused.xlsx", rate_type="FREE_MARKET")
+
+    assert result.status == "FAILED"
+    assert "fx_xlsx_parse_failed" in caplog.text
+    assert "exception_type=TimeoutError" in caplog.text
+    assert "sensitive workbook path" not in caplog.text
+    assert "provider detail" not in caplog.text
