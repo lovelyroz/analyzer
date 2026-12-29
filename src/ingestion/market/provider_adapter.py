@@ -1,4 +1,4 @@
-"""Adapter for finpy_tse daily history; Final and Market are intentionally ignored."""
+"""Compatibility adapter for the owner-approved stock_price_history.py workflow."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -15,12 +15,14 @@ class ProviderSymbolResult:
     status: str
     rows: list[OhlcRow] = field(default_factory=list)
     records_found: int = 0
+    zero_trade_observations: list[tuple[int, int, int]] = field(default_factory=list)
     detail: str | None = None
 
 
 def _decimal(raw: object) -> Decimal | None:
-    # Provider floats may already have lost precision: reject rather than guess.
-    if raw is None or isinstance(raw, (bool, float)):
+    # Match the DataFrame values produced by the approved finpy_tse script.
+    # Decimal(str(...)) avoids importing binary floating-point artifacts.
+    if raw is None or isinstance(raw, bool):
         return None
     return to_decimal(str(raw))
 
@@ -40,7 +42,7 @@ def fetch_symbol_history(
     if provider is None:
         try:
             import finpy_tse as fpy
-            provider = fpy.get_price_history
+            provider = fpy.Get_Price_History
         except Exception as exc:
             return ProviderSymbolResult(ticker, "PROVIDER_ERROR",
                                          detail=f"FINPY_TSE_UNAVAILABLE:{type(exc).__name__}")
@@ -63,7 +65,7 @@ def fetch_symbol_history(
         columns = {}
         for original in frame.columns:
             key = normalize_header(str(original))
-            if key in {"jdate", "ticker", "name", "open", "high", "low", "close", "volume", "no", "value"}:
+            if key in {"jdate", "ticker", "name", "open", "high", "low", "close", "final", "volume", "no", "value", "market"}:
                 if key in columns:
                     raise ValueError(f"DUPLICATE_PROVIDER_COLUMN:{key}")
                 columns[key] = original
@@ -119,6 +121,16 @@ def fetch_symbol_history(
                 close_price=close, adjusted_close=None, volume=volume, value=value,
                 trade_count=trade_count, line_no=line_no,
                 source_name=source_name or None, source_jalali_date=date_text,
+                source_final=(
+                    str(record[columns["final"]]).strip()
+                    if "final" in columns and str(record[columns["final"]]).strip().lower() not in {"", "nan", "none", "<na>"}
+                    else None
+                ),
+                source_market=(
+                    str(record[columns["market"]]).strip()
+                    if "market" in columns and str(record[columns["market"]]).strip().lower() not in {"", "nan", "none", "<na>"}
+                    else None
+                ),
             ))
         if not output:
             return ProviderSymbolResult(ticker, "AMBIGUOUS_EMPTY", detail="EMPTY_RESPONSE_REQUIRES_REVIEW")
