@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
+from src.ui.operation_logging import log_ui_failure
 
 
 class LogDiagnosticsWindow:
@@ -107,6 +108,7 @@ class LogDiagnosticsWindow:
                 limit=500,
             )
         except ApiClientError as exc:
+            log_ui_failure("diagnostics.refresh", exc, exc.__traceback__)
             messagebox.showerror("دریافت گزارش ناموفق", exc.code, parent=self.window)
             return
 
