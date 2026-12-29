@@ -83,6 +83,43 @@ class ApiClient:
         )
         return payload
 
+    def _download(self, method: str, path: str, **kwargs: Any) -> tuple[bytes, dict[str, str]]:
+        headers = dict(kwargs.pop("headers", {}))
+        request_id = uuid.uuid4().hex
+        headers["X-Request-ID"] = request_id
+        if self._session_token:
+            headers["Authorization"] = f"Bearer {self._session_token}"
+        started = time.perf_counter()
+        safe_path = path.split("?", 1)[0]
+        logger.info("ui_api_download_started request_id=%s method=%s path=%s", request_id, method, safe_path)
+        try:
+            response = self._http.request(method, path, headers=headers, **kwargs)
+        except httpx.HTTPError as exc:
+            logger.exception(
+                "ui_api_download_transport_failed request_id=%s method=%s path=%s duration_ms=%.1f",
+                request_id, method, safe_path, (time.perf_counter() - started) * 1000,
+            )
+            raise ApiClientError(0, "API_UNAVAILABLE") from exc
+        duration_ms = (time.perf_counter() - started) * 1000
+        if not response.is_success:
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = {}
+            detail = payload.get("detail") if isinstance(payload, dict) else None
+            code = str(detail or "HTTP_ERROR_WITHOUT_DETAIL").replace("\\r", " ").replace("\\n", " ")[:300]
+            logger.warning(
+                "ui_api_download_failed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+                request_id, method, safe_path, response.status_code, duration_ms,
+            )
+            raise ApiClientError(response.status_code, code)
+        response_request_id = response.headers.get("X-Request-ID")
+        logger.info(
+            "ui_api_download_completed request_id=%s server_request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+            request_id, response_request_id, method, safe_path, response.status_code, duration_ms,
+        )
+        return response.content, dict(response.headers)
+
     def login(self, username: str, password: str) -> ApiPrincipal:
         payload = self._request(
             "POST",
@@ -223,10 +260,10 @@ class ApiClient:
 
     def run_market_extraction(
         self, industry_id: int, initial_start_date: str
-    ) -> dict[str, Any]:
-        return self._request(
+    ) -> tuple[bytes, dict[str, str]]:
+        return self._download(
             "POST",
-            f"/api/v1/market-extraction/industries/{industry_id}/run",
+            f"/api/v1/market-extraction/industries/{industry_id}/csv",
             json={"initial_start_date": initial_start_date},
             timeout=1800.0,
         )
@@ -253,6 +290,17 @@ class ApiClient:
             "/api/v1/ingestion/market-csv",
             params={"filename": filename},
             content=content,
+        )
+
+    def upload_market_csv_batch(
+        self, filename: str, content: bytes
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST",
+            "/api/v1/ingestion/market-csv-batch",
+            params={"filename": filename},
+            content=content,
+            timeout=1800.0,
         )
 
     def upload_fx_xlsx(
