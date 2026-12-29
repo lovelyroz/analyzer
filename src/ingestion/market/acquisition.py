@@ -144,11 +144,10 @@ def acquire_industry(
 
         try:
             fetched = provider(ticker, start_text, end_text)
-        except Exception as exc:
+        except Exception:
             _logger.error(
                 "market_acquisition_provider_failed operation=market.acquisition.acquire_industry "
-                "failure_code=PROVIDER_CALL_RAISED error_type=%s",
-                type(exc).__name__ if type(exc).__name__.isalnum() else "UNAVAILABLE",
+                "failure_code=PROVIDER_CALL_RAISED"
             )
             fetched = StrictSymbolResult(
                 ticker, "PROVIDER_ERROR",
@@ -228,11 +227,10 @@ def acquire_all_industries(
                 provider=provider,
                 today=today,
             )
-        except Exception as exc:
+        except Exception:
             _logger.error(
                 "market_acquisition_industry_failed operation=market.acquisition.acquire_all_industries "
-                "failure_code=INDUSTRY_ACQUISITION_FAILED error_type=%s",
-                type(exc).__name__ if type(exc).__name__.isalnum() else "UNAVAILABLE",
+                "failure_code=INDUSTRY_ACQUISITION_FAILED"
             )
             outcomes.append(IndustryAcquisition(
                 industry_id=industry_id,
