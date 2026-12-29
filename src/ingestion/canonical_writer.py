@@ -15,6 +15,8 @@ from typing import Mapping
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
+
+from src.core.service_operation_logging import service_operation
 from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
 
 from src.core.jalali import validate_jalali_date
@@ -384,6 +386,7 @@ def resolve_plan_approvals(
     return company_id, industry.industry_code, template_approval_ref
 
 
+@service_operation("ingestion.canonical.ingest_excel_source")
 def ingest_excel_source(
     source: object,
     *,
