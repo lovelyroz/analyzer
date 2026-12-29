@@ -108,8 +108,8 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
         SafeFormatter.converter = time.gmtime
         _CONFIGURED.add(key)
         logging.getLogger("analyzer.logging").info(
-            "logging_initialized component=%s pid=%s path=%s",
-            component, pid, path,
+            "logging_initialized component=%s pid=%s",
+            component, pid,
         )
         return path
     except Exception as exc:
