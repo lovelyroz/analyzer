@@ -30,7 +30,8 @@ _ALLOWED_FIELDS = {
     "http_status", "error_code", "exception_type", "duration_ms", "port",
     "exit_code", "level", "rows", "records_found", "records_inserted",
     "records_failed", "records_duplicated", "records_invalid",
-    "actor_user_id", "filter_severity", "filter_pid", "returned_count",
+    "actor_user_id", "filter_severity", "filter_pid", "filter_operation_id",
+    "filter_request_id", "returned_count",
 }
 
 
@@ -57,9 +58,9 @@ def _safe_record(line: str) -> dict[str, Any] | None:
         key, value = token.split("=", 1)
         if key not in _ALLOWED_FIELDS or not _SAFE_VALUE.fullmatch(value):
             continue
-        if key == "operation_id" and not _OPERATION_ID.fullmatch(value):
+        if key in {"operation_id", "filter_operation_id"} and not _OPERATION_ID.fullmatch(value):
             continue
-        if key == "request_id" and not _REQUEST_ID.fullmatch(value):
+        if key in {"request_id", "filter_request_id"} and not _REQUEST_ID.fullmatch(value):
             continue
         record[key] = value
     return record
