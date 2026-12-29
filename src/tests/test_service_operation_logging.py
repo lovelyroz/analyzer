@@ -95,7 +95,7 @@ def test_service_operation_redacts_untrusted_error_code():
 
 def test_service_operation_sanitizes_exception_type_metadata():
     logger, stream, handler, old_level = _capture_service_logs()
-    UnsafeError = type("Unsafe\\npassword=private-value", (RuntimeError,), {})
+    UnsafeError = type("Unsafe\npassword=private-value", (RuntimeError,), {})
 
     @service_operation("tests.unsafe_exception_type")
     def fail():
