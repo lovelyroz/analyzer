@@ -20,6 +20,7 @@ def read_operational_logs(
     severity: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] | None = None,
     pid: int | None = Query(default=None, gt=0),
     operation_id: str | None = Query(default=None, min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
+    request_id: str | None = Query(default=None, min_length=32, max_length=32, pattern=r"^[0-9a-f]{32}$"),
     limit: int = Query(default=100, ge=1, le=500),
     _principal: AuthenticatedPrincipal = Depends(require_permission("logs.view")),
 ) -> dict[str, object]:
@@ -28,6 +29,7 @@ def read_operational_logs(
         severity=severity,
         pid=pid,
         operation_id=operation_id,
+        request_id=request_id,
         limit=limit,
     )
     diagnostics_logger.info(
