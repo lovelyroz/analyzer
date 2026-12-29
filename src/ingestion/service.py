@@ -17,6 +17,10 @@ Core responsibilities here:
 
 from src.core.service_operation_logging import service_operation
 
+import logging
+
+_logger = logging.getLogger("analyzer.ingestion.fx")
+
 
 from dataclasses import dataclass
 from collections import Counter
@@ -637,6 +641,7 @@ def ingest_fx_rates(
                           codes=invalid + ["CANONICAL_TRANSACTION_FAILED"])
         return FxIngestionResult(run_id, found, 0, 0, found, "FAILED", duplicate_count, len(invalid))
 
+@service_operation("ingestion.service.ingest_fx_xlsx")
 def ingest_fx_xlsx(
     session: Session,
     path: Union[str, Path],
@@ -655,7 +660,12 @@ def ingest_fx_xlsx(
         raise ValueError("rate_type must be FREE_MARKET or EXCHANGE_CENTER")
     try:
         parsed = parse_fx_xlsx(path, rate_type=rate_type, source_label=label)
-    except Exception:
+    except Exception as exc:
+        _logger.error(
+            "fx_xlsx_parse_failed operation=ingestion.service.ingest_fx_xlsx "
+            "failure_code=FX_WORKBOOK_READ_FAILED exception_type=%s",
+            type(exc).__name__,
+        )
         return ingest_fx_rates(session, [], source_label=label,
                                _prevalidation_errors=("FX_WORKBOOK_READ_FAILED",), _records_found=0)
     identical_duplicates = sum("identical duplicate" in e for e in parsed["errors"])
