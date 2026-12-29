@@ -342,6 +342,7 @@ class ApiClient:
         severity: str | None = None,
         pid: int | None = None,
         operation_id: str | None = None,
+        request_id: str | None = None,
         limit: int = 200,
     ) -> dict[str, Any]:
         params: dict[str, Any] = {"component": component, "limit": limit}
@@ -351,6 +352,8 @@ class ApiClient:
             params["pid"] = pid
         if operation_id:
             params["operation_id"] = operation_id
+        if request_id:
+            params["request_id"] = request_id
         return self._request("GET", "/api/v1/system/logs", params=params)
 
     def close(self) -> None:
