@@ -5,16 +5,19 @@ tracebacks, bootstrap stdout, and arbitrary paths are never returned.
 """
 from __future__ import annotations
 
+import os
 import re
+import stat
 from pathlib import Path
 from typing import Any
 
 LOG_DIRECTORY = Path(__file__).resolve().parents[2] / "logs"
 _MAX_READ_BYTES = 256 * 1024
 _MAX_RESULTS = 500
-_FILE_NAME = re.compile(r"^(?P<component>api|desktop)(?:-(?P<pid>[0-9]{1,10}))?\.log$")
+_MAX_FILES = 32
+_FILE_NAME = re.compile(r"^(?P<component>api|desktop)(?:-(?P<pid>[0-9]{1,10}))?\.log(?:\.[1-5])?$")
 _HEADER = re.compile(
-    r"^(?P<timestamp>\S+) (?P<severity>DEBUG|INFO|WARNING|ERROR|CRITICAL) "
+    r"^(?P<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z) (?P<severity>DEBUG|INFO|WARNING|ERROR|CRITICAL) "
     r"(?P<logger>[A-Za-z0-9_.-]{1,120}) pid=(?P<pid>[0-9]{1,10}) "
     r"thread=(?P<thread>[A-Za-z0-9_.-]{1,80}) (?P<message>.*)$"
 )
@@ -82,7 +85,11 @@ def read_log_events(
     if not root.is_dir():
         return []
     candidates: list[tuple[int, Path]] = []
-    for path in root.iterdir():
+    try:
+        log_paths = tuple(root.iterdir())
+    except OSError:
+        return []
+    for path in log_paths:
         name_match = _FILE_NAME.fullmatch(path.name)
         if name_match is None or name_match.group("component") != component:
             continue
@@ -97,15 +104,25 @@ def read_log_events(
             continue
 
     records: list[dict[str, Any]] = []
-    for file_pid, path in sorted(candidates, key=lambda item: (item[0], item[1].name)):
+    ordered_candidates = sorted(candidates, key=lambda item: (item[0], item[1].name))[-_MAX_FILES:]
+    for file_pid, path in ordered_candidates:
+        descriptor = None
         try:
-            with path.open("rb") as stream:
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            descriptor = os.open(path, flags)
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                continue
+            with os.fdopen(descriptor, "rb") as stream:
+                descriptor = None
                 stream.seek(0, 2)
                 size = stream.tell()
                 stream.seek(max(0, size - _MAX_READ_BYTES))
                 raw = stream.read(_MAX_READ_BYTES)
         except OSError:
             continue
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
         text = raw.decode("utf-8", errors="replace")
         lines = text.splitlines()
         # If the read began mid-line, discard the potentially truncated record.
