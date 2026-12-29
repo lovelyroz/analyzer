@@ -24,8 +24,9 @@ _HEADER = re.compile(
 _EVENT = re.compile(r"^(?P<event>[a-z][a-z0-9_]{1,79})(?:\s|$)")
 _SAFE_VALUE = re.compile(r"^[A-Za-z0-9_.:/@+-]{1,160}$")
 _OPERATION_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
+_REQUEST_ID = re.compile(r"^[0-9a-f]{32}$")
 _ALLOWED_FIELDS = {
-    "operation_id", "component", "method", "status",
+    "operation_id", "request_id", "component", "method", "status",
     "http_status", "error_code", "exception_type", "duration_ms", "port",
     "exit_code", "level", "rows", "records_found", "records_inserted",
     "records_failed", "records_duplicated", "records_invalid",
@@ -49,8 +50,7 @@ def _safe_record(line: str) -> dict[str, Any] | None:
         "event": event_match.group("event"),
     }
     # Expose only explicitly allowlisted, strictly validated key/value tokens.
-    # request_id is intentionally excluded: it originates in a client header
-    # and is not guaranteed to be an opaque server-generated correlation ID.
+    # request_id is exposed only when it matches the server-generated UUID hex format.
     for token in message[event_match.end():].split():
         if "=" not in token:
             continue
@@ -58,6 +58,8 @@ def _safe_record(line: str) -> dict[str, Any] | None:
         if key not in _ALLOWED_FIELDS or not _SAFE_VALUE.fullmatch(value):
             continue
         if key == "operation_id" and not _OPERATION_ID.fullmatch(value):
+            continue
+        if key == "request_id" and not _REQUEST_ID.fullmatch(value):
             continue
         record[key] = value
     return record
@@ -69,6 +71,7 @@ def read_log_events(
     severity: str | None = None,
     pid: int | None = None,
     operation_id: str | None = None,
+    request_id: str | None = None,
     limit: int = 100,
     log_directory: Path | None = None,
 ) -> list[dict[str, Any]]:
@@ -81,6 +84,8 @@ def read_log_events(
         raise ValueError("LOG_PID_INVALID")
     if operation_id is not None and not _OPERATION_ID.fullmatch(operation_id):
         raise ValueError("LOG_OPERATION_ID_INVALID")
+    if request_id is not None and not _REQUEST_ID.fullmatch(request_id):
+        raise ValueError("LOG_REQUEST_ID_INVALID")
     if isinstance(limit, bool) or not 1 <= limit <= _MAX_RESULTS:
         raise ValueError("LOG_LIMIT_INVALID")
 
@@ -140,6 +145,8 @@ def read_log_events(
             if pid is not None and record["pid"] != pid:
                 continue
             if operation_id is not None and record.get("operation_id") != operation_id:
+                continue
+            if request_id is not None and record.get("request_id") != request_id:
                 continue
             record["source_component"] = component
             records.append(record)
