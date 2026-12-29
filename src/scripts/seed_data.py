@@ -5,6 +5,8 @@ import json
 from sqlalchemy import inspect, text
 
 from src.core.database import SessionLocal
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
 
 from src.models.entity import Industry, IndustryCatalogSeedHistory
 from src.models.normalized import FinancialMetric
@@ -161,6 +163,7 @@ def _seed_locked_industries(db):
             db.add(Industry(**item))
 
 
+@service_operation("cli.seed_data.seed_initial_data")
 def seed_initial_data():
     db = SessionLocal()
     try:
@@ -191,5 +194,15 @@ def seed_initial_data():
 
 
 
+def main() -> None:
+    configure_logging("seed_data")
+    install_exception_hooks("seed_data")
+    try:
+        seed_initial_data()
+    except Exception:
+        print("Seed operation failed. See logs/seed_data.log.")
+        raise SystemExit(1)
+
+
 if __name__ == "__main__":
-    seed_initial_data()
+    main()

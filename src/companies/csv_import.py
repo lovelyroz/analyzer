@@ -6,6 +6,7 @@ import io
 import re
 from dataclasses import dataclass
 
+from src.core.service_operation_logging import service_operation
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -118,6 +119,7 @@ def _make_issue(line_number: int, code: str) -> CompanyCsvIssue:
     return CompanyCsvIssue(line_number, code, _issue_detail(code))
 
 
+@service_operation("companies.csv_import.preview_company_csv")
 def preview_company_csv(session: Session, source: str) -> CompanyCsvPreview:
     """Parse exact headers and fail closed on malformed, placeholder or conflicting rows."""
     if not isinstance(source, str) or not source.strip():
@@ -230,6 +232,7 @@ def preview_company_csv(session: Session, source: str) -> CompanyCsvPreview:
         return CompanyCsvPreview((), (_make_issue(1, "CSV_PARSE_ERROR"),))
 
 
+@service_operation("companies.csv_import.register_company_csv_batch")
 def register_company_csv_batch(session: Session, preview: CompanyCsvPreview) -> tuple[int, ...]:
     """Register every validated row; caller must commit or rollback the whole batch."""
     if not isinstance(preview, CompanyCsvPreview) or not preview.can_import:

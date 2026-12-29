@@ -10,12 +10,18 @@ tickers, national IDs, or row-level company data, and never writes an output fil
 from __future__ import annotations
 
 import ast
+import logging
 import json
 from pathlib import Path
 import sqlite3
 from typing import Any
 
 from sqlalchemy.engine import make_url
+
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,7 +34,7 @@ def _read_configured_database_url() -> str:
     try:
         tree = ast.parse(DATABASE_CONFIG.read_text(encoding="utf-8-sig"))
     except (OSError, SyntaxError, UnicodeError) as exc:
-        raise RuntimeError(f"Cannot safely read {DATABASE_CONFIG}: {exc}") from exc
+        raise RuntimeError("DATABASE_CONFIG_READ_FAILED") from exc
 
     matches = []
     for node in ast.walk(tree):
@@ -58,7 +64,7 @@ def _configured_database_path(url_text: str, cwd: Path) -> Path:
     try:
         url = make_url(url_text)
     except Exception as exc:
-        raise RuntimeError(f"Configured DATABASE_URL is malformed: {exc}") from exc
+        raise RuntimeError("DATABASE_URL_MALFORMED") from exc
     if url.get_backend_name() != "sqlite":
         raise RuntimeError("Configured DATABASE_URL is not a SQLite URL.")
     if not url.database or url.database == ":memory:":
@@ -69,7 +75,7 @@ def _configured_database_path(url_text: str, cwd: Path) -> Path:
     try:
         return path.resolve(strict=False)
     except OSError as exc:
-        raise RuntimeError(f"Cannot resolve configured SQLite path: {exc}") from exc
+        raise RuntimeError("DATABASE_PATH_RESOLUTION_FAILED") from exc
 
 
 def _read_approved_catalog() -> list[dict[str, str]]:
@@ -77,7 +83,7 @@ def _read_approved_catalog() -> list[dict[str, str]]:
     try:
         tree = ast.parse(SEED_CONFIG.read_text(encoding="utf-8-sig"))
     except (OSError, SyntaxError, UnicodeError) as exc:
-        raise RuntimeError(f"Cannot safely read {SEED_CONFIG}: {exc}") from exc
+        raise RuntimeError("SEED_CONFIG_READ_FAILED") from exc
 
     matches = [
         node.value for node in tree.body
@@ -263,13 +269,15 @@ def _collect_company_industry_evidence(
     }
 
 
+@service_operation("cli.inspect_company_industry_state.run")
 def _run() -> int:
     try:
         url_text = _read_configured_database_url()
         database_path = _configured_database_path(url_text, Path.cwd().resolve())
         approved_catalog = _read_approved_catalog()
     except RuntimeError as exc:
-        print(f"STOP: {exc}")
+        _logger.error("cli_operation_failed operation=cli.inspect_company_industry_state.resolve_config error_type=%s", type(exc).__name__)
+        print("STOP: configuration could not be resolved safely; consult the application log.")
         return 2
 
     if not database_path.is_file():
@@ -300,9 +308,12 @@ def _run() -> int:
         finally:
             connection.close()
     except (OSError, sqlite3.Error, RuntimeError) as exc:
-        print(f"STOP: read-only evidence collection failed safely: {exc}")
+        _logger.error("cli_operation_failed operation=cli.inspect_company_industry_state.collect_evidence error_type=%s", type(exc).__name__)
+        print("STOP: read-only evidence collection failed safely; consult the application log.")
         return 2
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     raise SystemExit(_run())

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from src.api.operation_logging import log_api_failure
+
 from datetime import timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -91,6 +93,7 @@ def create_share_observation(
             raise HTTPException(status_code=500, detail="SHARE_OBSERVATION_WRITE_FAILED")
         return _response(row)
     except ShareObservationError as exc:
+        log_api_failure("shares.create_observation", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         conflicts = {
             "SHARE_OBSERVATION_EXISTS_CORRECTION_REQUIRED",
@@ -103,5 +106,6 @@ def create_share_observation(
             detail=exc.code,
         ) from exc
     except IntegrityError as exc:
+        log_api_failure("shares.create_observation", exc, exc_traceback=exc.__traceback__)
         session.rollback()
         raise HTTPException(status_code=409, detail="SHARE_OBSERVATION_CONFLICT") from exc

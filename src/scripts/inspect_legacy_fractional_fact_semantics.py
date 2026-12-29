@@ -9,6 +9,11 @@ import argparse
 import sqlite3
 from pathlib import Path
 
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
+_logger = logging.getLogger("analyzer.cli")
+
 TARGET_IDS = (246, 264, 270, 288, 450, 454, 459, 466)
 
 
@@ -20,6 +25,7 @@ def columns(connection: sqlite3.Connection, table: str) -> set[str]:
     return {row["name"] for row in connection.execute(f"PRAGMA table_info({qi(table)})")}
 
 
+@service_operation("cli.inspect_legacy_fractional_fact_semantics.run")
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -30,7 +36,7 @@ def main() -> int:
     args = parser.parse_args()
     database = args.database.resolve()
     if not database.is_file():
-        raise SystemExit(f"DATABASE_NOT_FOUND={database}")
+        raise RuntimeError("DATABASE_NOT_FOUND")
 
     connection = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
@@ -117,4 +123,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    configure_logging("cli")
+    install_exception_hooks("cli")
     raise SystemExit(main())

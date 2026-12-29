@@ -168,6 +168,30 @@ def test_api_client_uploads_market_and_fx_bytes_through_http(fake_http):
     assert http.calls[1][3]["content"] == b"xlsx bytes"
 
 
+def test_api_client_requests_sanitized_log_events_with_optional_filters(fake_http):
+    client = ApiClient("http://127.0.0.1:8765")
+    http = fake_http[0]
+    http.responses.extend([
+        FakeResponse({"count": 1, "events": [{"event": "ingest_failed"}]}),
+        FakeResponse({"count": 0, "events": []}),
+    ])
+
+    result = client.get_log_events(
+        component="desktop", severity="ERROR", pid=41001,
+        operation_id="market.ingest", limit=50,
+    )
+    empty = client.get_log_events(component="api")
+
+    assert result["events"][0]["event"] == "ingest_failed"
+    assert empty["count"] == 0
+    assert http.calls[0][1] == "/api/v1/system/logs"
+    assert http.calls[0][3]["params"] == {
+        "component": "desktop", "severity": "ERROR", "pid": 41001,
+        "operation_id": "market.ingest", "limit": 50,
+    }
+    assert http.calls[1][3]["params"] == {"component": "api", "limit": 200}
+
+
 def test_api_client_reports_status_when_error_response_is_not_json(fake_http):
     client = ApiClient("http://127.0.0.1:8765")
     fake_http[0].responses.append(FakeResponse(ValueError("not json"), 500))

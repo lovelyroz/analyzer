@@ -1,12 +1,14 @@
 """Non-destructive company lifecycle operations."""
 from __future__ import annotations
 
+from src.core.service_operation_logging import service_operation
 from sqlalchemy.orm import Session
 
 from src.companies.service import CompanyConfigurationError
 from src.models.entity import Company
 
 
+@service_operation("companies.lifecycle.deactivate_company")
 def deactivate_company(session: Session, *, company_id: int) -> Company:
     """Deactivate a company without deleting or rewriting historical records."""
     if type(company_id) is not int or company_id <= 0:
@@ -22,6 +24,7 @@ def deactivate_company(session: Session, *, company_id: int) -> Company:
     return company
 
 
+@service_operation("companies.lifecycle.activate_company")
 def activate_company(session: Session, *, company_id: int) -> Company:
     """Reactivate a previously deactivated company without changing its history."""
     if type(company_id) is not int or company_id <= 0:

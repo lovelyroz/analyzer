@@ -2,6 +2,7 @@ import math
 from collections.abc import Mapping
 from copy import deepcopy
 from datetime import datetime, timezone
+from src.core.service_operation_logging import service_operation
 from typing import Dict, List, Optional, Sequence
 
 from src.forecast.schema import CompanyForecastResult, ForecastInputRef, normalize_datetime
@@ -62,6 +63,7 @@ def _clamp_score(value: Optional[float], default: float, params: ConsumedParamet
 class ValuationEngine:
     """Stage 7 V1: Forward P/E valuation, benchmark hierarchy, scenarios and audit metadata."""
 
+    @service_operation("valuation.engine.calculate_valuation")
     def calculate_valuation(
         self,
         company_id: int,

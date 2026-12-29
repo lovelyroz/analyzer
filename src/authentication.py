@@ -9,6 +9,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
+from src.core.service_operation_logging import service_operation
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
@@ -53,6 +54,7 @@ class AuthenticationError(ValueError):
     pass
 
 
+@service_operation("authentication.create_initial_admin")
 def create_initial_admin(
     session: Session, *, username: str, display_name: str, password: str
 ) -> None:
@@ -89,6 +91,7 @@ def _create_user(
     return user
 
 
+@service_operation("authentication.create_user_as_admin")
 def create_user_as_admin(
     session: Session, *, actor: AuthenticatedPrincipal,
     username: str, display_name: str, password: str, role: str,
@@ -114,6 +117,7 @@ def _revoke_user_sessions(session: Session, user_id: int) -> None:
     )
 
 
+@service_operation("authentication.update_user_as_admin")
 def update_user_as_admin(
     session: Session, *, actor: AuthenticatedPrincipal, user_id: int,
     username: str, display_name: str, role: str,
@@ -159,6 +163,7 @@ def update_user_as_admin(
     return user
 
 
+@service_operation("authentication.deactivate_user_as_admin")
 def deactivate_user_as_admin(
     session: Session, *, actor: AuthenticatedPrincipal, user_id: int,
 ) -> ApplicationUser:
@@ -187,6 +192,7 @@ def deactivate_user_as_admin(
 
 
 
+@service_operation("authentication.change_own_credentials")
 def change_own_credentials(
     session: Session, *, principal: AuthenticatedPrincipal,
     current_password: str, new_password: str,
@@ -217,6 +223,7 @@ def change_own_credentials(
         .values(revoked_at=_utcnow())
     )
 
+@service_operation("authentication.authenticate")
 def authenticate(session: Session, *, username: str, password: str) -> AuthenticatedPrincipal:
     username = username.strip() if isinstance(username, str) else ""
     user = session.scalar(
@@ -312,6 +319,7 @@ class PrincipalMarketCorrectionAuthorizer:
         return f"user:{user.user_id}:{user.username}"
 
 
+@service_operation("authentication.revoke_session")
 def revoke_session(session: Session, principal: AuthenticatedPrincipal) -> None:
     token_hash = hashlib.sha256(principal.session_token.encode("ascii")).hexdigest()
     auth_session = session.scalar(

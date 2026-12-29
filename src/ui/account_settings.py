@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
+from src.ui.operation_logging import log_ui_failure
 
 
 class AccountSettingsDialog:
@@ -66,6 +67,7 @@ class AccountSettingsDialog:
                 self.new_password.get(),
             )
         except ApiClientError as exc:
+            log_ui_failure("account_settings.update_credentials", exc)
             messagebox.showerror("تغییر حساب ناموفق", exc.code, parent=self.window)
             return
         self.current_password.set("")

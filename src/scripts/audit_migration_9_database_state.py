@@ -3,6 +3,9 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from src.core.logging_config import configure_logging, install_exception_hooks
+from src.core.service_operation_logging import service_operation
+
 from src.models.normalized import RawFinancialFact
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,6 +17,7 @@ def quote_identifier(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
 
 
+@service_operation("cli.audit_migration_9_database_state.main")
 def main() -> None:
     lines = [
         "# Migration 9 database state audit",
@@ -176,4 +180,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    configure_logging("audit_migration_9_database_state")
+    install_exception_hooks("audit_migration_9_database_state")
+    try:
+        main()
+    except Exception:
+        print("Database audit failed. See sanitized operation log.", file=__import__("sys").stderr)
+        raise SystemExit(2)

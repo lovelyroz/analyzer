@@ -335,5 +335,23 @@ class ApiClient:
             },
         )
 
+    def get_log_events(
+        self,
+        *,
+        component: str = "api",
+        severity: str | None = None,
+        pid: int | None = None,
+        operation_id: str | None = None,
+        limit: int = 200,
+    ) -> dict[str, Any]:
+        params: dict[str, Any] = {"component": component, "limit": limit}
+        if severity:
+            params["severity"] = severity
+        if pid is not None:
+            params["pid"] = pid
+        if operation_id:
+            params["operation_id"] = operation_id
+        return self._request("GET", "/api/v1/system/logs", params=params)
+
     def close(self) -> None:
         self._http.close()

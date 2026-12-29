@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from src.core.service_operation_logging import service_operation
+
+import logging
 from pathlib import Path
 from typing import Optional, Sequence, Union
 
@@ -13,7 +16,10 @@ from src.ingestion.fx.adapter import load_fx_xlsx_inputs
 from src.ingestion.service import FxIngestionResult, FxRateInput, ingest_fx_rates
 from src.ingestion.feed_profile_repository import resolve_profile
 
+_logger = logging.getLogger("analyzer.ingestion.fx")
 
+
+@service_operation("ingestion.fx.ingestion.ingest_fx_xlsx")
 def ingest_fx_xlsx(
     session: Session,
     path: Union[str, Path],
@@ -34,6 +40,7 @@ def ingest_fx_xlsx(
     return ingest_fx_rates(session, inputs, source_label=label, principal=principal)
 
 
+@service_operation("ingestion.fx.ingestion.ingest_fx_xlsx_for_profile")
 def ingest_fx_xlsx_for_profile(
     session: Session,
     path: Union[str, Path],
@@ -57,6 +64,10 @@ def ingest_fx_xlsx_for_profile(
             source_label=config["source_identity"],
         )
     except Exception:
+        _logger.warning(
+            "fx_workbook_parse_failed operation=ingestion.fx.ingest_fx_xlsx_for_profile "
+            "failure_code=FX_WORKBOOK_READ_FAILED"
+        )
         return ingest_fx_rates(
             session, [], source_label=config["source_identity"],
             _prevalidation_errors=("FX_WORKBOOK_READ_FAILED",),

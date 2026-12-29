@@ -1,3 +1,4 @@
+from src.core.service_operation_logging import service_operation
 from typing import Dict, List, Optional, Sequence, Tuple
 from datetime import datetime, timezone
 from statistics import median
@@ -85,6 +86,7 @@ class FundamentalScoringEngine:
             return score, "HISTORICAL_FALLBACK"
         return None, "INSUFFICIENT_DATA"
 
+    @service_operation("scoring.engine.calculate_score")
     def calculate_score(self, company_id: int, period_id: int, industry_code: str, kpi_results: List[KPIResult], peer_values: Optional[Dict[str, Sequence[float]]] = None, historical_values: Optional[Dict[str, Sequence[float]]] = None) -> FundamentalScoreResult:
         peer_values = peer_values or {}
         historical_values = historical_values or {}

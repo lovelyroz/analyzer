@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
+from src.ui.operation_logging import log_ui_failure
 
 
 class LoginDialog:
@@ -49,6 +50,7 @@ class LoginDialog:
                 self.username_var.get(), self.password_var.get()
             )
         except ApiClientError as exc:
+            log_ui_failure("authentication.login", exc)
             self.password_var.set("")
             title = "خطای اتصال" if exc.status_code == 0 else "ورود ناموفق"
             messagebox.showerror(
