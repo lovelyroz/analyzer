@@ -60,10 +60,13 @@ def test_log_reader_exposes_and_filters_only_uuid_server_request_ids(tmp_path: P
         "2026-12-29T10:05:00Z INFO analyzer.api.requests pid=41001 thread=MainThread api_request_completed request_id=caller-controlled method=GET status=200",
     ])
     events = read_log_events(log_directory=tmp_path, component="api")
-    assert len(events) == 1
-    assert events[0]["request_id"] == trusted
+    assert len(events) == 2
+    trusted_event = next(event for event in events if event["event"] == "api_request_completed" and event.get("request_id") == trusted)
+    untrusted_event = next(event for event in events if event["event"] == "api_request_completed" and "request_id" not in event)
+    assert trusted_event["request_id"] == trusted
+    assert "request_id" not in untrusted_event
     filtered = read_log_events(log_directory=tmp_path, component="api", request_id=trusted)
-    assert filtered == events
+    assert filtered == [trusted_event]
 
 def test_log_reader_filters_component_severity_pid_and_operation_id(tmp_path: Path) -> None:
     _write_log(tmp_path / "api-41001.log", [
