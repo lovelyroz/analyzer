@@ -168,8 +168,11 @@ def test_independent_processes_write_concurrently_to_isolated_log_files(tmp_path
 def test_file_handler_write_failure_uses_sanitized_non_recursive_fallback(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
+    import io
     import src.core.logging_config as logging_config
 
+    fallback_stderr = io.StringIO()
+    monkeypatch.setattr(logging_config.sys, "__stderr__", fallback_stderr)
     path = configure_logging("handler_failure", log_dir=tmp_path)
     handler = next(
         item for item in logging.getLogger("analyzer").handlers
@@ -189,8 +192,8 @@ def test_file_handler_write_failure_uses_sanitized_non_recursive_fallback(
     logging.getLogger("analyzer.handler_failure").error(
         "safe_event password=DO_NOT_LEAK"
     )
-    captured = capsys.readouterr()
-    assert "ANALYZER_LOGGING_FAILURE write_or_rotation_failed error_type=OSError" in captured.err
-    assert "DO_NOT_LEAK" not in captured.err
-    assert "private/path" not in captured.err
+    captured = fallback_stderr.getvalue()
+    assert "ANALYZER_LOGGING_FAILURE write_or_rotation_failed error_type=OSError" in captured
+    assert "DO_NOT_LEAK" not in captured
+    assert "private/path" not in captured
     assert path.name == f"handler_failure-{logging_config.os.getpid()}.log"
