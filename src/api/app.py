@@ -76,7 +76,7 @@ def create_app() -> FastAPI:
         request_logger.log(
             level,
             "api_request_completed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
-            request.method, request.url.path, response.status_code, duration_ms,
+            request_id, request.method, request.url.path, response.status_code, duration_ms,
         )
         return response
 
