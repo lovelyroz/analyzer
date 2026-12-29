@@ -71,7 +71,17 @@ class SafeFormatter(logging.Formatter):
 
 
 class SafeRotatingFileHandler(RotatingFileHandler):
-    """Rotating handler whose secondary failures never print record or OS details."""
+    """Rotating handler with private files and sanitized secondary failures."""
+
+    def _open(self):
+        stream = super()._open()
+        if os.name == "posix":
+            try:
+                os.chmod(self.baseFilename, 0o600)
+            except OSError:
+                stream.close()
+                raise
+        return stream
 
     def handleError(self, record: logging.LogRecord) -> None:
         error_type, _error, _traceback = sys.exc_info()
