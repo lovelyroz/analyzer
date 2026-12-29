@@ -51,6 +51,7 @@ def test_api_request_logs_traceback_without_raw_exception_message(tmp_path: Path
     assert "api_request_failed" in content
     assert "RuntimeError" in content
     assert "Traceback" in content
+    assert "Traceback (most recent call last):\\n  File" in content
     assert "fail_for_logging_test" in content
     assert "sensitive-controlled-test-failure" not in content
     assert "hunter2" not in content
