@@ -171,3 +171,40 @@ def test_industry_acquisition_does_not_call_provider_when_symbol_is_up_to_date()
         assert result.symbols[0].status == "UP_TO_DATE"
 
     engine.dispose()
+
+
+
+def test_provider_exception_is_safely_converted_to_provider_error():
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(
+        engine,
+        tables=[
+            Industry.__table__, Company.__table__,
+            MarketIndustryExtractionState.__table__,
+            MarketSymbolExtractionState.__table__,
+        ],
+    )
+    with Session(engine) as session:
+        session.add(Industry(
+            industry_id=1, industry_code="TEST", industry_name="Test Industry",
+        ))
+        session.flush()
+        session.add(Company(
+            company_id=1, ticker="AAA", company_name="Active",
+            industry_id=1, status="ACTIVE", is_active=True,
+        ))
+        session.commit()
+
+        def provider(*args, **kwargs):
+            raise TimeoutError("sensitive provider detail")
+
+        result = acquire_industry(
+            session, 1, initial_start_date="1405-10-01",
+            provider=provider, today=date(2026, 12, 30),
+        )
+        assert result.extraction_status == "FAILED"
+        assert result.symbols[0].status == "PROVIDER_ERROR"
+        assert result.symbols[0].detail == "PROVIDER_CALL_RAISED:TimeoutError"
+        assert "sensitive provider detail" not in result.symbols[0].detail
+
+    engine.dispose()
