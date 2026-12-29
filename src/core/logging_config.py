@@ -48,7 +48,7 @@ class SafeFormatter(logging.Formatter):
         if exc_traceback is not None:
             frames = "".join(
                 f'  File "{_safe_frame_token(Path(frame.filename).name)}", '
-                f'line {frame.lineno}, in {_safe_frame_token(frame.name)}\\n'
+                f'line {frame.lineno}, in {_safe_frame_token(frame.name)}\n'
                 for frame in traceback.extract_tb(exc_traceback)[-20:]
             )
         type_name = _safe_frame_token(getattr(exc_type, "__name__", "Exception"))
