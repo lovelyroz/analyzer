@@ -16,6 +16,8 @@ from sqlalchemy import tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+import logging
+from src.core.service_operation_logging import service_operation
 from src.core.jalali import is_valid_jalali_components
 from src.ingestion.market.acquisition import IndustryAcquisition
 from src.models.entity import Company
@@ -27,6 +29,9 @@ from src.models.market_extraction import (
     MarketIndustryExtractionState,
     MarketSymbolExtractionState,
 )
+
+
+_logger = logging.getLogger("analyzer.ingestion.market.persistence")
 
 
 RESOLVED_STATUSES = {"RESOLVED", "UP_TO_DATE"}
@@ -179,6 +184,7 @@ def _record_extraction_audit(session: Session, outcome: IndustryAcquisition) -> 
     return run.run_id
 
 
+@service_operation("ingestion.market.persist_industry_acquisition")
 def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition) -> dict:
     """Audit extraction, then atomically persist all resolved symbols.
 
@@ -366,6 +372,11 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             "detail": None,
         }
     except IntegrityError as exc:
+        _logger.error(
+            "market_persistence_integrity_failed operation=market.persistence.persist_industry_acquisition "
+            "failure_code=INTEGRITY_CONSTRAINT_FAILED exception_type=%s",
+            type(exc).__name__,
+        )
         session.rollback()
         # The independent extraction audit survives. Only a genuine unique-key
         # conflict is classified as a duplicate; CHECK/FK failures are errors.
@@ -398,6 +409,11 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             "detail": detail,
         }
     except Exception as exc:
+        _logger.error(
+            "market_persistence_failed operation=market.persistence.persist_industry_acquisition "
+            "failure_code=PERSISTENCE_FAILED exception_type=%s",
+            type(exc).__name__,
+        )
         session.rollback()
         run = session.get(MarketExtractionRun, run_id)
         if run is not None:
