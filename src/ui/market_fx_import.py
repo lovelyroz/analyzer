@@ -296,10 +296,6 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
         expected = headers.get("x-symbols-expected", "0")
         resolved = headers.get("x-symbols-resolved", "0")
         rows = headers.get("x-rows-downloaded", "0")
-        try:
-            failed_count = int(headers.get("x-failed-symbols-count", str(len(failed))))
-        except ValueError:
-            failed_count = len(failed)
         date_range = (
             f"{headers.get('x-extraction-start-date', '?')} تا "
             f"{headers.get('x-extraction-end-date', '?')}"
