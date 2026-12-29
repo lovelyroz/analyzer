@@ -69,3 +69,4 @@ def test_ui_failure_log_keeps_traceback_frames_but_not_source_or_exception_text(
     assert "fail_with_sensitive_text" in content
     assert "private-value" not in content
     assert "customer-token" not in content
+    assert str(Path(__file__).resolve().parents[1]) not in content
