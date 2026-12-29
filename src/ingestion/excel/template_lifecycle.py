@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from src.core.service_operation_logging import service_operation
+
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
 from src.ingestion.excel.deterministic_matcher import template_definition_diagnostics
 from src.ingestion.excel.template_repository import TemplateCatalogRepository
@@ -15,6 +17,7 @@ class TemplateLifecycleService:
         self.session = session
         self.repository = TemplateCatalogRepository(session)
 
+    @service_operation("template.approve_version")
     def approve(self, template_version_id: int, *, actor: str, approval_ref: str,
                 company_external_id: str | None = None,
                 industry_code: str | None = None) -> None:
@@ -97,6 +100,7 @@ class TemplateLifecycleService:
         row.status, row.approved_at, row.approved_by, row.approval_ref = "APPROVED", now, actor, approval_ref
         self.session.flush()
 
+    @service_operation("template.retire_version")
     def retire(self, template_version_id: int, *, actor: str) -> None:
         row = self.session.get(CompanyTableTemplateVersion, template_version_id)
         if row is None or row.status == "RETIRED" or not actor.strip():
