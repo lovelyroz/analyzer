@@ -24,6 +24,7 @@ class LogDiagnosticsWindow:
         self.operation_id = tk.StringVar()
         self.status = tk.StringVar(value="برای دریافت رخدادها، دکمهٔ تازه‌سازی را بزنید.")
         self._build()
+        self.refresh()
 
     def _build(self) -> None:
         frame = ttk.Frame(self.window, padding=12)
