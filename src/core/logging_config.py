@@ -37,7 +37,12 @@ class SafeFormatter(logging.Formatter):
 
     def formatException(self, exc_info) -> str:
         exc_type, _exc_value, exc_traceback = exc_info
-        frames = "".join(traceback.format_tb(exc_traceback)) if exc_traceback else ""
+        frames = ""
+        if exc_traceback is not None:
+            frames = "".join(
+                f'  File "{frame.filename}", line {frame.lineno}, in {frame.name}\n'
+                for frame in traceback.extract_tb(exc_traceback)[-20:]
+            )
         type_name = getattr(exc_type, "__name__", "Exception")
         return f"Traceback (most recent call last):\n{frames}{type_name}: [exception message omitted]"
 
