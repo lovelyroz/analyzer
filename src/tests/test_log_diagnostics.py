@@ -52,6 +52,19 @@ def test_log_reader_exposes_only_safe_admin_diagnostics_audit_metadata(tmp_path:
     assert "secret" not in repr(event)
 
 
+
+def test_log_reader_exposes_and_filters_only_uuid_server_request_ids(tmp_path: Path) -> None:
+    trusted = "0123456789abcdef0123456789abcdef"
+    _write_log(tmp_path / "api-41001.log", [
+        f"2026-12-29T10:04:00Z INFO analyzer.api.requests pid=41001 thread=MainThread api_request_completed request_id={trusted} method=GET status=200",
+        "2026-12-29T10:05:00Z INFO analyzer.api.requests pid=41001 thread=MainThread api_request_completed request_id=caller-controlled method=GET status=200",
+    ])
+    events = read_log_events(log_directory=tmp_path, component="api")
+    assert len(events) == 1
+    assert events[0]["request_id"] == trusted
+    filtered = read_log_events(log_directory=tmp_path, component="api", request_id=trusted)
+    assert filtered == events
+
 def test_log_reader_filters_component_severity_pid_and_operation_id(tmp_path: Path) -> None:
     _write_log(tmp_path / "api-41001.log", [
         "2026-12-29T10:00:00Z INFO analyzer.service pid=41001 thread=MainThread service_operation_completed operation_id=company.update",
@@ -92,6 +105,7 @@ def test_log_reader_rejects_symlink_and_bootstrap_files(tmp_path: Path) -> None:
         {"severity": "TRACE"},
         {"pid": 0},
         {"operation_id": "../secret"},
+        {"request_id": "untrusted"},
         {"limit": 501},
     ],
 )
