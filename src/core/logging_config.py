@@ -85,11 +85,19 @@ def configure_logging(component: str, *, log_dir: str | Path | None = None) -> P
         return path
     try:
         directory.mkdir(parents=True, exist_ok=True)
+        if os.name == "posix":
+            os.chmod(directory, 0o700)
         handler = RotatingFileHandler(
             path, maxBytes=_MAX_BYTES, backupCount=_BACKUP_COUNT,
             encoding="utf-8", delay=False,
         )
         handler.setLevel(logging.INFO)
+        if os.name == "posix":
+            try:
+                os.chmod(path, 0o600)
+            except OSError:
+                handler.close()
+                raise
         handler.setFormatter(SafeFormatter(
             "%(asctime)sZ %(levelname)s %(name)s pid=%(process)d "
             "thread=%(threadName)s %(message)s",
