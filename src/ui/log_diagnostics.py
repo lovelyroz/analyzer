@@ -1,11 +1,30 @@
 """Administrator-only viewer for sanitized operational log events."""
 from __future__ import annotations
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 from src.ui.operation_logging import log_ui_failure
+
+
+_TEHRAN = ZoneInfo("Asia/Tehran")
+
+
+def _format_tehran_timestamp(value: object) -> str:
+    """Convert an ISO-8601 UTC log timestamp to Tehran local time."""
+    if not isinstance(value, str) or not value:
+        return ""
+    try:
+        normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+        parsed = datetime.fromisoformat(normalized)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=ZoneInfo("UTC"))
+        return parsed.astimezone(_TEHRAN).strftime("%Y-%m-%d %H:%M:%S")
+    except (ValueError, OverflowError):
+        return value
 
 
 class LogDiagnosticsWindow:
@@ -56,9 +75,11 @@ class LogDiagnosticsWindow:
             "timestamp", "severity", "event", "operation_id", "request_id", "pid",
             "source_component", "logger", "status", "error_code",
         )
-        self.tree = ttk.Treeview(frame, columns=columns, show="headings")
+        table_frame = ttk.Frame(frame)
+        table_frame.pack(fill="both", expand=True)
+        self.tree = ttk.Treeview(table_frame, columns=columns, show="headings")
         headings = {
-            "timestamp": "زمان", "severity": "سطح", "event": "رخداد",
+            "timestamp": "زمان (تهران)", "severity": "سطح", "event": "رخداد",
             "operation_id": "شناسه عملیات", "request_id": "شناسه درخواست", "pid": "PID",
             "source_component": "مؤلفه", "logger": "ثبت‌کننده",
             "status": "وضعیت", "error_code": "کد خطا",
@@ -66,17 +87,19 @@ class LogDiagnosticsWindow:
         widths = {
             "timestamp": 170, "severity": 85, "event": 190,
             "operation_id": 150, "request_id": 270, "pid": 75, "source_component": 90,
-            "logger": 170, "status": 75, "error_code": 160,
+            "logger": 170, "status": 75, "error_code": 190,
         }
         for column in columns:
             self.tree.heading(column, text=headings[column])
             self.tree.column(column, width=widths[column], anchor="center")
-        y_scroll = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
-        x_scroll = ttk.Scrollbar(frame, orient="horizontal", command=self.tree.xview)
+        y_scroll = ttk.Scrollbar(table_frame, orient="vertical", command=self.tree.yview)
+        x_scroll = ttk.Scrollbar(table_frame, orient="horizontal", command=self.tree.xview)
         self.tree.configure(yscrollcommand=y_scroll.set, xscrollcommand=x_scroll.set)
-        self.tree.pack(fill="both", expand=True)
-        y_scroll.pack(side="right", fill="y")
-        x_scroll.pack(fill="x")
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        y_scroll.grid(row=0, column=1, sticky="ns")
+        x_scroll.grid(row=1, column=0, sticky="ew")
+        table_frame.grid_rowconfigure(0, weight=1)
+        table_frame.grid_columnconfigure(0, weight=1)
         ttk.Label(frame, textvariable=self.status).pack(anchor="w", pady=(8, 0))
 
     def refresh(self) -> None:
@@ -118,9 +141,14 @@ class LogDiagnosticsWindow:
             "source_component", "logger", "status", "error_code",
         )
         for index, event in enumerate(payload.get("events", [])):
-            values = tuple(event.get(field, "") for field in fields)
+            values = tuple(
+                _format_tehran_timestamp(event.get(field, "")) if field == "timestamp"
+                else event.get(field, "")
+                for field in fields
+            )
             self.tree.insert("", "end", iid=str(index), values=values)
         self.status.set(f"تعداد رخدادهای نمایش‌داده‌شده: {payload.get('count', 0)}")
+
 
 def register_log_diagnostics_menu_action(
     menu: tk.Menu, parent: tk.Misc, principal: ApiPrincipal, api_client: ApiClient

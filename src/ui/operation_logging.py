@@ -20,6 +20,13 @@ def _safe_frame_token(value: object) -> str:
     return _SAFE_FRAME_TOKEN.sub("_", value)[:96].strip("._-") or "unavailable"
 
 
+def _error_code(exc: BaseException) -> str:
+    candidate = getattr(exc, "code", None)
+    if isinstance(candidate, str) and _SAFE_CODE.fullmatch(candidate):
+        return candidate
+    return f"EXCEPTION_{_safe_frame_token(type(exc).__name__).upper()}"[:96]
+
+
 def log_ui_failure(
     operation: str,
     exc: BaseException,
@@ -31,9 +38,7 @@ def log_ui_failure(
     status_code: Any = getattr(exc, "status_code", None)
     if not isinstance(status_code, int):
         status_code = "unavailable"
-    error_code = getattr(exc, "code", None)
-    if not isinstance(error_code, str) or not _SAFE_CODE.fullmatch(error_code):
-        error_code = "unavailable"
+    error_code = _error_code(exc)
     frames = traceback.extract_tb(exc_traceback) if exc_traceback is not None else ()
     safe_frames = " > ".join(
         f"{_safe_frame_token(Path(frame.filename).name)}:{frame.lineno}:"
