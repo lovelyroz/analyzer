@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -93,6 +94,49 @@ def test_success_persists_prices_symbol_progress_and_industry_watermark_atomical
         watermark = session.get(MarketIndustryExtractionState, 1)
         assert (watermark.watermark_year, watermark.watermark_month, watermark.watermark_day) == (1405, 10, 3)
         assert session.query(MarketExtractionRun).one().rows_inserted == 3
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_64_bit_market_volume_is_persisted_without_truncation():
+    engine, session = _setup()
+    try:
+        large_volume = 18_021_354_842
+        outcome = _outcome([
+            _symbol(1, "AAA", "RESOLVED", [
+                replace(_row("AAA", 1), volume=large_volume)
+            ]),
+        ], expected=1, resolved=1, extraction_status="COMPLETED")
+
+        result = persist_industry_acquisition(session, outcome)
+
+        stored = session.query(MarketDaily).one()
+        assert result["persistence_status"] == "COMPLETED"
+        assert result["rows_inserted"] == 1
+        assert stored.volume == large_volume
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_volume_above_signed_64_bit_range_is_rejected_with_audit_detail():
+    engine, session = _setup()
+    try:
+        invalid_volume = 9_223_372_036_854_775_808
+        outcome = _outcome([
+            _symbol(1, "AAA", "RESOLVED", [
+                replace(_row("AAA", 1), volume=invalid_volume)
+            ]),
+        ], expected=1, resolved=1, extraction_status="COMPLETED")
+
+        result = persist_industry_acquisition(session, outcome)
+
+        audit = session.query(MarketExtractionSymbolResult).one()
+        assert result["persistence_status"] == "REJECTED_INVALID"
+        assert result["rows_inserted"] == 0
+        assert session.query(MarketDaily).count() == 0
+        assert f"volume=INVALID;value={invalid_volume}" in audit.detail
     finally:
         session.close()
         engine.dispose()
