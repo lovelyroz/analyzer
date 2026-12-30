@@ -41,6 +41,7 @@ def test_service_operation_logs_safe_failure_metadata_only():
     assert "service_operation_started operation=tests.safe_failure" in output
     assert "service_operation_failed operation=tests.safe_failure" in output
     assert "error_type=RuntimeError" in output
+    assert "error_code=EXCEPTION_RUNTIMEERROR" in output
     assert "traceback_frames=" in output
     assert "hunter2" not in output
     assert "private-value" not in output
@@ -88,7 +89,7 @@ def test_service_operation_redacts_untrusted_error_code():
     finally:
         _restore_service_logs(logger, handler, old_level)
 
-    assert "error_code=UNAVAILABLE" in output
+    assert "error_code=EXCEPTION_UNSAFECODEERROR" in output
     assert "private-value" not in output
     assert "password=" not in output
 
@@ -109,4 +110,5 @@ def test_service_operation_sanitizes_exception_type_metadata():
         _restore_service_logs(logger, handler, old_level)
 
     assert "error_type=Unsafe_password_private-value" in output
+    assert "error_code=EXCEPTION_UNSAFE_PASSWORD_PRIVATE_VALUE" in output
     assert "password=" not in output

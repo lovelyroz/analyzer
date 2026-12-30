@@ -50,6 +50,16 @@ def test_api_route_failure_log_sanitizes_event_and_error_codes(tmp_path: Path) -
 
     content = path.read_text(encoding="utf-8")
     assert "operation=unknown" in content
-    assert "error_code=unavailable" in content
+    assert "error_code=EXCEPTION_UNSAFEFAILURE" in content
     assert "secret" not in content
     assert "private" not in content
+
+
+def test_api_route_failure_uses_exception_type_when_code_is_missing(tmp_path: Path) -> None:
+    path = configure_logging("api_operation_missing_code_test", log_dir=tmp_path)
+    log_api_failure("market.extract", RuntimeError("sensitive detail"))
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
+    content = path.read_text(encoding="utf-8")
+    assert "error_code=EXCEPTION_RUNTIMEERROR" in content
+    assert "sensitive detail" not in content

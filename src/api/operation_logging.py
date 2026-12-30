@@ -21,6 +21,8 @@ def set_request_id(request_id: str) -> Token[str]:
 def reset_request_id(token: Token[str]) -> None:
     """Restore the previous request ID after the request finishes."""
     _request_id.reset(token)
+
+
 _SAFE_CODE = re.compile(r"[A-Z0-9_]{1,96}")
 _SAFE_OPERATION = re.compile(r"[a-z][a-z0-9_.-]{1,95}")
 _SAFE_FRAME_TOKEN = re.compile(r"[^A-Za-z0-9_.-]+")
@@ -30,6 +32,13 @@ def _safe_frame_token(value: object) -> str:
     if not isinstance(value, str):
         return "unavailable"
     return _SAFE_FRAME_TOKEN.sub("_", value)[:96].strip("._-") or "unavailable"
+
+
+def _error_code(exc: BaseException) -> str:
+    candidate = getattr(exc, "code", None)
+    if isinstance(candidate, str) and _SAFE_CODE.fullmatch(candidate):
+        return candidate
+    return f"EXCEPTION_{_safe_frame_token(type(exc).__name__).upper()}"[:96]
 
 
 def log_api_failure(
@@ -45,9 +54,7 @@ def log_api_failure(
     status_code: Any = getattr(exc, "status_code", None)
     if not isinstance(status_code, int):
         status_code = "unavailable"
-    error_code = getattr(exc, "code", None)
-    if not isinstance(error_code, str) or not _SAFE_CODE.fullmatch(error_code):
-        error_code = "unavailable"
+    error_code = _error_code(exc)
     frames = traceback.extract_tb(exc_traceback) if exc_traceback is not None else ()
     safe_frames = " > ".join(
         f"{_safe_frame_token(Path(frame.filename).name)}:{frame.lineno}:"

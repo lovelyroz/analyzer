@@ -28,6 +28,13 @@ def _safe_metadata_token(value: object) -> str:
     return token or "UNAVAILABLE"
 
 
+def _error_code(exc: BaseException) -> str:
+    candidate = getattr(exc, "code", None)
+    if isinstance(candidate, str) and _ERROR_CODE_RE.fullmatch(candidate):
+        return candidate
+    return f"EXCEPTION_{_safe_metadata_token(type(exc).__name__).upper()}"[:96]
+
+
 def service_operation(operation: str):
     """Log start, completion, and safe failure metadata for a service call."""
     if not isinstance(operation, str) or not _OPERATION_RE.fullmatch(operation):
@@ -42,11 +49,7 @@ def service_operation(operation: str):
                 result = function(*args, **kwargs)
             except Exception as exc:
                 duration_ms = round((time.perf_counter() - started) * 1000, 3)
-                raw_code = getattr(exc, "code", None)
-                error_code = (
-                    raw_code if isinstance(raw_code, str)
-                    and _ERROR_CODE_RE.fullmatch(raw_code) else "UNAVAILABLE"
-                )
+                error_code = _error_code(exc)
                 frames = []
                 tb = exc.__traceback__
                 if tb is not None:
