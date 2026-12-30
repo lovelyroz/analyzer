@@ -96,6 +96,47 @@ def _valid_market_row(row) -> bool:
         return False
     return True
 
+def _market_row_validation_detail(row) -> str | None:
+    checks = (
+        ("close_price", row.close_price, 16, 2),
+        ("value", row.value, 22, 2),
+        ("open_price", row.open_price, 16, 2),
+        ("high_price", row.high_price, 16, 2),
+        ("low_price", row.low_price, 16, 2),
+    )
+
+    for field, value, digits, scale in checks:
+        if value is None and field in {"close_price", "value"}:
+            return f"{field}=NULL"
+
+        if value is not None and not _fits_numeric(
+            value,
+            max_integer_digits=digits,
+            scale=scale,
+        ):
+            return (
+                f"{field}=INVALID"
+                f";value={str(value)[:80]}"
+                f";max_integer_digits={digits}"
+                f";scale={scale}"
+            )
+
+    for field, value in (
+        ("volume", row.volume),
+        ("trade_count", row.trade_count),
+    ):
+        if type(value) is not int or not 0 <= value <= 2_147_483_647:
+            return f"{field}=INVALID;value={str(value)[:80]}"
+
+    if (
+        row.high_price is not None
+        and row.low_price is not None
+        and row.high_price < row.low_price
+    ):
+        return "high_price_less_than_low_price"
+
+    return None
+
 
 def _review_reason(symbol) -> str:
     detail = (symbol.detail or symbol.status or "UNRESOLVED").strip()
@@ -213,9 +254,22 @@ def persist_industry_acquisition(session: Session, outcome: IndustryAcquisition)
             if not is_valid_jalali_components(*date_key):
                 invalid_detail = "INVALID_PROVIDER_JALALI_DATE"
                 break
-            if not _valid_market_row(row):
-                invalid_detail = "INVALID_PROVIDER_MARKET_VALUE"
+            validation_detail = _market_row_validation_detail(row)
+
+            if validation_detail:
+                invalid_detail = (
+                    f"INVALID_PROVIDER_MARKET_VALUE:"
+                    f"ticker={symbol.ticker}:"
+                    f"date={row.jalali_year:04}-{row.jalali_month:02}-{row.jalali_day:02}:"
+                    f"{validation_detail}"
+                )
+
+                audit_row = result_by_company.get(symbol.company_id)
+                if audit_row:
+                    audit_row.detail = invalid_detail
+
                 break
+                        
             key = (symbol.company_id, *date_key)
             if key in batch_keys:
                 duplicate_count += 1
