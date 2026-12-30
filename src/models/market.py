@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Date, Numeric, ForeignKey, UniqueConstraint, String, CheckConstraint, Index, text, DateTime
+from sqlalchemy import Column, Integer, BigInteger, Date, Numeric, ForeignKey, UniqueConstraint, String, CheckConstraint, Index, text, DateTime
 from src.core.database import Base
 
 
@@ -17,7 +17,8 @@ class MarketDaily(Base):
     low_price = Column(Numeric(precision=18, scale=2), nullable=True)
     close_price = Column(Numeric(precision=18, scale=2), nullable=True)
     adjusted_close = Column(Numeric(precision=18, scale=2), nullable=True)
-    volume = Column(Integer, nullable=True)
+    # Trading volume can exceed signed 32-bit range; BigInteger supports 64-bit counts.
+    volume = Column(BigInteger, nullable=True)
     value = Column(Numeric(precision=24, scale=2), nullable=True)
     trade_count = Column(Integer, nullable=True)
     source_jalali_date = Column(String(20), nullable=True)
