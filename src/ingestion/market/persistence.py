@@ -36,6 +36,8 @@ _logger = logging.getLogger("analyzer.ingestion.market.persistence")
 
 RESOLVED_STATUSES = {"RESOLVED", "UP_TO_DATE"}
 SOURCE_LABEL = "TSETMC"
+MAX_MARKET_VOLUME = 9_223_372_036_854_775_807
+MAX_TRADE_COUNT = 2_147_483_647
 
 
 def _now() -> datetime:
@@ -87,9 +89,9 @@ def _valid_market_row(row) -> bool:
             value, max_integer_digits=16, scale=2
         ):
             return False
-    if type(row.volume) is not int or not 0 <= row.volume <= 2_147_483_647:
+    if type(row.volume) is not int or not 0 <= row.volume <= MAX_MARKET_VOLUME:
         return False
-    if type(row.trade_count) is not int or not 0 <= row.trade_count <= 2_147_483_647:
+    if type(row.trade_count) is not int or not 0 <= row.trade_count <= MAX_TRADE_COUNT:
         return False
     if (row.high_price is not None and row.low_price is not None
             and row.high_price < row.low_price):
@@ -121,12 +123,12 @@ def _market_row_validation_detail(row) -> str | None:
                 f";scale={scale}"
             )
 
-    for field, value in (
-        ("volume", row.volume),
-        ("trade_count", row.trade_count),
+    for field, value, maximum in (
+        ("volume", row.volume, MAX_MARKET_VOLUME),
+        ("trade_count", row.trade_count, MAX_TRADE_COUNT),
     ):
-        if type(value) is not int or not 0 <= value <= 2_147_483_647:
-            return f"{field}=INVALID;value={str(value)[:80]}"
+        if type(value) is not int or not 0 <= value <= maximum:
+            return f"{field}=INVALID;value={str(value)[:80]};max={maximum}"
 
     if (
         row.high_price is not None
