@@ -88,7 +88,7 @@ def test_service_operation_redacts_untrusted_error_code():
     finally:
         _restore_service_logs(logger, handler, old_level)
 
-    assert "error_code=UNAVAILABLE" in output
+    assert "error_code=EXCEPTION_UNSAFECODEERROR" in output
     assert "private-value" not in output
     assert "password=" not in output
 
@@ -109,4 +109,30 @@ def test_service_operation_sanitizes_exception_type_metadata():
         _restore_service_logs(logger, handler, old_level)
 
     assert "error_type=Unsafe_password_private-value" in output
+    assert "error_code=EXCEPTION_UNSAFE_PASSWORD_PRIVATE_VALUE" in output
     assert "password=" not in output
+
+
+@pytest.mark.parametrize(
+    ("class_name", "expected"),
+    [
+        ("Unsafe-password.value", "EXCEPTION_UNSAFE_PASSWORD_VALUE"),
+        ("!!!", "EXCEPTION_UNKNOWN"),
+    ],
+)
+def test_service_operation_fallback_error_code_is_safe(class_name, expected):
+    logger, stream, handler, old_level = _capture_service_logs()
+    failure_type = type(class_name, (RuntimeError,), {})
+
+    @service_operation("tests.fallback_error_code")
+    def fail():
+        raise failure_type("ordinary failure")
+
+    try:
+        with pytest.raises(failure_type):
+            fail()
+        output = stream.getvalue()
+    finally:
+        _restore_service_logs(logger, handler, old_level)
+
+    assert f"error_code={expected}" in output

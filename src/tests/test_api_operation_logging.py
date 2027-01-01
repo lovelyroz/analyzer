@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+import pytest
+
 from src.api.operation_logging import log_api_failure, reset_request_id, set_request_id
 from src.core.logging_config import configure_logging
 
@@ -50,6 +52,31 @@ def test_api_route_failure_log_sanitizes_event_and_error_codes(tmp_path: Path) -
 
     content = path.read_text(encoding="utf-8")
     assert "operation=unknown" in content
-    assert "error_code=unavailable" in content
+    assert "error_code=EXCEPTION_UNSAFEFAILURE" in content
     assert "secret" not in content
     assert "private" not in content
+
+
+@pytest.mark.parametrize(
+    ("class_name", "expected"),
+    [
+        ("Unsafe-password.value", "EXCEPTION_UNSAFE_PASSWORD_VALUE"),
+        ("!!!", "EXCEPTION_UNKNOWN"),
+    ],
+)
+def test_api_failure_log_generates_safe_fallback_code(
+    tmp_path: Path, class_name: str, expected: str,
+) -> None:
+    component = (
+        "api_fallback_unknown"
+        if expected == "EXCEPTION_UNKNOWN"
+        else "api_fallback_safe"
+    )
+    path = configure_logging(component, log_dir=tmp_path)
+    failure_type = type(class_name, (RuntimeError,), {})
+    log_api_failure("companies.create", failure_type("private"))
+
+    for handler in logging.getLogger("analyzer").handlers:
+        handler.flush()
+
+    assert f"error_code={expected}" in path.read_text(encoding="utf-8")

@@ -11,6 +11,15 @@ def _write_log(path: Path, lines: list[str]) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _symlink_or_skip(link: Path, target: Path, *, target_is_directory: bool = False) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target_is_directory)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Creating symlinks requires the Windows symlink privilege")
+        raise
+
+
 def test_log_reader_returns_only_allowlisted_metadata(tmp_path: Path) -> None:
     _write_log(tmp_path / "api-41001.log", [
         "2026-12-29T10:00:00Z INFO analyzer.api.requests pid=41001 thread=MainThread api_request_completed request_id=req-42 operation_id=ingest.market status=200 path=/api/v1/market password=super-secret detail=private-payload",
@@ -96,7 +105,7 @@ def test_log_reader_rejects_symlink_log_directory(tmp_path: Path) -> None:
         "2026-12-29T10:00:00Z ERROR analyzer.api pid=41001 thread=MainThread api_failed error_code=FAILED",
     ])
     link = tmp_path / "logs-link"
-    link.symlink_to(outside, target_is_directory=True)
+    _symlink_or_skip(link, outside, target_is_directory=True)
 
     assert read_log_events(log_directory=link, component="api") == []
 
@@ -107,7 +116,7 @@ def test_log_reader_rejects_symlink_and_bootstrap_files(tmp_path: Path) -> None:
         "2026-12-29T10:00:00Z ERROR analyzer.api pid=41001 thread=MainThread api_failed error_code=FAILED\n",
         encoding="utf-8",
     )
-    (tmp_path / "api-41001.log").symlink_to(target)
+    _symlink_or_skip(tmp_path / "api-41001.log", target)
     _write_log(tmp_path / "api-bootstrap-41001.log", [
         "2026-12-29T10:00:00Z ERROR analyzer.api pid=41001 thread=MainThread bootstrap_failed password=secret",
     ])
