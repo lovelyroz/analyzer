@@ -1,6 +1,8 @@
 """Market import and explicitly-triggered industry extraction actions."""
 from __future__ import annotations
 
+import csv
+import io
 import os
 import queue
 import re
@@ -80,15 +82,40 @@ def _import_market(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
         messagebox.showerror("نام فایل نامعتبر",
             "نام همه فایل‌ها باید به _price_history ختم شود:\n" + "\n".join(invalid), parent=root)
         return
-    results = []
+
+    expected_header = ["jdate", "ticker", "name", "open", "high", "low", "close", "volume", "no", "value"]
+    combined = io.StringIO(newline="")
+    writer = csv.writer(combined, lineterminator="\\n")
+    writer.writerow(expected_header)
+    total_rows = 0
     try:
+        # Validate and combine every selected file locally before making one API
+        # request. The backend therefore imports the whole selection in one DB transaction.
         for path in paths:
-            result = api_client.upload_market_csv(Path(path).name, Path(path).read_bytes())
-            results.append(f"{Path(path).name}: {result['status']} | ثبت‌شده {result['records_inserted']} | ناموفق {result['records_failed']}")
-        messagebox.showinfo("نتیجه ورود فایل‌های قیمت بازار", "\n".join(results), parent=root)
-    except (OSError, ApiClientError) as exc:
-        log_ui_failure("market_import.upload_csv", exc)
-        messagebox.showerror("خطا در ورود فایل قیمت بازار", str(exc), parent=root)
+            with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
+                reader = csv.reader(handle)
+                header = next(reader, None)
+                if header != expected_header:
+                    raise ValueError(f"INVALID_MARKET_CSV_HEADER:{Path(path).name}")
+                for row in reader:
+                    if len(row) != len(expected_header):
+                        raise ValueError(f"INVALID_MARKET_CSV_ROW_WIDTH:{Path(path).name}")
+                    writer.writerow(row)
+                    total_rows += 1
+        if total_rows == 0:
+            raise ValueError("MARKET_CSV_BATCH_EMPTY")
+        payload = combined.getvalue().encode("utf-8-sig")
+        result = api_client.upload_market_csv("batch_price_history.csv", payload)
+        messagebox.showinfo(
+            "نتیجه ورود گروهی فایل‌های قیمت بازار",
+            f"تعداد فایل‌ها: {len(paths)}\nردیف‌های ورودی: {result['records_found']}\n"
+            f"ثبت‌شده: {result['records_inserted']}\nناموفق: {result['records_failed']}\n"
+            f"وضعیت: {result['status']}\nSHA-256 فایل ترکیبی: {result['source_sha256']}",
+            parent=root,
+        )
+    except (OSError, UnicodeError, csv.Error, ValueError, ApiClientError) as exc:
+        log_ui_failure("market_import.upload_csv_batch", exc)
+        messagebox.showerror("خطا در ورود گروهی فایل‌های قیمت بازار", str(exc), parent=root)
 
 
 def _import_fx(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient) -> None:
@@ -249,11 +276,24 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
                 os.fsync(handle.fileno())
                 temporary_path = handle.name
             final_path = Path(output_dir) / filename
+            if final_path.exists() and not messagebox.askyesno(
+                "تأیید جایگزینی فایل",
+                f"فایل زیر از قبل وجود دارد:\n{final_path}\n\nآیا با جایگزینی آن موافق هستید؟",
+                parent=root,
+            ):
+                api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=False)
+                Path(temporary_path).unlink(missing_ok=True)
+                return
             os.replace(temporary_path, final_path)
             temporary_path = None
-        except OSError as exc:
+            api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=True)
+        except (OSError, ApiClientError) as exc:
             if temporary_path:
                 Path(temporary_path).unlink(missing_ok=True)
+            try:
+                api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=False)
+            except ApiClientError as finalize_exc:
+                log_ui_failure("market_extraction.finalize_csv_save", finalize_exc)
             log_ui_failure("market_extraction.save_csv", exc)
             messagebox.showerror("خطا در ذخیره CSV", str(exc), parent=root)
             return
