@@ -18,7 +18,7 @@ def test_extraction_end_date_uses_two_gregorian_calendar_days():
     assert extraction_end_date(today=date(2026, 12, 26)) == "1405-10-03"
 
 
-def test_industry_acquisition_uses_symbol_progress_and_only_active_companies():
+def test_industry_acquisition_uses_imported_market_history_and_only_active_companies():
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(
         engine,
@@ -50,10 +50,15 @@ def test_industry_acquisition_uses_symbol_progress_and_only_active_companies():
             industry_id=1, watermark_year=1405, watermark_month=10,
             watermark_day=1,
         ))
+        # Extraction-state progress is audit metadata only. The next interval
+        # must be derived from the latest actually imported MarketDaily row.
         session.add(MarketSymbolExtractionState(
             company_id=1, industry_id=1,
             resolved_year=1405, resolved_month=10, resolved_day=2,
             last_outcome="RESOLVED",
+        ))
+        session.add(MarketDaily(
+            company_id=1, jalali_year=1405, jalali_month=10, jalali_day=1,
         ))
         session.commit()
 
@@ -153,9 +158,14 @@ def test_industry_acquisition_does_not_call_provider_when_symbol_is_up_to_date()
             company_id=1, ticker="AAA", company_name="Active",
             industry_id=1, status="ACTIVE", is_active=True,
         ))
+        # A watermark alone must not suppress acquisition. Only imported
+        # MarketDaily history proves that this symbol is up to date.
         session.add(MarketIndustryExtractionState(
             industry_id=1, watermark_year=1405, watermark_month=10,
             watermark_day=3,
+        ))
+        session.add(MarketDaily(
+            company_id=1, jalali_year=1405, jalali_month=10, jalali_day=3,
         ))
         session.commit()
 
