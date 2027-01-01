@@ -9,7 +9,7 @@ from src.core.database import Base
 from src.ingestion.market.acquisition import IndustryAcquisition, SymbolAcquisition
 from src.ingestion.market.adapter import OhlcRow
 from src.ingestion.market.persistence import persist_industry_acquisition
-from src.ingestion.market.export import record_industry_csv_export
+from src.ingestion.market.export import record_industry_csv_export, finalize_industry_csv_export
 from src.ingestion.market.tsetmc_provider import StrictSymbolResult
 from src.models.entity import Company, Industry
 from src.models.market import MarketDaily
@@ -290,7 +290,7 @@ def test_csv_export_audit_never_persists_prices_or_advances_import_progress():
         ], expected=2, resolved=1, extraction_status="PARTIAL")
         run_id = record_industry_csv_export(session, outcome)
         run = session.get(MarketExtractionRun, run_id)
-        assert run.persistence_status == "CSV_READY"
+        assert run.persistence_status == "CSV_PENDING_SAVE"
         assert run.rows_inserted == 0
         assert run.industry_watermark_advanced is False
         assert session.query(MarketDaily).count() == 0
@@ -298,8 +298,12 @@ def test_csv_export_audit_never_persists_prices_or_advances_import_progress():
         assert session.get(MarketIndustryExtractionState, 1) is None
         statuses = {row.ticker: row.persistence_status for row in
                     session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id)}
-        assert statuses == {"AAA": "CSV_READY", "BBB": "BLOCKED_EXTRACTION"}
+        assert statuses == {"AAA": "CSV_PENDING_SAVE", "BBB": "BLOCKED_EXTRACTION"}
         assert session.query(MarketExtractionReviewItem).one().status == "OPEN"
+        finalize_industry_csv_export(session, run_id, saved=True)
+        assert session.get(MarketExtractionRun, run_id).persistence_status == "CSV_READY"
+        resolved = session.query(MarketExtractionSymbolResult).filter_by(ticker="AAA").one()
+        assert resolved.persistence_status == "CSV_READY"
     finally:
         session.close()
         engine.dispose()
