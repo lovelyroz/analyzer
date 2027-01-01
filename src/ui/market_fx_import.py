@@ -72,6 +72,55 @@ def _profile_details(root: tk.Misc, domain_label: str) -> tuple[str, int] | None
     return profile_key.strip(), version_number
 
 
+_MARKET_CSV_HEADER = ["jdate", "ticker", "name", "open", "high", "low", "close", "volume", "no", "value"]
+
+
+def _combine_market_csv_files(paths: tuple[str, ...] | list[str]) -> tuple[bytes, int]:
+    """Validate selected staging CSVs and combine them into one import transaction."""
+    combined = io.StringIO(newline="")
+    writer = csv.writer(combined, lineterminator="\\n")
+    writer.writerow(_MARKET_CSV_HEADER)
+    total_rows = 0
+    for path in paths:
+        with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
+            reader = csv.reader(handle)
+            if next(reader, None) != _MARKET_CSV_HEADER:
+                raise ValueError(f"INVALID_MARKET_CSV_HEADER:{Path(path).name}")
+            for row in reader:
+                if len(row) != len(_MARKET_CSV_HEADER):
+                    raise ValueError(f"INVALID_MARKET_CSV_ROW_WIDTH:{Path(path).name}")
+                writer.writerow(row)
+                total_rows += 1
+    if total_rows == 0:
+        raise ValueError("MARKET_CSV_BATCH_EMPTY")
+    return combined.getvalue().encode("utf-8-sig"), total_rows
+
+
+def _save_csv_atomically(
+    output_dir: str | Path, filename: str, content: str, *, overwrite: bool = False
+) -> Path | None:
+    """Write a staging CSV atomically; never replace an existing file without consent."""
+    final_path = Path(output_dir) / filename
+    if final_path.exists() and not overwrite:
+        return None
+    temporary_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8-sig", newline="", delete=False,
+            dir=output_dir, prefix=f".{filename}.", suffix=".tmp",
+        ) as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+            temporary_path = handle.name
+        os.replace(temporary_path, final_path)
+        temporary_path = None
+        return final_path
+    finally:
+        if temporary_path:
+            Path(temporary_path).unlink(missing_ok=True)
+
+
 def _import_market(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient) -> None:
     paths = filedialog.askopenfilenames(parent=root, title="انتخاب یک یا چند فایل قیمت بازار",
         filetypes=[("CSV", "*.csv"), ("All files", "*.*")])
@@ -83,28 +132,8 @@ def _import_market(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
             "نام همه فایل‌ها باید به _price_history ختم شود:\n" + "\n".join(invalid), parent=root)
         return
 
-    expected_header = ["jdate", "ticker", "name", "open", "high", "low", "close", "volume", "no", "value"]
-    combined = io.StringIO(newline="")
-    writer = csv.writer(combined, lineterminator="\n")
-    writer.writerow(expected_header)
-    total_rows = 0
     try:
-        # Validate and combine every selected file locally before making one API
-        # request. The backend therefore imports the whole selection in one DB transaction.
-        for path in paths:
-            with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
-                reader = csv.reader(handle)
-                header = next(reader, None)
-                if header != expected_header:
-                    raise ValueError(f"INVALID_MARKET_CSV_HEADER:{Path(path).name}")
-                for row in reader:
-                    if len(row) != len(expected_header):
-                        raise ValueError(f"INVALID_MARKET_CSV_ROW_WIDTH:{Path(path).name}")
-                    writer.writerow(row)
-                    total_rows += 1
-        if total_rows == 0:
-            raise ValueError("MARKET_CSV_BATCH_EMPTY")
-        payload = combined.getvalue().encode("utf-8-sig")
+        payload, total_rows = _combine_market_csv_files(paths)
         result = api_client.upload_market_csv("batch_price_history.csv", payload)
         messagebox.showinfo(
             "نتیجه ورود گروهی فایل‌های قیمت بازار",
@@ -267,33 +296,29 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
         if not safe_name:
             safe_name = f"industry_{industry['industry_id']}"
         filename = f"{safe_name}_price_history.csv"
-        temporary_path = None
         file_saved = False
+        final_path = Path(output_dir) / filename
         try:
-            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8-sig", newline="",
-                    delete=False, dir=output_dir, prefix=f".{filename}.", suffix=".tmp") as handle:
-                handle.write(result.get("csv_content") or "")
-                handle.flush()
-                os.fsync(handle.fileno())
-                temporary_path = handle.name
-            final_path = Path(output_dir) / filename
-            if final_path.exists() and not messagebox.askyesno(
-                "تأیید جایگزینی فایل",
-                f"فایل زیر از قبل وجود دارد:\n{final_path}\n\nآیا با جایگزینی آن موافق هستید؟",
-                parent=root,
-            ):
-                Path(temporary_path).unlink(missing_ok=True)
-                temporary_path = None
-                api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=False)
-                return
-            os.replace(temporary_path, final_path)
-            temporary_path = None
+            overwrite = False
+            if final_path.exists():
+                overwrite = messagebox.askyesno(
+                    "تأیید جایگزینی فایل",
+                    f"فایل زیر از قبل وجود دارد:\n{final_path}\n\nآیا با جایگزینی آن موافق هستید؟",
+                    parent=root,
+                )
+                if not overwrite:
+                    api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=False)
+                    return
+            saved_path = _save_csv_atomically(
+                output_dir, filename, result.get("csv_content") or "", overwrite=overwrite,
+            )
+            if saved_path is None:
+                raise OSError("CSV_DESTINATION_ALREADY_EXISTS")
+            final_path = saved_path
             file_saved = True
             finalized = api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=True)
             result["persistence_status"] = finalized["persistence_status"]
         except (OSError, ApiClientError) as exc:
-            if temporary_path:
-                Path(temporary_path).unlink(missing_ok=True)
             if not file_saved:
                 try:
                     api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=False)
