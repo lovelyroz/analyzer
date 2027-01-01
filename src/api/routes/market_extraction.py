@@ -83,8 +83,12 @@ def run_industry_market_extraction(
     session: Session = Depends(get_db),
     _principal: AuthenticatedPrincipal = Depends(require_permission("market.correction")),
 ) -> MarketExtractionRunResponse:
-    if session.get(Industry, industry_id) is None:
+    industry = session.get(Industry, industry_id)
+    if industry is None:
         raise HTTPException(status_code=404, detail="INDUSTRY_NOT_FOUND")
+    # acquire_industry ends its read transaction before provider I/O; retain
+    # the scalar value because rollback may expire ORM instances.
+    industry_name = industry.industry_name
     try:
         outcome = acquire_industry(
             session,
@@ -124,7 +128,7 @@ def run_industry_market_extraction(
             status_code=502,
             detail=f"MARKET_EXTRACTION_EXECUTION_FAILED:{type(exc).__name__}",
         ) from exc
-    return _run_response(session, int(run_id), csv_content=csv_content, industry_name=industry.industry_name)
+    return _run_response(session, int(run_id), csv_content=csv_content, industry_name=industry_name)
 
 
 @router.get(
