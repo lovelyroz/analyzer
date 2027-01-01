@@ -174,3 +174,52 @@ Stop-Transcript
 **یک نکتهٔ مهم:** W0 و W1 بسته‌اند. W2 هنوز باز است؛ نتیجهٔ ۲۸۷۰ تست موفق، پیشرفت واقعی و مهمی است، اما به‌تنهایی جای شواهد محیط عملیاتی و پذیرش باقی‌ماندهٔ Taskها را نمی‌گیرد.
 
 من از همین‌جا W2 را به‌عنوان بستهٔ اولِ تکمیل نهایی جلو می‌برم و دیگر برای یک تغییر کوچک، یک دور مستقل از تو نمی‌خواهم.
+
+
+$base = "D:\pytest-temp-analyzer-75-100-run2"
+$log = Join-Path $env:TEMP "analyzer_pytest_75-100_run2.log"
+
+if (Test-Path $base) {
+    throw "Dedicated test directory already exists. Stop to protect existing files: $base"
+}
+
+New-Item -ItemType Directory -Path $base | Out-Null
+
+@'
+import pytest
+
+class RangeSelector:
+    def pytest_collection_modifyitems(self, session, config, items):
+        total = len(items)
+        start = int(total * 0.75)
+        end = int(total * 1.00)
+        if total * 1.00 > end:
+            end += 1
+
+        selected = items[start:end]
+        deselected = items[:start] + items[end:]
+
+        items[:] = selected
+        config.hook.pytest_deselected(items=deselected)
+
+        print(
+            f"\nTotal tests: {total}"
+            f"\nSelected tests: {len(selected)}"
+            f"\nRange: {start + 1} to {end}"
+        )
+
+exit_code = pytest.main(
+    [
+        "-q",
+        "--tb=short",
+        "--maxfail=2",
+        "--basetemp=D:/pytest-temp-analyzer-75-100-run2"
+    ],
+    plugins=[RangeSelector()]
+)
+
+raise SystemExit(exit_code)
+'@ | python - 2>&1 | Tee-Object -FilePath $log
+
+Write-Host "Exit code: $LASTEXITCODE"
+Write-Host "Log: $log"
