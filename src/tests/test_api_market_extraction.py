@@ -109,6 +109,12 @@ def test_industry_run_persists_audit_and_review_queue_without_live_provider(extr
     assert payload["symbols"][0]["persistence_status"] == "BLOCKED_EXTRACTION"
     assert payload["rows_inserted"] == 0
     assert payload["csv_content"].startswith("jdate,ticker,name,open,high,low,close,volume,no,value")
+    failed_save = client.post(
+        f"/api/v1/market-extraction/runs/{payload['run_id']}/csv-save",
+        json={"saved": False},
+    )
+    assert failed_save.status_code == 200, failed_save.text
+    assert failed_save.json()["persistence_status"] == "CSV_SAVE_FAILED"
 
     queue = client.get("/api/v1/market-extraction/review-queue")
     assert queue.status_code == 200
