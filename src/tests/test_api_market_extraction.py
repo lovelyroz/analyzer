@@ -180,3 +180,46 @@ def test_market_extraction_run_rejects_unknown_industry(extraction_api):
     )
     assert response.status_code == 404
     assert response.json()["detail"] == "INDUSTRY_NOT_FOUND"
+
+
+def test_successful_industry_extraction_returns_csv_without_writing_market_daily(extraction_api):
+    from decimal import Decimal
+    from src.ingestion.market.adapter import OhlcRow
+    from src.models.market import MarketDaily
+    from src.api.routes import market_extraction as route
+
+    client, factory, industry_id, monkeypatch = extraction_api
+
+    def fake_acquire(session, requested_industry_id, *, initial_start_date):
+        company_id = session.query(Company.company_id).filter_by(ticker="EXTRACT1").scalar()
+        row = OhlcRow(
+            ticker="EXTRACT1", jalali_year=1405, jalali_month=1, jalali_day=2,
+            open_price=Decimal("10"), high_price=Decimal("12"), low_price=Decimal("9"),
+            close_price=Decimal("11"), adjusted_close=None, volume=100,
+            value=Decimal("1100"), trade_count=5, line_no=2,
+            source_name="Extraction Company", source_jalali_date="1405-01-02",
+        )
+        return IndustryAcquisition(
+            industry_id=industry_id, start_date="1405-01-01", end_date="1405-01-03",
+            symbols_expected=1, symbols_resolved=1, extraction_status="COMPLETED",
+            persistence_status="NOT_ATTEMPTED",
+            symbols=(SymbolAcquisition(
+                company_id=company_id, ticker="EXTRACT1",
+                start_date="1405-01-01", end_date="1405-01-03", status="RESOLVED",
+                provider_result=StrictSymbolResult("EXTRACT1", "SUCCESS", rows=[row]),
+            ),),
+        )
+
+    monkeypatch.setattr(route, "acquire_industry", fake_acquire)
+    response = client.post(
+        f"/api/v1/market-extraction/industries/{industry_id}/run",
+        json={"initial_start_date": "1405-01-01"},
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["persistence_status"] == "CSV_EXPORTED"
+    assert payload["rows_downloaded"] == 1
+    assert payload["rows_inserted"] == 0
+    assert "1405-01-02,EXTRACT1,Extraction Company,10,12,9,11,100,5,1100" in payload["csv_content"]
+    with factory() as session:
+        assert session.query(MarketDaily).count() == 0

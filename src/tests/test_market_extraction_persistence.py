@@ -303,3 +303,33 @@ def test_csv_export_audit_never_persists_prices_or_advances_import_progress():
     finally:
         session.close()
         engine.dispose()
+
+
+def test_next_extraction_start_uses_latest_imported_market_daily_per_company():
+    import jdatetime
+    from src.ingestion.market.acquisition import acquire_industry
+
+    engine, session = _setup()
+    try:
+        session.add(MarketDaily(
+            company_id=1, trade_date=None, jalali_year=1405, jalali_month=10,
+            jalali_day=3, close_price=Decimal("11"), source="CSV_IMPORT",
+        ))
+        session.commit()
+        requested = {}
+
+        def provider(ticker, start_date, end_date):
+            requested[ticker] = (start_date, end_date)
+            return StrictSymbolResult(ticker, "SUCCESS", rows=[])
+
+        outcome = acquire_industry(
+            session, 1, initial_start_date="1405-10-01",
+            provider=provider, today=jdatetime.date(1405, 10, 10).togregorian(),
+        )
+        assert requested["AAA"][0] == "1405-10-04"
+        assert requested["BBB"][0] == "1405-10-01"
+        assert outcome.start_date == "1405-10-01"
+        assert session.query(MarketDaily).count() == 1
+    finally:
+        session.close()
+        engine.dispose()
