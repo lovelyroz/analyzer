@@ -70,3 +70,20 @@ def test_atomic_save_replaces_existing_csv_after_explicit_permission(tmp_path):
     assert saved == target
     assert target.read_text(encoding="utf-8-sig") == "new contents"
     assert list(tmp_path.glob(f".{target.name}.*.tmp")) == []
+
+
+def test_concurrent_destination_creation_never_overwrites_without_permission(tmp_path, monkeypatch):
+    target = tmp_path / "saman_price_history.csv"
+
+    def create_destination_then_fail(source, destination):
+        Path(destination).write_text("created concurrently", encoding="utf-8")
+        raise FileExistsError(str(destination))
+
+    from pathlib import Path
+    monkeypatch.setattr("src.ui.market_fx_import.os.link", create_destination_then_fail)
+
+    with pytest.raises(FileExistsError):
+        _save_csv_atomically(tmp_path, target.name, "new contents", overwrite=False)
+
+    assert target.read_text(encoding="utf-8") == "created concurrently"
+    assert list(tmp_path.glob(f".{target.name}.*.tmp")) == []
