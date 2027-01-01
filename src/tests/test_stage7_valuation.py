@@ -52,6 +52,7 @@ def test_jalali_service_uses_selected_price_and_preserves_provenance(market_sess
     )
 
     assert result.current_price == 1000.0
+    assert result.market_price_jalali_date == (1405, 2, 10)
     assert result.scenarios["base"].forward_pe == round(1000.0 / 180.0, 4)
     assert result.scenarios["base"].fair_value is None
     assert result.expected_fair_value is None
@@ -128,6 +129,7 @@ def test_jalali_service_does_not_alert_for_same_day_price(market_session):
     )
 
     observation = result.metadata["market_price_observation"]
+    assert result.market_price_jalali_date == (1405, 2, 11)
     assert observation["source_jalali_date"] == observation["as_of_jalali_date"]
     assert "date_alert" not in observation
     assert not any(alert.startswith("WARNING:MARKET_PRICE_DATE_MISMATCH:") for alert in result.alerts)
@@ -296,6 +298,7 @@ def test_valuation_engine_forward_pe_and_expected_fair_value(monkeypatch):
     )
 
     assert result.target_pe_source == "TEST_ONLY_TARGET_PE"
+    assert result.current_price == 1000.0
     assert result.scenarios["base"].target_pe == 7.0
     assert result.scenarios["bear"].target_pe == 7.0
     assert result.scenarios["bull"].target_pe == 7.0
@@ -855,6 +858,7 @@ def test_p3_zero_and_negative_price_guarded(monkeypatch):
         result = engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", price, make_forecast()
         )
+        assert result.current_price is None
         assert result.scenarios["base"].forward_pe is None
         assert result.margin_of_safety_pct is None
         # Upside cannot be computed without a valid price, so the
@@ -1016,7 +1020,7 @@ def _assert_all_p5_outputs_finite_or_none(result):
 def test_p5_nonfinite_price_yields_null_outputs(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()
-    for price in (float("nan"), float("inf"), -float("inf"), None):
+    for price in (float("nan"), float("inf"), -float("inf"), None, 0.0, -100.0):
         result = engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", price, make_forecast()
         )
@@ -1119,6 +1123,7 @@ def test_p5_numeric_values_outside_float_range_are_guarded():
     )
     assert bad_price.scenarios["base"].forward_pe is None
     assert bad_price.scenarios["base"].upside_downside_pct is None
+    assert bad_price.margin_of_safety_pct is None
     assert bad_price.valuation_status == "INSUFFICIENT_DATA"
     assert bad_price.current_price is None
     _assert_all_p5_outputs_finite_or_none(bad_price)

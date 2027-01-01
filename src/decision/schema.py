@@ -28,6 +28,8 @@ class FinalDecisionResult:
     market_trend_state: str = "INSUFFICIENT_DATA"
     market_momentum_state: str = "INSUFFICIENT_DATA"
     relative_strength_state: str = "INSUFFICIENT_DATA"
+    relative_strength_industry: str = "INSUFFICIENT_DATA"
+    relative_strength_market: str = "INSUFFICIENT_DATA"
     liquidity_state: str = "INSUFFICIENT_DATA"
     fx_regime: Optional[str] = None
     fx_company_impact: Optional[str] = None

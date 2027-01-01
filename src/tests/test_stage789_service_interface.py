@@ -95,6 +95,8 @@ def _market(company_id, trend="UPTREND", momentum="POSITIVE", liquidity="NORMAL"
         trend_state=trend,
         momentum_state=momentum,
         liquidity_state=liquidity,
+        relative_strength_industry="INDUSTRY_OUTPERFORMING",
+        relative_strength_market="MARKET_UNDERPERFORMING",
         market_data_quality=quality,
     )
 
@@ -171,6 +173,7 @@ def test_real_service_path_preserves_stage5_eps_and_market_provenance(db):
     assert all(scenario.target_pe is None for scenario in valuation.scenarios.values())
     assert [valuation.scenarios[name].eps_forecast for name in ("bear", "base", "bull")] == [150.0, 180.0, 210.0]
     assert valuation.current_price == 1000.0
+    assert valuation.market_price_jalali_date == (1405, 2, 10)
     observation = valuation.metadata["market_price_observation"]
     assert observation["calendar"] == "JALALI"
     assert observation["as_of_jalali_date"] == AS_OF
@@ -189,6 +192,11 @@ def test_real_service_path_preserves_stage5_eps_and_market_provenance(db):
     assert decision.period_id == PERIOD_ID
     assert decision.valuation_status == valuation.valuation_status
     assert decision.market_trend_state == "UPTREND"
+    assert decision.relative_strength_state == "INSUFFICIENT_DATA"
+    assert decision.relative_strength_industry == "INDUSTRY_OUTPERFORMING"
+    assert decision.relative_strength_market == "MARKET_UNDERPERFORMING"
+    assert decision.evidence_summary["relative_strength_industry"] == "INDUSTRY_OUTPERFORMING"
+    assert decision.evidence_summary["relative_strength_market"] == "MARKET_UNDERPERFORMING"
     assert decision.metadata["upstream_recalculation"] is False
     assert decision.metadata["market_score_used"] is False
 

@@ -254,8 +254,11 @@ def test_ranking_contract_has_no_new_score():
 
 
 def test_dashboard_contract_carries_required_fields():
+    market = make_market()
+    market.relative_strength_industry = "INDUSTRY_OUTPERFORMING"
+    market.relative_strength_market = "MARKET_UNDERPERFORMING"
     result = DecisionEngine().make_decision(
-        1, 10, make_fundamental(80), make_valuation("ATTRACTIVE"), make_market(),
+        1, 10, make_fundamental(80), make_valuation("ATTRACTIVE"), market,
         forecast_reliability_score=80, trend_state="IMPROVING", forecast_direction="POSITIVE",
         fx_context={
             "fx_regime": "RISING",
@@ -278,6 +281,10 @@ def test_dashboard_contract_carries_required_fields():
     assert result.market_trend_state == "UPTREND"
     assert result.market_momentum_state == "POSITIVE"
     assert result.relative_strength_state == "INSUFFICIENT_DATA"
+    assert result.relative_strength_industry == "INDUSTRY_OUTPERFORMING"
+    assert result.relative_strength_market == "MARKET_UNDERPERFORMING"
+    assert result.evidence_summary["relative_strength_industry"] == "INDUSTRY_OUTPERFORMING"
+    assert result.evidence_summary["relative_strength_market"] == "MARKET_UNDERPERFORMING"
     assert result.liquidity_state == "NORMAL"
     assert result.fx_regime == "RISING"
     assert result.fx_company_impact == "POSITIVE"

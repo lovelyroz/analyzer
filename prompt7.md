@@ -1,344 +1,202 @@
-# Stage 7 — Next Execution Prompt
-## S7-CONTINUATION-2027-01-01 — Delta Gate Review and Conditional Progress
+# Stage 7 — Independent Implementation Wave 2
+
+**Wave ID:** `S7-INDEPENDENT-IMPLEMENTATION-WAVE-2`
+
+**Execution type:** Real code implementation plus regression-test changes. This is not a report-only prompt.
+
+**Objective:** Advance the independently verifiable parts of Stage 7 and the Stage 7→9 handoff without waiting for the Historical P/E Owner Implementation Packet. This wave must use only contracts already present in the code and `07_Stage7_Valuation.md`; it must not invent EPS/TTM, market availability, PIT, OA1.5, or OD-05 semantics.
+
+**Mandatory report:** Update `stage7/STAGE7_REMAINING_WORK.md` at the end with every task result, changed file, owner test command, evidence, and limitation.
+
+---
 
 ## Agent block
 
-### 1. مأموریت
+### 1. Execution rules
 
-تو ایجنت ادامهٔ Stage 7 پروژهٔ `analyzer` هستی. این prompt **ادامهٔ مستقیم** اجرای ثبت‌شده در `stage7/STAGE7_AGENT_EXECUTION_REPORT_2027-01-01.md` است.
+You are the implementation agent for Stage 7 in the `analyzer` repository. This prompt intentionally contains multiple independent tasks. When a task is supported by an existing code/spec contract, implement it and add or update regression tests.
 
-هدف این اجرا تکرار auditهای S4، S5، S5-FU یا گزارش قبلی نیست. باید فقط بررسی کنی آیا **پس از گزارش اجرای 2027-01-01** یکی از موارد زیر واقعاً جدید و قابل‌اتکا فراهم شده است یا نه:
+This wave does **not** implement Historical Forward P/E, EPS/TTM, OA1.5, market publication/availability provenance, parameter vintages, calibration, or a production coordinator. Those areas require separate approved contracts and must remain fail-closed.
 
-1. تصمیم رسمی مالک برای OD-01، OD-02، OD-03 یا OD-05؛
-2. artifact واقعی و source-linked برای EPS/TTM، market availability، parameter vintage، calibration یا benchmark provenance؛
-3. تغییر کد یا تستی که یک Task dependency-cleared را واقعاً آمادهٔ ادامه کرده باشد؛
-4. نتیجهٔ تست جدید مالک که یک Acceptance Criterion مشخص را با scope کامل همان معیار اثبات کند.
+Required order:
 
-اگر هیچ شاهد جدیدی وجود ندارد، اجرای صحیح این prompt عبارت است از **delta gate report و توقف fail-closed**؛ نه تکرار تحلیل قبلی و نه پیاده‌سازی حدسی.
+`Task 1 → Task 2 → Task 3 → Task 4 → Task 5`
 
-Stage 7 فقط طبق `07_Stage7_Valuation.md` و AMENDMENT-OA1 بررسی شود. Stage 7 نباید Buy/Sell/Hold، تحلیل تکنیکال، Forecast جدید یا persistence خروجی تحلیلی ایجاد کند.
+If one task has an ambiguous contract, stop only that task and continue independent tasks. Do not block the entire wave because Historical P/E remains blocked.
 
-### 2. baseline قطعی این اجرا
+### 2. Required initial files
 
-گزارش قبلی در 2027-01-01 این baseline را ثبت کرده است و باید تا زمان وجود شاهد خلاف آن معتبر فرض شود:
-
-- Stage 7 همچنان `OPEN` است.
-- `029 · S7-T007` برابر `PARTIAL (4/8)` است.
-- `030 · S7-T008` برابر `PARTIAL (6/8)` است.
-- `038 · S7-PLAN-004` برابر `PARTIAL (4/5)` است.
-- `021` برابر `OPEN` است.
-- `022`, `023`, `024`, `027`, `052` برابر `BLOCKED` هستند.
-- `020`, `032`, `033`, `036` برابر `BLOCKED` هستند.
-- `034`, `035`, `037`, `039`, `043` و معیارهای خروج `040–047` هنوز بسته نشده‌اند.
-- OD-01، OD-02، OD-03 و OD-05 هنوز از نظر رسمی pending/blocked هستند.
-- نتیجهٔ مالک برای دو scope متمرکز ثبت شده است، اما Agent آن‌ها را اجرا نکرده و full suite، authentic PIT و production E2E از آن‌ها استنتاج نمی‌شود:
-  - Stage 7/9: `183 passed in 5.04s`
-  - Market/Forecast: `429 passed in 7.04s`
-- هیچ production coordinator واقعی تا Stage 9، قرارداد approved EPS/TTM، market availability timestamps، evidence contract مصوب، authentic parameter vintage یا calibration artifact در baseline اثبات نشده است.
-
-این baseline را بدون شاهد تازه تغییر نده و هیچ status رسمی Master Packet را خودت تغییر نده.
-
-### 3. فایل‌های اولیهٔ الزامی
-
-قبل از هر نتیجه‌گیری، فقط این فایل‌ها را بخوان:
+Read these files before editing:
 
 1. `WORKFLOW_RULES.md`
-2. `index.md`
-3. `stage7/STAGE7_MASTER_WORKING_PACKET.md`
-4. `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
-5. `stage7/STAGE7_WAVE_REPORT.md`
-6. `stage7/STAGE7_PROMPT_PREPARATION_REPORT.md`
-7. `stage7/STAGE7_NEXT_EXECUTION_PROMPT.md`
-8. `stage7/STAGE7_AGENT_EXECUTION_REPORT_2027-01-01.md`
-9. `stage7/STAGE7_NEXT_EXECUTION_PROMPT_2027-01-01.md`
-10. `07_Stage7_Valuation.md`
-11. `src/valuation/engine.py`
-12. `src/valuation/service.py`
-13. `src/valuation/schema.py`
-14. `src/valuation/models.py`
-15. `src/valuation/parameters.py`
-16. `src/forecast/schema.py`
-17. `src/forecast/queries.py`
-18. `src/forecast/canonical_adapter.py`
-19. `src/forecast/service.py`
-20. `src/market/service.py`
-21. `src/ingestion/market/queries.py`
-22. `src/models/market.py`
-23. `src/models/canonical.py`
-24. `src/models/normalized.py`
-25. `src/models/report.py`
-26. `src/decision/service.py`
-27. `src/decision/engine.py`
-28. `src/api/app.py`
-29. `src/ui/application.py`
-30. `src/core/database.py`
-31. `src/tests/test_stage7_valuation.py`
-32. `src/tests/test_stage789_service_interface.py`
-33. `src/tests/test_stage8_market_service.py`
-34. `src/tests/test_stage5_forecast.py`
-35. `src/tests/test_stage6_production_pipeline.py`
-36. `src/tests/test_stage9_decision.py`
+2. `stage7/STAGE7_MASTER_WORKING_PACKET.md`
+3. `stage7/STAGE7_REMAINING_WORK.md`
+4. `stage7/STAGE7_IMPLEMENTATION_PROMPT_WAVE2.md`
+5. `07_Stage7_Valuation.md`
+6. `src/valuation/schema.py`
+7. `src/valuation/engine.py`
+8. `src/valuation/service.py`
+9. `src/decision/schema.py`
+10. `src/decision/engine.py`
+11. `src/market/schema.py`
+12. `src/tests/test_stage7_valuation.py`
+13. `src/tests/test_stage789_service_interface.py`
+14. `src/tests/test_stage9_decision.py`
 
-فایل‌های زیر در baseline موجود نیستند یا مرجع active محسوب نمی‌شوند و نباید با حدس بازسازی شوند:
+Open another file only when a specific task requires it. Before reading it, record its exact path and the technical reason in `stage7/STAGE7_REMAINING_WORK.md` under `Implementation-input notice`.
 
-- `stage7/STAGE7_S0_DISCOVERY_REPORT_V1.md` موجود نیست.
-- `temp.md` خالی است.
-- `reply.md` گزارش active Stage 7 نیست.
+### 3. Prohibitions
 
-اگر مالک همراه این prompt artifact، decision یا report جدیدی ارائه کرده است، آن مسیرها را **ابتدا در گزارش خود با notice جداگانه** فهرست کن و دلیل فنی نیاز به هرکدام را بنویس؛ سپس آن‌ها را بخوان. فایل جدید بدون notice باز نشود.
+- Do not modify `WORKFLOW_RULES.md`.
+- Do not modify `stage7/STAGE7_MASTER_WORKING_PACKET.md`; only ChatGPT changes official task status.
+- Do not modify `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md` or `stage7/STAGE7_WAVE_REPORT.md`.
+- Do not run migrations, inspect or operate an operational database, call a provider, or persist analytical output.
+- Do not run Git commands, create branches, commit, push, merge, or open a PR.
+- Do not run tests. Add or update tests and provide the exact owner command instead.
+- Do not invent Historical P/E, EPS/TTM, OA1.5, or market-availability semantics.
+- Do not invent precedence or aggregation semantics for `relative_strength_state`. If no canonical aggregate exists, keep it fail-closed and preserve both actual dimensions separately.
+- Never call an unexecuted test PASS.
 
-### 4. محدودیت‌های قطعی
+---
 
-- `WORKFLOW_RULES.md` را تغییر نده.
-- `stage7/STAGE7_MASTER_WORKING_PACKET.md` را تغییر نده؛ status رسمی فقط توسط ChatGPT تغییر می‌کند.
-- `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md` و `stage7/STAGE7_WAVE_REPORT.md` را تغییر نده؛ این اجرا فقط گزارش designated خودش را تولید می‌کند.
-- فقط فایل گزارش خروجی تعیین‌شده در بخش 10 مجاز به ایجاد/تغییر است، مگر اینکه یک Task واقعاً dependency-cleared شده باشد و تغییر کد/تست آن Task با شواهد جدید مجاز شده باشد.
-- هیچ migration، schema deployment، seed، backup/restore، operational database access/write یا database inspection انجام نده.
-- هیچ درخواست زنده‌ای به market provider ارسال نکن.
-- هیچ Git command، branch، commit، push، merge یا PR انجام نده.
-- هیچ تغییر محلی کاربر را overwrite، reset، restore یا clean نکن.
-- تست اجرا نکن و test loop اجرا نکن. نتایج تست قبلی را فقط به‌عنوان owner-reported evidence با scope دقیق گزارش کن.
-- نتیجهٔ تست اجرا‌نشده را PASS ننام.
-- هیچ output تحلیلی Forecast، Valuation یا Decision را persist نکن.
-- هیچ mapping، EPS semantics، TTM formula، timestamp، availability، parameter date، threshold، route، permission یا consumer را حدس نزن.
-- از synthetic fixture، hash تنها، observation date، ingestion time، policy document یا numeric Genesis برای ادعای authenticity/PIT/calibration استفاده نکن.
+## Task 1 — Add a typed Jalali market-observation date to Stage 7 output
 
-### 5. اصل delta-only
+**Goal:** OA1.6 requires the actual selected market-observation date to be available in the output. The date currently exists only in `metadata["market_price_observation"]`.
 
-برای هر ادعا، آن را در یکی از این طبقه‌ها قرار بده:
+**Required changes:**
 
-- `NEW_OWNER_DECISION`
-- `NEW_AUTHENTIC_ARTIFACT`
-- `NEW_CODE_OR_TEST_CHANGE`
-- `OWNER_TEST_RESULT_ONLY`
-- `NO_NEW_EVIDENCE`
-- `HISTORICAL_OR_DUPLICATE_EVIDENCE`
+1. Add an explicit typed field to `src/valuation/schema.py` for the selected observation date:
+   - suggested name: `market_price_jalali_date`;
+   - type: `Optional[Tuple[int, int, int]]` or the existing `JalaliDate` alias;
+   - it must contain the selected observation date, not the analysis date.
+2. Populate it in `src/valuation/service.py` from `observation.source_jalali_date`.
+3. Do not convert the Jalali date to Gregorian and do not guess a value for the existing `market_price_date` field.
+4. Preserve the existing metadata and stale-price alert behavior.
+5. Add or update regression tests for same-day, stale-date, and no-price behavior.
 
-شواهدی که قبلاً در گزارش 2027-01-01 یا Wave Report ثبت شده‌اند، progress جدید محسوب نمی‌شوند؛ مگر اینکه artifact تازه، نتیجهٔ جدید با scope متمایز، یا تغییر قابل‌اثباتی در قرارداد فراهم شده باشد.
+**Acceptance:**
 
-نتیجهٔ تست owner-reported فقط همان فایل‌ها، فرمان و زمان گزارش‌شده را اثبات می‌کند. دو نتیجهٔ 183 و 429 را دوباره به‌عنوان اجرای جدید حساب نکن.
+- The selected Jalali observation date is readable from a typed output field.
+- The analysis date and selected observation date remain distinct.
+- A stale price still emits its explicit alert.
+- Missing price remains fail-closed.
+- No publication/availability PIT claim is added.
 
-### 6. Taskهای این prompt
+---
 
-در گزارش نهایی دقیقاً از همین شماره و نام Taskها استفاده کن و برای هر Task یکی از `DONE`، `PARTIAL`، `NOT DONE` یا `BLOCKED` را با شاهد اعلام کن. اگر Task به دلیل نبود ورودی اجرا نشد، آن را `BLOCKED` یا `NOT DONE` اعلام کن؛ هرگز صرفاً به‌خاطر audit گزارشی `DONE` نکن.
+## Task 2 — Preserve both relative-strength dimensions from Stage 8 to Stage 9
 
-#### Task 1 — Delta checkpoint and evidence classification (`G0`; report-only)
+**Goal:** `MarketSignalResult` has `relative_strength_industry` and `relative_strength_market`, but the decision boundary currently reads a non-existent aggregate field and loses the two actual values.
 
-1. گزارش قبلی را baseline قرار بده.
-2. فقط evidence موجود بعد از آن گزارش یا evidenceای که در گزارش قبلی وجود نداشته بررسی کن.
-3. تصمیم، artifact، code/test delta و owner test result را جدا classify کن.
-4. تعیین کن آیا یک Task واقعاً dependency-cleared شده است یا نه.
-5. اگر هیچ gate جدیدی باز نشده، صریحاً اجرای implementation را متوقف کن.
+**Required changes:**
 
-**Acceptance:** جدول زیر در گزارش تکمیل شود:
+1. Add typed fields to `src/decision/schema.py`:
+   - `relative_strength_industry`;
+   - `relative_strength_market`.
+2. In `src/decision/engine.py`, read both fields directly from `MarketSignalResult` and preserve them in `FinalDecisionResult` and the appropriate `evidence_summary`/metadata.
+3. Do not remove the legacy `relative_strength_state` field.
+4. Do not invent an aggregate or precedence rule. Keep the legacy aggregate fail-closed (`INSUFFICIENT_DATA`) unless the existing contract already supplies a canonical value.
+5. Do not change BUY/SELL/HOLD or confidence logic in this task; this is lossless propagation only.
 
-`Evidence item → category → affected Task/AC → authenticity → new progress? → disposition`
+**Acceptance:**
 
-اگر نتیجه `NO_NEW_EVIDENCE` است، هیچ Task اجرایی در این نوبت شروع نشود.
+- Both actual values reach the decision result independently.
+- `evidence_summary` exposes them separately.
+- No new financial aggregate or precedence rule is invented.
+- A regression proves industry and market values are not mixed or overwritten.
+- Existing decision semantics remain unchanged.
 
-#### Task 2 — Owner-input gate matrix (`023 · S7-T014 / OD-01`, `052 · S7-T024 / OD-02`, `029 · S7-T007 / OD-03`, `OD-05`)
+---
 
-فقط ورودی‌های جدید را در چهار گیت زیر بررسی کن:
+## Task 3 — Complete valuation output-integrity regression coverage
 
-##### OD-01 / Task 023 — EPS identity, period and TTM
+**Goal:** Pin the existing sanitized `current_price` behavior so the output contract cannot disagree with the internal calculation inputs.
 
-بررسی کن آیا mapping approved و source-linked برای این ابعاد ارائه شده است:
+**Required changes:**
 
-- attributable/consolidated؛
-- basic/diluted؛
-- per-share unit و scale؛
-- `INSTANT/DURATION`؛
-- `YTD/STANDALONE` و interval کامل؛
-- report/version/publication و audit/restatement؛
-- as-of و comparative selection؛
-- reported TTM یا derivation contract با numerator و weighted-average-share denominator.
+1. Pin a valid finite price in `ValuationResult.current_price`.
+2. Cover zero, negative, NaN, Infinity, and out-of-range prices.
+3. Prove invalid prices produce `None` for `forward_pe` and margin and do not leak the raw invalid price into the output.
+4. If production behavior is already correct, do not change production code unnecessarily; close only the regression gap.
 
-A41 و `metric_code='EPS'` بدون approval کافی نیستند. اگر هر جزء مفقود است، gate باز نشده است.
+**Acceptance:**
 
-##### OD-02 / Task 052 — Market temporal provenance
+- A valid finite price is preserved.
+- Invalid prices fail closed in `current_price`, Forward P/E, and margin.
+- Fair value remains independent of price according to the existing contract.
+- No Target P/E or Historical P/E is manufactured from a fixture.
 
-بررسی کن آیا برای observationهای واقعی این موارد وجود دارد:
+---
 
-- source identity؛
-- version/revision؛
-- observation identity/date؛
-- first-recorded، publication و availability timestampهای مستقل؛
-- correction/duplicate semantics؛
-- runtime data path سازگار با همین evidence.
+## Task 4 — Add real service-handoff regression coverage for this wave
 
-`MarketDailyCorrection.recorded_at` یا Jalali trade date را availability اصلی فرض نکن.
+**Goal:** Ensure Tasks 1 and 2 are covered through real service/engine boundaries, without claiming production E2E.
 
-##### OD-03 / Task 029 — Evidence acceptance
+**Required changes:**
 
-بررسی کن آیا مالک قرارداد رسمی و artifactهای واقعی برای این موارد داده است:
+1. Exercise the real `calculate_valuation_as_of_jalali` path for the typed Jalali date.
+2. Exercise the real `calculate_decision_as_of_jalali` path or `DecisionEngine.make_decision` for both relative-strength dimensions.
+3. Do not monkeypatch the calculation path except in tests explicitly isolating a contract boundary.
+4. Make the test name/docstring explicit that this is a library/service handoff regression, not a production coordinator or E2E test.
 
-- immutable source reference/fingerprint؛
-- version/revision identity؛
-- effective interval؛
-- first-recorded/publication/availability timestamps؛
-- approval/reason برای retroactive dating؛
-- authentic historical parameter vintages؛
-- calibration/validation با input fingerprint، method/version، output، reviewer و threshold مصوب؛
-- benchmark P/E source/version/company/period/observation linkage.
+**Acceptance:**
 
-`effective_from` تایپی، synthetic date، hash تنها یا policy متناظر با evidence واقعی نیست.
+- Tests read the new fields from real service/engine results.
+- The stale-date alert and both relative-strength dimensions survive the handoff.
+- No fake coordinator or test-only production route is created.
 
-##### OD-05 — Path A approval
+---
 
-بررسی کن آیا مالک رسماً این موارد را مشخص کرده است:
+## Task 5 — Owner handoff and execution report
 
-- مجوز product برای analysis endpoint؛
-- role/permission؛
-- request contract؛
-- component مالک Session و transaction؛
-- propagation company/period/cutoff؛
-- مقصد یا consumer واقعی Stage 9 result.
+Do not run tests. At the end:
 
-Path A فقط baseline فنی است؛ بدون این تصمیم‌ها coordinator ایجاد نشود.
-
-**Acceptance:** برای هر چهار گیت، `OPENED` یا `NOT OPENED` با مسیر artifact/decision، تاریخ، scope و missing items ثبت شود.
-
-#### Task 3 — Earliest dependency-cleared action
-
-بر اساس Task 1 و 2 فقط **اولین** Taskی را انتخاب کن که تمام dependencyهایش واقعاً باز شده است. انتخاب باید از این ترتیب پیروی کند:
-
-1. اگر OD-01 و OD-02 باز شده‌اند: `024 · S7-T015` برای candidate completeness/fallback.
-2. اگر OD-03 باز شده و artifactهای آن معتبرند: بخش مجاز `029 · S7-T007` برای runtime evidence/vintage/calibration.
-3. اگر Task 024 و source-backed historical provenance آماده‌اند: `022 · S7-T013`, `027 · S7-T018`, `030 · S7-T008` برای historical Forward P/E و active OA1 boundary.
-4. اگر OD-05 رسمی باز شده: `020`, `032`, `036`, `043` برای Path A.
-5. در غیر این صورت: `NO_DEPENDENCY_CLEARED_TASK` و توقف.
-
-Taskهای later را به‌خاطر وجود یک gate مستقل زودتر شروع نکن.
-
-**Acceptance:** انتخاب Task با dependency matrix و دلیل رد/قبول هر گزینه مستند شود.
-
-#### Task 4 — Conditional narrow implementation or audit
-
-این Task فقط وقتی اجرا شود که Task 3 یک Task dependency-cleared انتخاب کرده باشد.
-
-- فقط همان Task انتخاب‌شده را انجام بده.
-- قبل از تغییر، symbolهای دقیق و ACهای قابل‌اجرا را مشخص کن.
-- قرارداد جدیدی اختراع نکن؛ فقط قرارداد approved و artifact-backed را پیاده کن.
-- تغییر کد و تست فقط در فایل‌های همان Task باشد.
-- اگر حین اجرا معلوم شد evidence ناقص، متناقض یا غیرقابل‌اعتبارسنجی است، تغییر را متوقف و Task را BLOCKED گزارش کن.
-- برای historical P/E، numeric precomputed input را هرگز به‌عنوان fallback نگه ندار.
-- برای Path A، fake upstream result، placeholder route، UI-owned Session یا test-only coordinator قابل‌قبول نیست.
-
-**Acceptance:** برای هر تغییر، زنجیرهٔ زیر ثبت شود:
-
-`Task/AC → approved contract → source symbol → code change → regression test added → owner test command → remaining limitation`
-
-اگر Task 3 `NO_DEPENDENCY_CLEARED_TASK` بود، Task 4 باید `NOT DONE / BLOCKED` باشد و هیچ source/test file تغییر نکند.
-
-#### Task 5 — Owner verification handoff and Stage 7 disposition
-
-1. فقط فرمان‌های لازم برای فایل‌های واقعاً تغییرکرده را بده.
-2. تست‌های لازم را Agent اجرا نکند.
-3. owner-reported results قبلی را از نتایج موردنیاز تغییر جدید جدا نگه دار.
-4. status رسمی Taskها را تغییر نده.
-5. Stage 7 را فقط در صورت عبور از تمام exit criteria complete اعلام کن؛ در غیر این صورت `OPEN` نگه دار.
-6. برای هر معیار خروج `040–047` مشخص کن: `PASS WITH EVIDENCE`, `OPEN`, یا `BLOCKED`.
-
-**Acceptance:** گزارش owner handoff شامل command، scope، expected evidence، warning/skip interpretation و remaining blockers باشد.
-
-### 7. ترتیب اجرا
-
-ترتیب اجباری:
-
-`Task 1 → Task 2 → Task 3 → (Task 4 فقط در صورت بازشدن gate) → Task 5`
-
-Taskهای مستقل به‌صورت فرضی موازی نشوند؛ این prompt ابتدا delta و gate را تعیین می‌کند. اگر Task 1 یا Task 2 هیچ evidence جدیدی پیدا نکرد، Task 3 فقط `NO_DEPENDENCY_CLEARED_TASK` ثبت می‌کند و Task 4 اجرا نمی‌شود.
-
-### 8. تست‌های owner
-
-Agent نباید این فرمان‌ها را اجرا کند. فقط در صورت تغییر واقعی، فرمان متناسب را در گزارش تحویل بده:
-
-مرز Stage 7/9:
+1. Update `stage7/STAGE7_REMAINING_WORK.md` with the result of every task.
+2. Record each task as `IMPLEMENTED`, `PARTIAL`, `BLOCKED`, or `NOT DONE`.
+3. List changed files and symbols.
+4. Provide this exact owner command, unless the changed scope requires a more precise command:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest src\tests\test_stage7_valuation.py src\tests\test_stage789_service_interface.py -q
+.\.venv\Scripts\python.exe -m pytest src\tests\test_stage7_valuation.py src\tests\test_stage789_service_interface.py src\tests\test_stage9_decision.py -q
 ```
 
-مرز Market/Forecast در صورت تغییر آن‌ها:
+5. State the expected scope and limitations:
+   - this command does not prove source-backed Historical P/E, full PIT, production E2E, or Stage 7 closure;
+   - an unexecuted command is `NOT RUN`.
+6. Add a new row to the report's `Execution log`.
+7. Do not change official status in the Master Packet.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest src\tests\test_stage8_market_service.py src\tests\test_market_history_query.py src\tests\test_stage5_forecast.py src\tests\test_stage6_production_pipeline.py -q
-```
+### Wave definition of done
 
-برای تغییر مسیر واقعی application/API/UI، تست‌های دقیق تغییرکرده را نیز به فرمان اضافه کن؛ full suite را فقط در صورت مالکیت و آمادگی واقعی پیشنهاد بده:
+Report `IMPLEMENTED / OWNER_TEST_PENDING` only when:
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest src\tests -q
-```
+- Task 1 and Task 2 have real code changes;
+- Task 3 and Task 4 have appropriate regression coverage;
+- no speculative contract was introduced;
+- the designated report was updated;
+- the owner command is exact.
 
-گزارش owner باید تعداد دقیق pass/fail/skip، warningها، فرمان و scope را ارائه کند. نتیجهٔ اجرا‌نشده `NOT RUN` است.
+If one task is ambiguous, report that task as `BLOCKED` and continue independent tasks.
 
-### 9. قالب اجباری گزارش Agent
-
-گزارش را در فایل زیر تولید کن:
-
-`stage7/STAGE7_AGENT_EXECUTION_REPORT_NEXT_2027-01-01.md`
-
-ساختار گزارش باید دقیقاً شامل این بخش‌ها باشد:
-
-1. `Task 1 — Delta checkpoint and evidence classification`
-2. `Task 2 — Owner-input gate matrix`
-3. `Task 3 — Earliest dependency-cleared action`
-4. `Task 4 — Conditional narrow implementation or audit`
-5. `Task 5 — Owner verification handoff and Stage 7 disposition`
-6. `Evidence delta table`
-7. `Official status boundary`
-8. `Files changed`
-9. `Tests and commands`
-10. `Out-of-scope operations`
-
-برای هر Task این موارد الزامی است:
-
-- `Outcome`: `DONE`, `PARTIAL`, `NOT DONE` یا `BLOCKED`؛
-- status رسمی قبل/بعد؛
-- evidence جدید و category آن؛
-- فایل‌ها و symbolهای بررسی‌شده؛
-- ACهای اثبات‌شده و باز؛
-- تغییرات واقعی فایل؛
-- فرمان تست owner؛
-- blocker و owner input؛
-- محدودیت ادعا.
-
-در پایان صریحاً اعلام کن:
-
-- آیا gate جدیدی باز شد؛
-- آیا Task dependency-cleared پیدا شد؛
-- آیا کد یا تست تغییر کرد؛
-- Stage 7 همچنان `OPEN` است یا با evidence رسمی قابل بستن است؛
-- `WORKFLOW_RULES.md` و Master Packet تغییر نکرده‌اند؛
-- Agent هیچ test، migration، database operation، provider request یا Git operation انجام نداده است.
+---
 
 ## User block
 
-### فایل‌های لازم
-
-فایل‌های زیر را در اختیار Agent قرار بده:
+### Required files
 
 - `WORKFLOW_RULES.md`
-- `index.md`
 - `stage7/STAGE7_MASTER_WORKING_PACKET.md`
-- `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
-- `stage7/STAGE7_WAVE_REPORT.md`
-- `stage7/STAGE7_PROMPT_PREPARATION_REPORT.md`
-- `stage7/STAGE7_NEXT_EXECUTION_PROMPT.md`
-- `stage7/STAGE7_AGENT_EXECUTION_REPORT_2027-01-01.md`
-- `stage7/STAGE7_NEXT_EXECUTION_PROMPT_2027-01-01.md`
+- `stage7/STAGE7_REMAINING_WORK.md`
+- `stage7/STAGE7_IMPLEMENTATION_PROMPT_WAVE2.md`
 - `07_Stage7_Valuation.md`
-- فایل‌های صریح `src/valuation/`, `src/forecast/`, `src/market/`, `src/models/`, `src/decision/`, `src/api/`, `src/ui/` و `src/core/` که در Agent block آمده‌اند
-- تست‌های Stage 7، Stage 8، Stage 5، Stage 6 و Stage 9 که در Agent block آمده‌اند
-- هر artifact یا تصمیم جدید مالک، فقط در صورتی که واقعاً همراه prompt ارائه شده باشد
+- The valuation, decision, market, and test files listed in the Agent block
 
-### فهرست کارها
+### Task list
 
-1. فقط delta بعد از گزارش 2027-01-01 را بررسی و طبقه‌بندی کن.
-2. گیت‌های جدید OD-01، OD-02، OD-03 و OD-05 را با evidence واقعی تعیین کن.
-3. اولین Task dependency-cleared را انتخاب کن؛ اگر وجود ندارد، توقف fail-closed ثبت کن.
-4. فقط در صورت بازشدن واقعی gate، یک implementation یا audit محدود اجرا کن.
-5. فرمان‌های تست owner و disposition رسمی Stage 7 را گزارش کن.
+1. Propagate the actual Jalali market-observation date as a typed Valuation output field.
+2. Preserve both relative-strength dimensions from Stage 8 to Stage 9 without loss.
+3. Complete output-integrity regression coverage for valid and invalid prices.
+4. Add real service/engine handoff regression coverage without claiming production E2E.
+5. Do not run tests; provide the exact owner command and update the execution report.
 
-**نتیجهٔ مورد انتظار:** یک گزارش delta دقیق و evidence-bound در مسیر تعیین‌شده؛ بدون تکرار audit قبلی و بدون پیاده‌سازی حدسی. اگر هیچ ورودی جدیدی وجود ندارد، گزارش باید صریحاً `NO_NEW_EVIDENCE` و `NO_DEPENDENCY_CLEARED_TASK` را ثبت کند.
+**Expected result:** Several real, independently verifiable code and regression-test changes, without touching Historical P/E blockers or changing official Master Packet status.

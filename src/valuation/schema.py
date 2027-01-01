@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 
 @dataclass
@@ -30,6 +30,8 @@ class ValuationResult:
     calculation_timestamp: datetime
     valuation_date: Optional[datetime] = None
     market_price_date: Optional[datetime] = None
+    # Actual Jalali date of the selected market-price observation.
+    market_price_jalali_date: Optional[Tuple[int, int, int]] = None
     data_cutoff_datetime: Optional[datetime] = None
     target_pe_source: str = "INSUFFICIENT_DATA"
     historical_median_pe: Optional[float] = None

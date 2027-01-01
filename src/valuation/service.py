@@ -39,6 +39,7 @@ def calculate_valuation_as_of_jalali(
     reserved = {
         "company_id", "period_id", "industry_code", "current_price",
         "forecast_result", "valuation_date", "market_price_date",
+        "market_price_jalali_date",
     }
     conflicts = reserved.intersection(valuation_options)
     if conflicts:
@@ -81,4 +82,9 @@ def calculate_valuation_as_of_jalali(
         alerts.append(date_alert)
         market_observation["date_alert"] = date_alert
     metadata["market_price_observation"] = market_observation
-    return replace(result, metadata=metadata, alerts=sorted(set(alerts)))
+    return replace(
+        result,
+        market_price_jalali_date=observation.source_jalali_date,
+        metadata=metadata,
+        alerts=sorted(set(alerts)),
+    )

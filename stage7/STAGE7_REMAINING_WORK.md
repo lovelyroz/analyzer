@@ -41,7 +41,7 @@
 | reliability بدون تغییر P/E/Fair Value | `IMPLEMENTED` | `_valuation_confidence`; regressionهای Stage 7 | calibration و reliability تاریخی Stage 7 را ثابت نمی‌کند |
 | حذف Industry P/E از مسیر فعال | `IMPLEMENTED` | `_select_target_pe(None)` و `_benchmark_input_provenance` | same-company benchmark هنوز ساخته نشده است |
 | latest market price تا تاریخ جلالی | `IMPLEMENTED` | `src/ingestion/market/queries.py::select_market_price_as_of` | publication/availability PIT را ثابت نمی‌کند |
-| alert اختلاف تاریخ قیمت | `IMPLEMENTED` | `src/valuation/service.py::calculate_valuation_as_of_jalali` | `ValuationResult.market_price_date` پر نمی‌شود و تاریخ در metadata است |
+| تاریخ واقعی observation و alert اختلاف تاریخ | `IMPLEMENTED` | `ValuationResult.market_price_jalali_date`; `src/valuation/service.py::calculate_valuation_as_of_jalali` | فیلد Gregorian قدیمی `market_price_date` جدا و بدون حدس باقی می‌ماند؛ تاریخ جلالی typed و در metadata هم حفظ می‌شود |
 | رد precomputed P/E | `IMPLEMENTED` به‌عنوان guard | `UnsupportedHistoricalPEInputError` | مسیر raw-source جایگزین هنوز وجود ندارد |
 | validation ساختاری Historical P/E envelope | `IMPLEMENTED` به‌عنوان guard | `_validate_historical_pe_observation_envelopes` | envelope `valuation_eligible=False` و authenticated نیست |
 | parameter version registry | `PARTIAL` | `src/valuation/parameters.py` | vintage اصیل، evidence تاریخ و calibration موجود نیست |
@@ -342,8 +342,8 @@
 
 این موارد blocker اصلی Historical P/E نیستند، اما در مسیر production باید جداگانه بررسی شوند:
 
-1. `ValuationResult.market_price_date` در service مقداردهی نمی‌شود و تاریخ واقعی فقط در metadata باقی می‌ماند.
-2. `DecisionEngine` به `relative_strength_state` نگاه می‌کند، درحالی‌که `MarketSignalResult` فیلدهای `relative_strength_industry` و `relative_strength_market` دارد؛ propagation این داده در Stage 9 باید تعیین تکلیف شود.
+1. `ValuationResult.market_price_date` همچنان مقداردهی نمی‌شود؛ پس از S7-INDEPENDENT-IMPLEMENTATION-WAVE-2 تاریخ واقعی در `market_price_jalali_date` typed و در metadata حفظ می‌شود، بدون تبدیل Gregorian.
+2. مورد قبلی propagation در Stage 9 با S7-INDEPENDENT-IMPLEMENTATION-WAVE-2 رفع شد: دو فیلد `relative_strength_industry` و `relative_strength_market` جداگانه منتقل می‌شوند و `relative_strength_state` تا تصویب aggregate canonical، `INSUFFICIENT_DATA` باقی می‌ماند.
 3. برخی thresholdهای Stage 9 در constants خود `decision/engine.py` هستند و به Stage 7 parameter registry متصل نیستند؛ scope این مورد باید قبل از ادعای versioned production behavior روشن شود.
 4. تست `test_stage789_service_interface.py` صراحتاً handoff library را تست می‌کند، نه production E2E؛ نباید به‌عنوان E2E گزارش شود.
 
@@ -394,3 +394,380 @@ P0.1 EPS/TTM contract
 9. regression source-backed و final exit review.
 
 تا بسته‌شدن این موارد، `INSUFFICIENT_DATA` در Target P/E یک رفتار fail-closed است، نه نشانهٔ تکمیل valuation.
+
+---
+
+## 14. Independent implementation execution — S7-INDEPENDENT-FIX-001 — 2027-01-01
+
+### Scope and rationale
+
+این اصلاح مستقل از Owner Implementation Packet و از یک contract موجود در Stage 7 Spec استفاده می‌کند: `current_price` خروجی Valuation باید همان قیمت معتبر مورد استفاده در محاسبه باشد. کد قبل از اصلاح، قیمت نامعتبر را برای محاسبات داخلی به `None` تبدیل می‌کرد، اما در `ValuationResult.current_price` مقدار خام نامعتبر را دوباره قرار می‌داد؛ بنابراین output contract می‌توانست قیمت صفر/منفی/غیرمتناهی را گزارش کند، درحالی‌که P/E و margin آن را invalid می‌دانستند.
+
+### Changed files
+
+- `src/valuation/engine.py`
+  - `ValuationEngine.calculate_valuation`: خروجی `ValuationResult.current_price` اکنون از مقدار sanitized `price` استفاده می‌کند.
+- `src/tests/test_stage7_valuation.py`
+  - regressionهای قیمت صفر و منفی و non-finite اکنون صریحاً `current_price is None` را pin می‌کنند.
+
+### Acceptance chain
+
+`Stage 7 output contract §7/§69 → sanitized price in calculate_valuation → ValuationResult.current_price → regression assertions`
+
+این اصلاح Historical P/E، EPS/TTM، OA1.5 یا full PIT را پیاده نمی‌کند و blockerهای آن حوزه‌ها همچنان پابرجا هستند.
+
+### Test handoff
+
+Agent تست اجرا نکرد. مالک فرمان زیر را اجرا کرد:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest src\\tests\\test_stage7_valuation.py -q
+```
+
+**Owner result:** `177 passed in 4.28s`.
+
+این نتیجه فقط scope فایل `test_stage7_valuation.py` را پوشش می‌دهد؛ full suite، source-backed Historical Valuation، full PIT، production E2E یا Stage 7 closure را اثبات نمی‌کند.
+
+### Checklist reconciliation
+
+- P3.1 / source-backed regression: `[!] BLOCKED` باقی می‌ماند؛ regression مستقل و owner result این scope ثبت شد (`177 passed in 4.28s`)، اما source-backed Historical Valuation suite و پوشش کامل owner موجود نیست.
+- P3.2 / final Engine and Stage exit: `[!] BLOCKED` باقی می‌ماند؛ این اصلاح final review یا exit criteria را نمی‌بندد.
+- P1/P2 checklistها: بدون تغییر؛ blockerهای EPS/TTM، Market provenance، OD-03، OD-05 و Historical P/E باقی هستند.
+
+### Official status boundary
+
+- این اصلاح یک independent code fix است و status رسمی Master Packet را تغییر نمی‌دهد.
+- Stage 7 همچنان `OPEN` است.
+- `WORKFLOW_RULES.md` و `stage7/STAGE7_MASTER_WORKING_PACKET.md` تغییر نکرده‌اند.
+- تست اجرا نشده؛ migration، database operation، provider request و Git operation انجام نشده است.
+
+### Execution log
+
+| Date | Prompt ID | New evidence | Selected task | Outcome | Files changed | Tests | Blockers | Next action |
+|---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | `S7-INDEPENDENT-FIX-001` | contract موجود Stage 7 و defect قابل‌اثبات در output sanitization | P3.1 narrow regression / Engine output fix | `IMPLEMENTED / OWNER_VERIFIED` | `src/valuation/engine.py`, `src/tests/test_stage7_valuation.py`, همین report | Owner: `177 passed in 4.28s` | Historical P/E، EPS/TTM، OA1.5، PIT، OD-05 | اجرای source-backed work پس از فراهم‌شدن contractهای لازم |
+
+---
+
+## 8. Persistent progress checklist
+
+این checklist باید پس از هر اجرای prompt در همین فایل reconcile شود. تاریخچهٔ اجراها نباید overwrite شود.
+
+### Legend
+
+- `[ ]` — `NOT_STARTED / OPEN`
+- `[~]` — `PARTIAL`
+- `[x]` — `DONE` با evidence کامل و قابل‌بررسی
+- `[!]` — `BLOCKED` به‌علت dependency، تصمیم، قرارداد یا artifact مفقود
+- `[-]` — `CANCELLED / NOT_APPLICABLE` با دلیل ثبت‌شده
+
+### P0 — contracts and owner gates
+
+#### P0.1 / `023 · S7-T014` — EPS and TTM contract — **[!] BLOCKED**
+
+- [!] owner-approved EPS semantic identity: attributable/consolidated و basic/diluted
+- [!] approved unit, scale, temporal type و YTD/standalone interval
+- [!] source/report/version/publication/restatement/as-of lineage
+- [!] reported TTM یا derivation contract با numerator و weighted-average-share denominator
+- [ ] source-backed query/adapter برای factهای approved
+- [ ] owner verification command و result
+
+#### P0.2 / `052 · S7-T024` — Market temporal provenance — **[!] BLOCKED**
+
+- [!] source identity و version/revision contract
+- [!] observation identity و first-recorded/publication/availability timestamps
+- [!] correction/duplicate semantics
+- [ ] model/ingestion fields و runtime query سازگار
+- [ ] valuation historical selection بر اساس availability، نه فقط observation date
+- [ ] owner verification command و result
+
+#### P0.3 / `029 · S7-T007` — Evidence, parameter vintage and calibration — **[!] BLOCKED**
+
+- [!] approved evidence-acceptance contract
+- [!] authentic historical parameter vintages با source-linked timeline
+- [!] retroactive dating approval/reason
+- [!] reproducible calibration/validation artifact با input fingerprint، method/version، output، reviewer و threshold
+- [ ] runtime effective-date validation و anti-backdating
+- [ ] owner verification command و result
+
+#### P0.4 / `OD-05` — Product and orchestration approval — **[!] BLOCKED**
+
+- [!] product approval برای analysis endpoint
+- [!] role/permission و request contract
+- [!] Session/transaction owner
+- [!] company/period/cutoff propagation contract
+- [!] Stage 9 destination/consumer
+- [ ] formal decision recorded by owner
+
+### P1 — historical valuation implementation
+
+#### P1.2 / `023+024+027` — Raw Historical P/E calculation — **[!] BLOCKED**
+
+- [!] approved EPS and market temporal contracts
+- [ ] candidate enumeration from raw source observations
+- [ ] runtime TTM/Forward P/E derivation
+- [ ] rejection of independent numeric P/E input
+- [ ] company/period/version/cutoff compatibility checks
+- [ ] fail-closed missing-input report
+- [ ] source-backed regression and owner result
+
+#### P1.3 / `024 · S7-T015` — OA1.5 latest-complete selector/fallback — **[!] BLOCKED**
+
+- [!] calculation-specific completeness contract
+- [ ] latest complete and valid candidate selection
+- [ ] fallback to latest earlier complete candidate
+- [ ] incomplete-newer warning
+- [ ] exact missing-input list
+- [ ] no cross-company/cross-period/cross-version mixing
+- [ ] fallback regression and owner result
+
+#### P1.1 / `022 · S7-T013` — Same-company historical Forward P/E — **[!] BLOCKED**
+
+- [!] valid raw historical candidates and temporal provenance
+- [ ] current Forward P/E separated from historical Forward P/E series
+- [ ] supported median/statistics
+- [ ] same-company-only relative assessment
+- [ ] Target P/E integration without Industry fallback
+- [ ] provenance in output and owner regression
+
+### P2 — production path
+
+#### P2.1 / `020+032+036+043` — Production coordinator to Stage 9 — **[!] BLOCKED**
+
+- [!] OD-05 product and ownership approval
+- [ ] request-scoped shared Session
+- [ ] transaction lifecycle and error policy
+- [ ] real Stage 3 → 4 → 5 → 8 → 7 → 9 orchestration
+- [ ] identity/cutoff propagation
+- [ ] runtime-only output
+- [ ] production integration test and owner result
+
+#### P2.2 / `020+032+036+043` — API/UI consumer — **[!] BLOCKED**
+
+- [!] approved endpoint, permission and request contract
+- [ ] API route/schema
+- [ ] UI/dashboard consumer
+- [ ] fail-closed error presentation
+- [ ] no analytical-output persistence
+- [ ] consumer verification and owner result
+
+### P3 — regression and closure
+
+#### P3.1 / `021+037` — Source-backed regression and owner verification — **[!] BLOCKED**
+
+- [!] implementation scope complete
+- [ ] EPS/TTM source-backed tests
+- [ ] raw Historical P/E tests
+- [ ] OA1.5 fallback and missing-input tests
+- [ ] temporal provenance tests
+- [ ] coordinator/API/UI tests
+- [ ] owner reports exact pass/fail/skip/warning counts
+
+#### P3.2 / `033+034+038+039+040–047` — Final Engine and Stage exit — **[!] BLOCKED**
+
+- [!] P1 and P2 dependencies complete
+- [ ] final `src/valuation/engine.py` review
+- [ ] exit criteria `040–047` individually classified with evidence
+- [ ] final owner test evidence
+- [ ] no unresolved critical blocker without decision
+- [ ] Stage 7 closure decision by ChatGPT
+
+---
+
+## 9. Mandatory update protocol
+
+هر اجرای `STAGE7_PROGRESS_EXECUTION_PROMPT.md` باید این فایل را به‌روزرسانی کند؛ حتی اگر نتیجه فقط `NO_NEW_EVIDENCE` باشد.
+
+حداقل بخش‌های لازم برای هر execution update:
+
+1. `New-input notice`
+2. `Task 1 — Delta checkpoint`
+3. `Task 2 — Checklist reconciliation`
+4. `Task 3 — Dependency disposition`
+5. `Task 4 — Implementation/audit result`
+6. `Owner handoff`
+7. `Official status boundary`
+8. `Files changed`
+9. `Tests and out-of-scope operations`
+10. `Execution log`
+
+هیچ checklist item بدون مسیر evidence و توضیح limitation به `[x]` تبدیل نشود. وضعیت این checklist جایگزین status رسمی Master Packet نیست.
+
+## 10. Execution log
+
+| Date | Prompt ID | New evidence | Selected task | Outcome | Files changed | Tests | Blockers | Next action |
+|---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | `CODE-AUDIT-2027-01-01` | ممیزی مستقیم کد؛ owner decision یا artifact جدید ارائه نشد | هیچ task dependency-clearedی انتخاب نشد | `NO_NEW_EVIDENCE`; `NO_DEPENDENCY_CLEARED_TASK` | فقط همین report در آن ممیزی ساخته شد | `NOT RUN` | EPS/TTM، Market provenance، OD-03 و OD-05 | اجرای `S7-PROGRESS-CONTINUATION-V1` فقط پس از delta معتبر یا برای ثبت fail-closed جدید |
+
+## 11. Official status boundary
+
+- این report وضعیت رسمی Taskها را تغییر نمی‌دهد.
+- مرجع رسمی status و exit criteria همچنان `stage7/STAGE7_MASTER_WORKING_PACKET.md` است.
+- Stage 7 بر اساس ممیزی فعلی `OPEN` است.
+- هر prompt بعدی باید این report را update کند؛ report بدون execution log معتبر نیست.
+
+
+## 12. Execution update — S7-PROGRESS-CONTINUATION-V1 — 2027-01-01
+
+### New-input notice
+- تنها ورودی همراه این اجرا، فایل prompt7.md است: دستور اجرای همین checkpoint؛ تصمیم مالک، قرارداد مصوب یا artifact منبع‌اصیل جدید همراه آن ارائه نشد.
+- فایل‌های الزامی این prompt، از جمله stage7/STAGE7_PROGRESS_EXECUTION_PROMPT.md، برای اجرای دستور بازبینی شدند. ورودی اجرایی جدید محسوب نمی‌شوند و مدرک بازشدن gate نیستند.
+
+### Task 1 — Delta checkpoint
+- Baseline: آخرین ردیف Execution log پیش از این اجرا، CODE-AUDIT-2027-01-01 در بخش 10 همین گزارش.
+- نتیجه: NO_NEW_EVIDENCE.
+- فایل‌های source و test الزامی خوانده شدند؛ زمان تغییر ثبت‌شدهٔ آن‌ها حداکثر 2026-12-30 است و از checkpoint گزارش در 2027-01-01 12:30 UTC جدیدتر نیست. هیچ owner decision یا artifact جدیدی در ورودی این اجرا نبود.
+
+| Evidence item | Category | Affected checklist/task | Authenticity | New progress? | Disposition |
+|---|---|---|---|---|---|
+| prompt7.md همراه این اجرا | HISTORICAL_OR_DUPLICATE_EVIDENCE (دستور اجرا، نه تصمیم/مدرک فنی) | همهٔ checklistها؛ به‌تنهایی هیچ‌کدام | ورودی دستور قابل‌شناسایی؛ فاقد قرارداد یا دادهٔ منبع | خیر | برای اجرای workflow استفاده شد؛ gate باز نمی‌کند |
+| Owner decision یا artifact جدید | NO_NEW_EVIDENCE | P0.1–P3.2 | در این اجرا ارائه نشد | خیر | هیچ status یا sub-item تغییر نکرد |
+| Code/test delta پس از baseline | NO_NEW_EVIDENCE | P0.1–P3.2 | در فایل‌های الزامی delta تازه‌ای مشاهده نشد؛ timestampها همگی قدیمی‌تر از checkpoint هستند | خیر | هیچ source/test تغییری نکرد |
+
+### Current checklist
+وضعیت قبلی و فعلی checklist محلی این گزارش برای همهٔ موارد زیر یکسان است؛ هیچ sub-item با evidence این اجرا قابل تغییر نبود. این وضعیت‌ها جایگزین status رسمی Master Packet نیستند.
+
+| Checklist item | Previous | Current | Evidence/disposition |
+|---|---|---|---|
+| P0.1 / 023 · S7-T014 — EPS and TTM contract | [!] BLOCKED | [!] BLOCKED | قرارداد و mapping منبع‌پیوندخوردهٔ مالک ارائه نشد |
+| P0.2 / 052 · S7-T024 — Market temporal provenance | [!] BLOCKED | [!] BLOCKED | artifact واقعی publication/availability/first-recorded ارائه نشد |
+| P0.3 / 029 · S7-T007 — Evidence, parameter vintage and calibration | [!] BLOCKED | [!] BLOCKED | artifactهای vintage و calibration معتبر ارائه نشد؛ Master Packet مقدار رسمی 4/8 PARTIAL را نگه می‌دارد |
+| P0.4 / OD-05 — Product and orchestration approval | [!] BLOCKED | [!] BLOCKED | تصمیم رسمی permission/consumer/Session ownership ارائه نشد |
+| P1.2 / 023+024+027 — Raw Historical P/E calculation | [!] BLOCKED | [!] BLOCKED | وابستگی‌های EPS و market contract همچنان بازند |
+| P1.3 / 024 · S7-T015 — OA1.5 latest-complete selector and fallback | [!] BLOCKED | [!] BLOCKED | completeness و temporal pairing contract همچنان بازند |
+| P1.1 / 022 · S7-T013 — Same-company historical Forward P/E and Target P/E | [!] BLOCKED | [!] BLOCKED | candidate معتبر و provenance لازم فراهم نیست |
+| P2.1 / 020+032+036+043 — Production coordinator to Stage 9 | [!] BLOCKED | [!] BLOCKED | OD-05 و مسیر واقعی production بازند |
+| P2.2 / 020+032+036+043 — API/UI consumer | [!] BLOCKED | [!] BLOCKED | approval و coordinator وابسته فراهم نیستند |
+| P3.1 / 021+037 — Source-backed regression and owner verification | [!] BLOCKED | [!] BLOCKED | implementation وابسته و نتیجهٔ تست مالک موجود نیست |
+| P3.2 / 033+034+038+039+040–047 — Final Engine and Stage exit | [!] BLOCKED | [!] BLOCKED | dependencyهای P1/P2 و شواهد خروج تکمیل نشده‌اند |
+
+### Task 2 — Checklist reconciliation
+- Reconciliation انجام شد: همهٔ 11 مورد بدون تغییر باقی ماندند؛ هیچ status رسمی در Master Packet تغییر نکرد.
+- جزئیات و محدودیت‌های قبلی هر sub-item حفظ شد. شواهد قدیمی Master Packet و Wave Report به‌عنوان پیشرفت این اجرا حساب نشدند.
+
+### Task 3 — Dependency disposition
+- اولین گزینهٔ بررسی‌شده P0.1 است؛ قرارداد/تصمیم و artifact معتبر EPS/TTM در این اجرا فراهم نشد.
+- گزینه‌های بعدی نیز با evidence جدید باز نشدند. نتیجه: NO_DEPENDENCY_CLEARED_TASK؛ task انتخاب‌شده: هیچ‌کدام.
+
+### Task 4 — Implementation/audit result
+- اجرا نشد، چون Task 3 dependency-cleared task نداشت.
+- هیچ contract جدید، تغییر source/test یا فرمان owner test برای task جدید مجاز/لازم نشد.
+
+### Owner handoff
+برای بازکردن اولین gate، مالک باید قرارداد EPS/TTM و mapping مصوب به factهای واقعی را همراه source/report/version و lineage زمانی ارائه کند. برای gateهای بعدی، artifactهای market availability، evidence contract و vintage/calibration واقعی برای OD-03، و تصمیم رسمی OD-05 شامل permission، مالکیت Session/transaction و مقصد Stage 9 لازم‌اند. هیچ تست اجرا نشده است؛ فرمان owner برای scopeی که هنوز contract آن تصویب نشده تعیین نمی‌شود.
+
+### Official status boundary
+- gate جدیدی باز نشد؛ dependency-cleared task پیدا نشد؛ کد/تست تغییر نکرد.
+- Stage 7 همچنان OPEN است؛ evidence رسمی برای بستن Stage ارائه نشد.
+- Master Packet و WORKFLOW_RULES.md تغییر نکردند؛ status رسمی فقط در Master Packet تعیین می‌شود.
+
+### Files changed
+- فقط stage7/STAGE7_REMAINING_WORK.md برای ثبت نتیجهٔ همین اجرا.
+
+### Tests and out-of-scope operations
+- تست: NOT RUN، مطابق دستور؛ هیچ نتیجه‌ای PASS تلقی نشده است.
+- migration، اتصال/بازرسی database، درخواست به market provider و عملیات Git انجام نشد.
+- هیچ فایل source یا test تغییر نکرد.
+
+### Execution log
+| Date | Prompt ID | New evidence | Selected task | Outcome | Files changed | Tests | Blockers | Next action |
+|---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | S7-PROGRESS-CONTINUATION-V1 | NO_NEW_EVIDENCE | هیچ‌کدام — NO_DEPENDENCY_CLEARED_TASK | checklist بدون تغییر؛ بدون implementation | فقط همین report | NOT RUN | EPS/TTM؛ Market provenance؛ OD-03 evidence/vintage/calibration؛ OD-05 | پس از ارائهٔ قرارداد/artifact معتبر مالک، همین checkpoint را اجرا و اولین gate بازشده را بررسی کن |
+
+## 13. Implementation execution — S7-IMPLEMENTATION-WAVE-1 — 2027-01-01
+
+### Implementation-input notice
+- ورودی این اجرا `prompt7.md` بود. هیچ Owner Implementation Packet یا artifact همراهی که قراردادهای approved و source-linked EPS/TTM، market temporal provenance، completeness/fallback و evidence eligibility را تعریف کند ارائه نشد.
+- شواهد گزارش‌شده در این سند نیز کمبودهای پیشین را تأیید می‌کنند؛ گزارش‌ها و قراردادهای عمومی موجود جایگزین packet صریح و مصوب این اجرا نیستند.
+- گیت پیش از خواندن یا تغییر source/test بسته شد. مطابق prompt، به‌دلیل عدم مجوز implementation، فایل‌های پیاده‌سازی لازم برای شروع کدنویسی بررسی نشدند.
+
+### Implementation gate result
+**`BLOCKED / NO_IMPLEMENTATION`** — پیش‌شرط قطعی Owner Implementation Packet کامل نیست. هیچ کد یا تستی تغییر نکرد.
+
+موارد مشخصِ مفقود یا تأییدنشده در packet:
+- **EPS/TTM:** تصمیم attributable/consolidated و basic/diluted؛ metric identity و mapping به fact واقعی؛ unit/scale؛ INSTANT/DURATION؛ YTD/STANDALONE و interval؛ report/version/publication/restatement lineage؛ as-of/comparative selection؛ reported TTM یا formula با numerator و weighted-average-share denominator؛ semantics مربوط به missing/null/estimated/rejected.
+- **Market temporal:** source identity و version/revision؛ observation identity/date؛ first-recorded، publication و availability مستقل با field/runtime source؛ correction/duplicate semantics؛ و منع صریح استنتاج availability از trade/observation date یا ingestion time.
+- **Candidate/completeness:** تعریف دقیق valid/complete، required inputs، compatibility key، ترتیب latest، fallback، واژگان دقیق missing-input، warning codeهای مصوب و رفتار fail-closed.
+- **Evidence/eligibility:** immutable reference/fingerprint، version/revision، effective interval، temporal linkage، authenticity/eligibility rules و جداسازی اعتبار ساختاری از احراز اصالت و eligibility.
+
+### Task status and checklist reconciliation
+وضعیت قبل و بعد برای همهٔ Taskهای این prompt بدون تغییر است؛ هیچ checklistی با حدس تکمیل نشد.
+
+| Task | Before | After | Checklist delta / evidence | Limitation |
+|---|---|---|---|---|
+| Task 1 — source contract boundary | BLOCKED | BLOCKED | بدون تغییر؛ packet و field-to-source mapping تأییدشده ارائه نشد | اعتبار ساختاری به‌تنهایی authenticity یا eligibility را اثبات نمی‌کند |
+| Task 2 — raw Historical EPS/TTM and P/E | BLOCKED | BLOCKED | بدون تغییر؛ قرارداد EPS/TTM و market temporal منبع‌پیوندخورده موجود نیست | محاسبه یا pairing معتبر از ورودی‌های فعلی قابل استنتاج نیست |
+| Task 3 — OA1.5 selection/fallback | BLOCKED | BLOCKED | بدون تغییر؛ completeness، ordering، fallback، missing vocabulary و warning code مصوب ارائه نشد | هیچ رفتار selector یا کد هشدار حدس زده نمی‌شود |
+| Task 4 — same-company Forward P/E and Target P/E | BLOCKED | BLOCKED | بدون تغییر؛ زنجیرهٔ تاریخی واجد شرایط و evidence eligibility موجود نیست | Target P/E و assessment باید fail-closed بمانند؛ Industry ورودی جایگزین نیست |
+| Task 5 — owner test handoff | NOT STARTED | NOT STARTED | تستی اضافه یا اجرا نشد چون implementation مجاز نشد | فرمان تستِ تغییرات این اجرا وجود ندارد؛ `NOT RUN` به معنی PASS نیست |
+| Task 6 — implementation report | PENDING | COMPLETE (report update only) | همین نتیجه و محدودیت‌ها در گزارش و execution log ثبت شد | به‌روزرسانی گزارش gate را باز نمی‌کند و status رسمی را عوض نمی‌کند |
+
+### Files changed
+- فقط `stage7/STAGE7_REMAINING_WORK.md`، برای ثبت outcome اجباری این اجرا.
+- هیچ فایل source یا test تغییر نکرد.
+
+### Tests added and owner commands
+- تست جدیدی اضافه نشد و هیچ تستی اجرا نشد (`NOT RUN`).
+- چون implementation انجام نشد، فرمان owner برای کد تغییرکرده‌ای وجود ندارد. پس از ارائه و تصویب packet، فرمان باید دقیقاً بر اساس فایل‌های واقعی تغییرکرده تعیین شود.
+- هیچ خروجی warning/missing-input از runtime تولید نشده؛ واژگان و codeهای آن منتظر قرارداد مصوب هستند.
+- هر fixture احتمالی آینده فقط رفتار کد را می‌سنجد و به‌تنهایی authenticity یا point-in-time evidence را اثبات نمی‌کند.
+
+### Owner handoff
+برای بازکردن گیت، Owner Implementation Packet کامل و source-linked را همراه همین اجرا ارائه کند: قرارداد EPS/TTM و mapping واقعی، قرارداد زمانی Market با timestampهای مستقل و correction semantics، قواعد completeness/ordering/fallback و vocabulary مصوب، و قرارداد evidence/authenticity/eligibility. پس از آن implementation و regressionها قابل انجام‌اند؛ مالک باید فرمان‌های scope‌دار تست را اجرا کند و نتیجهٔ واقعی را گزارش دهد.
+
+### Official status boundary
+- نتیجهٔ این اجرا فقط `BLOCKED / NO_IMPLEMENTATION` است؛ هیچ Task رسمی بسته یا بازنشانی نشد.
+- `stage7/STAGE7_MASTER_WORKING_PACKET.md` و `WORKFLOW_RULES.md` تغییر نکردند. مرجع status رسمی همچنان Master Packet است.
+- Stage 7 همچنان `OPEN` است؛ این گزارش execution status رسمی را تعیین نمی‌کند.
+
+### Execution log
+| Date | Prompt ID | New evidence | Selected task | Outcome | Files changed | Tests | Blockers | Next action |
+|---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | `S7-IMPLEMENTATION-WAVE-1` | فقط prompt7.md؛ Owner Implementation Packet یا artifact مصوب همراه اجرا ارائه نشد | Taskهای 1–4 اجرا نشدند؛ Task 6 گزارش را ثبت کرد | `BLOCKED / NO_IMPLEMENTATION` | فقط همین report | `NOT RUN`; تستی اضافه نشد | قراردادهای کامل EPS/TTM، Market temporal، candidate/completeness و evidence/eligibility | پس از ارائهٔ packet کامل و source-linked، گیت را دوباره ارزیابی و implementation مجاز را انجام بده |
+
+## 15. Implementation execution — S7-INDEPENDENT-IMPLEMENTATION-WAVE-2 — 2027-01-01
+
+### Implementation-input notice
+- فایل‌های الزامی prompt7.md پیش از تغییر خوانده شدند.
+- یک فایل خارج از فهرست اولیه نیز بررسی شد: `src/decision/service.py`؛ دلیل فنی: تعیین مرز واقعی `calculate_decision_as_of_jalali` برای regression handoff در Task 4 و اطمینان از اینکه تست مسیر library/service موجود را پوشش می‌دهد، نه coordinator تولیدی.
+
+### Task outcomes (before → after)
+| Task | Before | After | Evidence |
+|---|---|---|---|
+| Task 1 — Typed Jalali market-price date | تاریخ observation فقط در metadata بود | `IMPLEMENTED` | `ValuationResult.market_price_jalali_date` از `observation.source_jalali_date` پر می‌شود؛ تست‌های same-day، stale-date و مسیر واقعی service آن را pin می‌کنند؛ no-price همچنان exception/fail-closed است. |
+| Task 2 — Preserve relative-strength dimensions | دو مقدار Stage 8 به Stage 9 منتقل نمی‌شدند؛ legacy state از فیلد ناموجود خوانده می‌شد | `IMPLEMENTED` | هر دو مقدار مستقل در schema و `evidence_summary` حفظ می‌شوند؛ `relative_strength_state` به `INSUFFICIENT_DATA` باقی می‌ماند و هیچ aggregate یا precedence جدیدی ساخته نشده است. |
+| Task 3 — Valuation output integrity regression | sanitized `current_price` در کد بود؛ assertionهای خروجی برای همهٔ حالت‌های لازم کامل نبودند | `IMPLEMENTED` | تست valid price مقدار دقیق `1000.0` را pin می‌کند؛ صفر، منفی، NaN، Infinity و out-of-range خروجی price/P-E/margin را fail-closed نگه می‌دارند و fair value مستقل از price در تست مجاز باقی می‌ماند. |
+| Task 4 — Real service-handoff regression | مسیر library/service واقعی موجود بود اما fieldهای تازه را بررسی نمی‌کرد | `IMPLEMENTED` | `test_real_service_path_preserves_stage5_eps_and_market_provenance` مسیر واقعی DB-backed Stage 7 → Stage 9 را برای تاریخ typed، alert stale و دو dimension جداگانه می‌خواند؛ این تست production coordinator یا E2E را اثبات نمی‌کند. |
+| Task 5 — Owner handoff and execution report | گزارش این موج وجود نداشت | `OWNER_TEST_PENDING` | این بخش و ردیف Execution log اضافه شدند؛ فرمان مالک ثبت شد؛ اجرای آن باقی است (`NOT RUN`). |
+
+### Changed files and symbols
+- `src/valuation/schema.py` — `ValuationResult.market_price_jalali_date: Optional[Tuple[int, int, int]]`.
+- `src/valuation/service.py` — انتقال `observation.source_jalali_date` به field typed و جلوگیری از override آن از optionهای caller.
+- `src/decision/schema.py` — فیلدهای `relative_strength_industry` و `relative_strength_market`.
+- `src/decision/engine.py` — انتقال مستقیم دو مقدار و ثبت جداگانه در `evidence_summary`؛ legacy aggregate همچنان fail-closed است.
+- `src/tests/test_stage7_valuation.py` — regression تاریخ مشاهده و output integrity قیمت.
+- `src/tests/test_stage789_service_interface.py` — regression handoff واقعی service/engine و حفظ مستقل دو مقدار.
+- `src/tests/test_stage9_decision.py` — regression schema/engine برای دو مقدار متفاوت و legacy fail-closed.
+- `stage7/STAGE7_REMAINING_WORK.md` — همین گزارش و Execution log.
+
+### Owner test handoff and limits
+فرمان دقیق مالک:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest src\tests\test_stage7_valuation.py src\tests\test_stage789_service_interface.py src\tests\test_stage9_decision.py -q
+```
+
+**نتیجهٔ مالک:** `NOT RUN`.
+
+این نتیجه فقط سه فایل تست فهرست‌شده را پوشش می‌دهد و source-backed Historical P/E، full PIT، production E2E یا بسته‌شدن Stage 7 را اثبات نمی‌کند. Historical P/E، EPS/TTM، OA1.5، Market availability و coordinator تولیدی خارج از این موج مانده‌اند.
+
+### Status boundary
+- outcome موج: `IMPLEMENTED / OWNER_TEST_PENDING`؛ Taskهای 1 تا 5 در scope همین موج پیاده شدند ؛ فرمان مالک مشخص است و هنوز اجرا نشده (`NOT RUN`).
+- متن یافتهٔ قبلی در بخش 4، فقدان propagation را برای baseline ثبت می‌کند؛ تغییر این موج آن یافته را برطرف کرده است.
+- `WORKFLOW_RULES.md` و `stage7/STAGE7_MASTER_WORKING_PACKET.md` تغییر نکردند. این گزارش status رسمی Master Packet را تغییر نمی‌دهد و Stage 7 همچنان OPEN است.
+- تست اجرا، migration، database inspection/operation، provider request و Git operation انجام نشد.
+
+### Execution log
+| Date | Prompt ID | New evidence | Selected task | Outcome | Files changed | Tests | Blockers | Next action |
+|---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | `S7-INDEPENDENT-IMPLEMENTATION-WAVE-2` | contractهای موجود OA1.6 و Market/Decision schema و مسیر library/service | Tasks 1–5 | `IMPLEMENTED / OWNER_TEST_PENDING` | schema/service/engine و سه test file؛ همین report | Owner: `NOT RUN` | Historical P/E، EPS/TTM، OA1.5، full PIT، production coordinator/E2E | اجرای موج مستقل بعدی بدون تغییر status رسمی Master Packet |

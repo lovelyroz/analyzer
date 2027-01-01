@@ -79,7 +79,10 @@ class DecisionEngine:
         market_trend = (market_result.trend_state or market_result.trend_alignment or "INSUFFICIENT_DATA").upper()
         market_momentum = (market_result.momentum_state or "INSUFFICIENT_DATA").upper()
         market_liquidity = (market_result.liquidity_state or "INSUFFICIENT_DATA").upper()
-        relative_strength = (getattr(market_result, "relative_strength_state", None) or "INSUFFICIENT_DATA").upper()
+        # No aggregate/precedence contract exists for the two dimensions.
+        relative_strength = "INSUFFICIENT_DATA"
+        relative_strength_industry = market_result.relative_strength_industry or "INSUFFICIENT_DATA"
+        relative_strength_market = market_result.relative_strength_market or "INSUFFICIENT_DATA"
 
         if fundamental_state == "STRONG":
             pros.append(f"Fundamental quality is strong ({fund_score})")
@@ -294,6 +297,8 @@ class DecisionEngine:
             market_trend_state=market_trend,
             market_momentum_state=market_momentum,
             relative_strength_state=relative_strength,
+            relative_strength_industry=relative_strength_industry,
+            relative_strength_market=relative_strength_market,
             liquidity_state=market_liquidity,
             fx_regime=fx.get("fx_regime"),
             fx_company_impact=fx.get("fx_company_impact"),
@@ -315,6 +320,8 @@ class DecisionEngine:
                 "market_trend": market_trend,
                 "market_momentum": market_momentum,
                 "relative_strength": relative_strength,
+                "relative_strength_industry": relative_strength_industry,
+                "relative_strength_market": relative_strength_market,
                 "market_regime": market_result.market_regime,
                 "forecast_quality": forecast_quality or "UNKNOWN",
             },
