@@ -13,12 +13,13 @@ from sqlalchemy.orm import Session
 from src.api.dependencies import get_db, require_permission
 from src.api.schemas import (
     MarketExtractionRequest,
+    MarketExtractionCsvSaveRequest,
     MarketExtractionRunResponse,
     MarketExtractionSymbolResponse,
 )
 from src.authentication import AuthenticatedPrincipal
 from src.ingestion.market.acquisition import acquire_industry
-from src.ingestion.market.export import record_industry_csv_export
+from src.ingestion.market.export import record_industry_csv_export, finalize_industry_csv_export
 from src.models.entity import Company, Industry
 from src.models.market_extraction import (
     MarketExtractionReviewItem,
@@ -175,3 +176,24 @@ def list_market_extraction_review_queue(
         }
         for row in rows
     ]
+
+
+@router.post("/runs/{run_id}/csv-save", response_model=MarketExtractionRunResponse)
+def finalize_market_extraction_csv_save(
+    run_id: int,
+    payload: MarketExtractionCsvSaveRequest,
+    session: Session = Depends(get_db),
+    _principal: AuthenticatedPrincipal = Depends(require_permission("market.correction")),
+) -> MarketExtractionRunResponse:
+    try:
+        finalize_industry_csv_export(session, run_id, saved=payload.saved)
+    except ValueError as exc:
+        session.rollback()
+        code = str(exc)
+        status_code = 404 if code == "MARKET_EXTRACTION_RUN_NOT_FOUND" else 409
+        raise HTTPException(status_code=status_code, detail=code) from exc
+    except Exception as exc:
+        log_api_failure("market_extraction.finalize_csv_save", exc, exc_traceback=exc.__traceback__)
+        session.rollback()
+        raise HTTPException(status_code=500, detail="MARKET_EXTRACTION_CSV_SAVE_FINALIZATION_FAILED") from exc
+    return _run_response(session, run_id)
