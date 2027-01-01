@@ -268,6 +268,7 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
             safe_name = f"industry_{industry['industry_id']}"
         filename = f"{safe_name}_price_history.csv"
         temporary_path = None
+        file_saved = False
         try:
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8-sig", newline="",
                     delete=False, dir=output_dir, prefix=f".{filename}.", suffix=".tmp") as handle:
@@ -281,21 +282,31 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
                 f"فایل زیر از قبل وجود دارد:\n{final_path}\n\nآیا با جایگزینی آن موافق هستید؟",
                 parent=root,
             ):
-                api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=False)
                 Path(temporary_path).unlink(missing_ok=True)
+                temporary_path = None
+                api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=False)
                 return
             os.replace(temporary_path, final_path)
             temporary_path = None
+            file_saved = True
             api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=True)
         except (OSError, ApiClientError) as exc:
             if temporary_path:
                 Path(temporary_path).unlink(missing_ok=True)
-            try:
-                api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=False)
-            except ApiClientError as finalize_exc:
-                log_ui_failure("market_extraction.finalize_csv_save", finalize_exc)
+            if not file_saved:
+                try:
+                    api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=False)
+                except ApiClientError as finalize_exc:
+                    log_ui_failure("market_extraction.finalize_csv_save", finalize_exc)
             log_ui_failure("market_extraction.save_csv", exc)
-            messagebox.showerror("خطا در ذخیره CSV", str(exc), parent=root)
+            if file_saved:
+                messagebox.showerror(
+                    "فایل ذخیره شد؛ ثبت وضعیت ناموفق بود",
+                    f"فایل در مسیر زیر ذخیره شده است، اما تأیید وضعیت در دیتابیس انجام نشد:\n{final_path}\n\n{exc}",
+                    parent=root,
+                )
+            else:
+                messagebox.showerror("خطا در ذخیره CSV", str(exc), parent=root)
             return
 
         message = (
