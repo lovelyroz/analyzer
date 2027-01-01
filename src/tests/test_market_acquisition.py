@@ -7,6 +7,7 @@ from src.core.database import Base
 from src.ingestion.market.acquisition import acquire_industry, extraction_end_date
 from src.ingestion.market.tsetmc_provider import StrictSymbolResult
 from src.models.entity import Company, Industry
+from src.models.market import MarketDaily
 from src.models.market_extraction import (
     MarketIndustryExtractionState,
     MarketSymbolExtractionState,
@@ -24,6 +25,7 @@ def test_industry_acquisition_uses_symbol_progress_and_only_active_companies():
         tables=[
             Industry.__table__,
             Company.__table__,
+            MarketDaily.__table__,
             MarketIndustryExtractionState.__table__,
             MarketSymbolExtractionState.__table__,
         ],
@@ -91,6 +93,7 @@ def test_successful_provider_interval_does_not_require_calendar_day_coverage():
         engine,
         tables=[
             Industry.__table__, Company.__table__,
+            MarketDaily.__table__,
             MarketIndustryExtractionState.__table__,
             MarketSymbolExtractionState.__table__,
         ],
@@ -136,6 +139,7 @@ def test_industry_acquisition_does_not_call_provider_when_symbol_is_up_to_date()
         tables=[
             Industry.__table__,
             Company.__table__,
+            MarketDaily.__table__,
             MarketIndustryExtractionState.__table__,
             MarketSymbolExtractionState.__table__,
         ],
@@ -180,6 +184,7 @@ def test_provider_exception_is_safely_converted_to_provider_error():
         engine,
         tables=[
             Industry.__table__, Company.__table__,
+            MarketDaily.__table__,
             MarketIndustryExtractionState.__table__,
             MarketSymbolExtractionState.__table__,
         ],
