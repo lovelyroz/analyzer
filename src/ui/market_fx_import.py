@@ -36,6 +36,10 @@ def register_market_fx_import_menu_action(
         command=lambda: _run_market_extraction(root, api_client),
     )
     extraction_menu.add_command(
+        label="دانلود قیمت روزانه یک سهم به CSV",
+        command=lambda: _download_single_stock_csv(root),
+    )
+    extraction_menu.add_command(
         label="مشاهده صف بازبینی استخراج",
         command=lambda: _show_market_extraction_review_queue(root, api_client),
     )
@@ -287,3 +291,147 @@ def _show_market_extraction_review_queue(root: tk.Misc, api_client: ApiClient) -
         ),
         parent=root,
     )
+
+
+def _parse_jalali_date_text(value: str) -> tuple[int, int, int]:
+    """Parse and validate a YYYY-MM-DD Jalali date using the shared calendar contract."""
+    from src.core.jalali import validate_jalali_date
+
+    parts = value.strip().split("-")
+    if len(parts) != 3 or any(
+        len(part) != width or not part.isascii() or not part.isdigit()
+        for part, width in zip(parts, (4, 2, 2))
+    ):
+        raise ValueError("قالب تاریخ باید YYYY-MM-DD باشد.")
+    try:
+        return validate_jalali_date(tuple(int(part) for part in parts), label="تاریخ")
+    except ValueError as exc:
+        raise ValueError("تاریخ شمسی واردشده معتبر نیست.") from exc
+
+
+def _download_single_stock_csv(root: tk.Misc) -> None:
+    """Download one symbol's daily history directly to a user-selected CSV; no DB writes."""
+    ticker = simpledialog.askstring(
+        "دانلود قیمت روزانه سهم",
+        "نماد سهم را وارد کنید:",
+        parent=root,
+    )
+    if ticker is None:
+        return
+    ticker = ticker.strip()
+    if not ticker:
+        messagebox.showerror("نماد نامعتبر", "نماد سهم نباید خالی باشد.", parent=root)
+        return
+
+    start_date = simpledialog.askstring(
+        "تاریخ شروع",
+        "تاریخ شروع شمسی را به شکل YYYY-MM-DD وارد کنید:",
+        initialvalue="1404-01-01",
+        parent=root,
+    )
+    if start_date is None:
+        return
+    end_date = simpledialog.askstring(
+        "تاریخ پایان",
+        "تاریخ پایان شمسی را به شکل YYYY-MM-DD وارد کنید:",
+        initialvalue="1405-09-27",
+        parent=root,
+    )
+    if end_date is None:
+        return
+
+    start_date, end_date = start_date.strip(), end_date.strip()
+    try:
+        start_components = _parse_jalali_date_text(start_date)
+        end_components = _parse_jalali_date_text(end_date)
+    except ValueError as exc:
+        messagebox.showerror("تاریخ نامعتبر", str(exc), parent=root)
+        return
+    if start_components > end_components:
+        messagebox.showerror(
+            "بازه نامعتبر", "تاریخ شروع نباید بعد از تاریخ پایان باشد.", parent=root
+        )
+        return
+
+    output_path = filedialog.asksaveasfilename(
+        parent=root,
+        title="محل ذخیره فایل قیمت سهم",
+        initialfile=f"{ticker}_price_history.csv",
+        defaultextension=".csv",
+        filetypes=[("CSV", "*.csv")],
+    )
+    if not output_path:
+        return
+
+    if not messagebox.askyesno(
+        "تأیید دانلود",
+        f"قیمت روزانه نماد «{ticker}» از {start_date} تا {end_date} دریافت و در مسیر زیر ذخیره شود؟\n\n"
+        f"{output_path}\n\nاین عملیات فقط فایل CSV تولید می‌کند و هیچ تغییری در دیتابیس نمی‌دهد.",
+        parent=root,
+    ):
+        return
+
+    progress = tk.Toplevel(root)
+    progress.title("دانلود قیمت روزانه سهم")
+    progress.transient(root)
+    progress.resizable(False, False)
+    tk.Label(
+        progress,
+        text=f"در حال دریافت تاریخچه قیمت نماد «{ticker}»...",
+        padx=24,
+        pady=20,
+    ).pack()
+    progress.protocol("WM_DELETE_WINDOW", lambda: None)
+    progress.grab_set()
+
+    completed: queue.Queue = queue.Queue()
+
+    def perform_download() -> None:
+        try:
+            import finpy_tse as fpy
+
+            frame = fpy.Get_Price_History(
+                stock=ticker,
+                start_date=start_date,
+                end_date=end_date,
+                ignore_date=False,
+                adjust_price=False,
+                show_weekday=False,
+                double_date=False,
+            )
+            if frame is None or not hasattr(frame, "empty"):
+                raise ValueError("پاسخ Provider معتبر نیست.")
+            if frame.empty:
+                raise ValueError("Provider برای این نماد و بازه زمانی داده‌ای برنگرداند.")
+            output = frame.reset_index()
+            output.to_csv(output_path, index=False, encoding="utf-8-sig")
+            completed.put(("success", len(output)))
+        except Exception as exc:
+            completed.put(("error", f"{type(exc).__name__}: {exc}"))
+
+    def poll_download() -> None:
+        try:
+            status, result = completed.get_nowait()
+        except queue.Empty:
+            if progress.winfo_exists():
+                root.after(200, poll_download)
+            return
+        if progress.winfo_exists():
+            progress.grab_release()
+            progress.destroy()
+        if status == "success":
+            messagebox.showinfo(
+                "دانلود کامل شد",
+                f"نماد: {ticker}\nبازه: {start_date} تا {end_date}\n"
+                f"تعداد ردیف: {result}\nفایل: {output_path}",
+                parent=root,
+            )
+        else:
+            messagebox.showerror(
+                "خطا در دانلود قیمت سهم",
+                f"فایل خروجی تولید نشد.\n{result}",
+                parent=root,
+            )
+
+    threading.Thread(target=perform_download, daemon=True).start()
+    root.after(200, poll_download)
