@@ -771,3 +771,43 @@ Agent تست اجرا نکرد. مالک فرمان زیر را اجرا کرد:
 | Date | Prompt ID | New evidence | Selected task | Outcome | Files changed | Tests | Blockers | Next action |
 |---|---|---|---|---|---|---|---|---|
 | 2027-01-01 | `S7-INDEPENDENT-IMPLEMENTATION-WAVE-2` | contractهای موجود OA1.6 و Market/Decision schema و مسیر library/service | Tasks 1–5 | `IMPLEMENTED / OWNER_TEST_PENDING` | schema/service/engine و سه test file؛ همین report | Owner: `NOT RUN` | Historical P/E، EPS/TTM، OA1.5، full PIT، production coordinator/E2E | اجرای موج مستقل بعدی بدون تغییر status رسمی Master Packet |
+
+## 16. Implementation execution - S7-INDEPENDENT-IMPLEMENTATION-WAVE-3 - 2027-01-01
+
+### Implementation-input notice
+- All required files named by prompt7.md were reviewed before implementation.
+- No files outside the required input list were opened for this wave.
+
+### Task outcomes
+| Task | Result | Changed symbols and evidence | Limitation |
+|---|---|---|---|
+| Task 1 - Enforce Jalali as-of identity | IMPLEMENTED | `src/decision/service.py`: `calculate_decision_as_of_jalali` now compares the request tuple with `MarketSignalResult.as_of_date` before Stage 7; its ValueError reports both values. `src/tests/test_stage9_decision.py`: matching orchestration remains covered and mismatched date is rejected while Stage 7 is patched to fail if reached. | Tests are unexecuted. |
+| Task 2 - Propagate selected observation date | IMPLEMENTED | `src/decision/schema.py`: added optional `market_price_jalali_date: Optional[Tuple[int, int, int]]`. `src/decision/engine.py`: copies it from `ValuationResult`. Tests cover same-day and stale-date results; Gregorian `market_price_date` is untouched. | No availability or full-PIT claim. |
+| Task 3 - Preserve market observation evidence | IMPLEMENTED | `src/decision/engine.py`: deep-copies `market_price_observation` into `FinalDecisionResult.metadata["valuation_market_price_observation"]`. `src/tests/test_stage789_service_interface.py` verifies the real service handoff preserves analysis date, selected source date, source, row id, exact stale alert, typed date, and detached values. `src/tests/test_stage9_decision.py` covers nested mutation isolation. | Preserves existing metadata only; adds no temporal interpretation. |
+| Task 4 - Owner handoff and execution report | IMPLEMENTED | This report records every task, changed files/symbols, evidence, limitations, and the owner command below. | Owner command remains NOT RUN. |
+
+### Changed files and symbols
+- `src/decision/service.py` - request/market Jalali as-of identity guard.
+- `src/decision/schema.py` - `FinalDecisionResult.market_price_jalali_date`.
+- `src/decision/engine.py` - date propagation and detached namespaced observation metadata.
+- `src/tests/test_stage9_decision.py` - date-match/mismatch and metadata-copy regressions.
+- `src/tests/test_stage789_service_interface.py` - real stale-date and same-day handoff regressions.
+- `stage7/STAGE7_REMAINING_WORK.md` - this execution report and log row.
+
+### Owner test command
+```powershell
+.\.venv\Scripts\python.exe -m pytest src\tests\test_stage7_valuation.py src\tests\test_stage789_service_interface.py src\tests\test_stage9_decision.py -q
+```
+
+Owner result: `NOT RUN` (as required by prompt7.md). This command does not prove source-backed Historical P/E, full PIT, production E2E, or Stage 7 closure. No unexecuted test is reported as PASS.
+
+### Scope and status boundary
+- No Historical P/E, EPS/TTM, OA1.5, market availability provenance, or production coordinator semantics were added.
+- Recommendation, confidence, and relative-strength aggregation behavior were not changed.
+- `WORKFLOW_RULES.md` and `stage7/STAGE7_MASTER_WORKING_PACKET.md` were not changed; official Stage 7 status is untouched.
+- No migration, database operation, provider call, or Git operation was performed.
+
+### Execution log
+| Date | Prompt ID | New evidence | Selected task | Outcome | Files changed | Tests | Blockers | Next action |
+|---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | `S7-INDEPENDENT-IMPLEMENTATION-WAVE-3` | Jalali identity guard, typed date propagation, copied Stage 7 observation metadata and regressions added | Tasks 1-4 | `IMPLEMENTED / OWNER_TEST_PENDING` | decision service/schema/engine, two test files, this report | Owner command: `NOT RUN` | None within this wave; Historical P/E/full PIT/production E2E out of scope | Owner runs the exact command above and reports actual result |

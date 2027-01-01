@@ -195,10 +195,35 @@ def test_real_service_path_preserves_stage5_eps_and_market_provenance(db):
     assert decision.relative_strength_state == "INSUFFICIENT_DATA"
     assert decision.relative_strength_industry == "INDUSTRY_OUTPERFORMING"
     assert decision.relative_strength_market == "MARKET_UNDERPERFORMING"
+    assert decision.market_price_jalali_date == (1405, 2, 10)
+    decision_observation = decision.metadata["valuation_market_price_observation"]
+    assert decision_observation == observation
+    assert decision_observation["source_jalali_date"] == (1405, 2, 10)
+    assert decision_observation["as_of_jalali_date"] == AS_OF
+    assert decision_observation["source"] == "CSV_PROVIDER"
+    assert decision_observation["market_data_id"] == observation["market_data_id"]
+    assert decision_observation["date_alert"] == observation["date_alert"]
+    observation["source"] = "MUTATED_AFTER_HANDOFF"
+    assert decision_observation["source"] == "CSV_PROVIDER"
     assert decision.evidence_summary["relative_strength_industry"] == "INDUSTRY_OUTPERFORMING"
     assert decision.evidence_summary["relative_strength_market"] == "MARKET_UNDERPERFORMING"
     assert decision.metadata["upstream_recalculation"] is False
     assert decision.metadata["market_score_used"] is False
+
+
+def test_real_service_path_preserves_same_day_market_price_date(db):
+    session, company_id = db
+    session.add(_price_row(company_id, AS_OF, "1000.00"))
+    session.flush()
+
+    result = _run(session, company_id)
+
+    assert result.valuation.market_price_jalali_date == AS_OF
+    assert result.decision.market_price_jalali_date == AS_OF
+    observation = result.decision.metadata["valuation_market_price_observation"]
+    assert observation["as_of_jalali_date"] == AS_OF
+    assert observation["source_jalali_date"] == AS_OF
+    assert "date_alert" not in observation
 
 
 def test_stage7_to_stage9_rejects_legacy_historical_pe_values(db):

@@ -1,3 +1,4 @@
+from copy import deepcopy
 from datetime import datetime, timezone
 from src.core.service_operation_logging import service_operation
 from typing import Dict, List, Optional
@@ -277,6 +278,28 @@ class DecisionEngine:
         decision_change_date = calculation_timestamp if decision_change == "CHANGED" else None
         expected_upside = valuation_result.metadata.get("expected_upside", valuation_result.margin_of_safety_pct)
         usd_relative_context = fx.get("usd_relative_valuation_context")
+        decision_metadata = {
+            "architecture": "RULE_BASED_EVIDENCE_INTEGRATION",
+            "market_score_used": False,
+            "position_sizing_used": False,
+            "upstream_recalculation": False,
+            "fundamental_dominance": True,
+            "double_counting_control": "FAMILY_LEVEL",
+            "forecast_reliability_affects_confidence_only": True,
+            "hysteresis_enabled": True,
+            "hysteresis_applied": hysteresis_applied,
+            "hysteresis_reason": hysteresis_reason,
+            "hysteresis_parameters": {
+                "entry_confidence": ENTRY_CONFIDENCE,
+                "exit_confidence": EXIT_CONFIDENCE,
+            },
+            "previous_decision_confidence_supplied": previous_decision_confidence is not None,
+            "decision_history_persistence": "UPSTREAM_CALLER_SUPPLIED_PREVIOUS_DECISION",
+            "ranking_score_created": False,
+        }
+        market_observation = valuation_result.metadata.get("market_price_observation")
+        if market_observation is not None:
+            decision_metadata["valuation_market_price_observation"] = deepcopy(market_observation)
 
         result = FinalDecisionResult(
             company_id=company_id,
@@ -340,25 +363,8 @@ class DecisionEngine:
             model_version=MODEL_VERSION,
             contract_version=CONTRACT_VERSION,
             data_cutoff_datetime=cutoff,
+            market_price_jalali_date=valuation_result.market_price_jalali_date,
             data_quality=data_quality,
-            metadata={
-                "architecture": "RULE_BASED_EVIDENCE_INTEGRATION",
-                "market_score_used": False,
-                "position_sizing_used": False,
-                "upstream_recalculation": False,
-                "fundamental_dominance": True,
-                "double_counting_control": "FAMILY_LEVEL",
-                "forecast_reliability_affects_confidence_only": True,
-                "hysteresis_enabled": True,
-                "hysteresis_applied": hysteresis_applied,
-                "hysteresis_reason": hysteresis_reason,
-                "hysteresis_parameters": {
-                    "entry_confidence": ENTRY_CONFIDENCE,
-                    "exit_confidence": EXIT_CONFIDENCE,
-                },
-                "previous_decision_confidence_supplied": previous_decision_confidence is not None,
-                "decision_history_persistence": "UPSTREAM_CALLER_SUPPLIED_PREVIOUS_DECISION",
-                "ranking_score_created": False,
-            },
+            metadata=decision_metadata,
         )
         return result

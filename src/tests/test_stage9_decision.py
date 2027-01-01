@@ -70,8 +70,24 @@ def test_strong_buy_requires_aligned_families():
     assert result.decision_confidence >= 75
 
 
+def test_decision_market_observation_metadata_is_detached_from_valuation():
+    valuation = make_valuation()
+    valuation.metadata["market_price_observation"] = {
+        "source_jalali_date": (1405, 2, 10),
+        "details": {"source": "CSV_PROVIDER"},
+    }
+    result = DecisionEngine().make_decision(
+        1, 10, make_fundamental(85), valuation, make_market()
+    )
+
+    valuation.metadata["market_price_observation"]["details"]["source"] = "MUTATED"
+    copied = result.metadata["valuation_market_price_observation"]
+    assert copied["details"]["source"] == "CSV_PROVIDER"
+
+
 def test_jalali_orchestration_passes_stage7_result_to_stage9(monkeypatch):
     valuation = make_valuation()
+    valuation.market_price_jalali_date = (1405, 2, 11)
     stage7_calls = []
 
     def calculate_valuation(*args, **kwargs):
@@ -106,6 +122,7 @@ def test_jalali_orchestration_passes_stage7_result_to_stage9(monkeypatch):
     assert result.valuation is valuation
     assert received["valuation"] is valuation
     assert result.decision.valuation_status == valuation.valuation_status
+    assert result.decision.market_price_jalali_date == (1405, 2, 11)
     assert len(stage7_calls) == 1
     assert stage7_calls[0][0] == (None, 1, 10, forecast, (1405, 2, 11))
     assert result.decision.metadata["market_score_used"] is False
@@ -131,6 +148,13 @@ def test_jalali_orchestration_rejects_mismatched_fundamental_and_market_identity
     with pytest.raises(ValueError, match="market result company_id"):
         decision_service.calculate_decision_as_of_jalali(
             None, forecast, (1405, 2, 11), make_fundamental(85), wrong_company_market
+        )
+
+    wrong_date_market = make_market()
+    wrong_date_market.as_of_date = (1405, 2, 10)
+    with pytest.raises(ValueError, match=r"request=\(1405, 2, 11\).*market_result=\(1405, 2, 10\)"):
+        decision_service.calculate_decision_as_of_jalali(
+            None, forecast, (1405, 2, 11), make_fundamental(85), wrong_date_market
         )
 
 

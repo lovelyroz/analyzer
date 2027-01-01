@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 
 @dataclass
@@ -58,6 +58,8 @@ class FinalDecisionResult:
     model_version: str = "STAGE9_V1"
     contract_version: str = "DECISION_CONTRACT_V1"
     data_cutoff_datetime: Optional[datetime] = None
+    # Selected Stage 7 market observation date in the Jalali calendar.
+    market_price_jalali_date: Optional[Tuple[int, int, int]] = None
     data_quality: str = "VALID"
     metadata: Dict[str, object] = field(default_factory=dict)
 

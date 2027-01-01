@@ -48,6 +48,11 @@ def calculate_decision_as_of_jalali(
         raise ValueError("fundamental result identity does not match forecast")
     if market_result.company_id != company_id:
         raise ValueError("market result company_id does not match forecast")
+    if market_result.as_of_date != as_of_jalali_date:
+        raise ValueError(
+            "market result as_of_date does not match request Jalali date: "
+            f"request={as_of_jalali_date!r}, market_result={market_result.as_of_date!r}"
+        )
 
     valuation_kwargs = dict(valuation_options or {})
     if "forecast_reliability_score" in valuation_kwargs:
