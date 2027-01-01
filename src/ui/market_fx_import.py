@@ -289,7 +289,8 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
             os.replace(temporary_path, final_path)
             temporary_path = None
             file_saved = True
-            api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=True)
+            finalized = api_client.finalize_market_extraction_csv_save(int(result["run_id"]), saved=True)
+            result["persistence_status"] = finalized["persistence_status"]
         except (OSError, ApiClientError) as exc:
             if temporary_path:
                 Path(temporary_path).unlink(missing_ok=True)
