@@ -290,7 +290,7 @@ def test_csv_export_audit_never_persists_prices_or_advances_import_progress():
         ], expected=2, resolved=1, extraction_status="PARTIAL")
         run_id = record_industry_csv_export(session, outcome)
         run = session.get(MarketExtractionRun, run_id)
-        assert run.persistence_status == "CSV_EXPORTED"
+        assert run.persistence_status == "CSV_READY"
         assert run.rows_inserted == 0
         assert run.industry_watermark_advanced is False
         assert session.query(MarketDaily).count() == 0
@@ -298,7 +298,7 @@ def test_csv_export_audit_never_persists_prices_or_advances_import_progress():
         assert session.get(MarketIndustryExtractionState, 1) is None
         statuses = {row.ticker: row.persistence_status for row in
                     session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id)}
-        assert statuses == {"AAA": "CSV_EXPORTED", "BBB": "BLOCKED_EXTRACTION"}
+        assert statuses == {"AAA": "CSV_READY", "BBB": "BLOCKED_EXTRACTION"}
         assert session.query(MarketExtractionReviewItem).one().status == "OPEN"
     finally:
         session.close()

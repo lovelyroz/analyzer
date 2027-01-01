@@ -103,6 +103,8 @@ def run_industry_market_extraction(
             if item.status != "RESOLVED" or item.provider_result is None:
                 continue
             for row in (item.provider_result.rows or []):
+                if row.ticker != item.ticker:
+                    raise ValueError("PROVIDER_TICKER_IDENTITY_MISMATCH")
                 jdate = row.source_jalali_date or f"{row.jalali_year:04}-{row.jalali_month:02}-{row.jalali_day:02}"
                 def number(value):
                     return "" if value is None else format(value, "f") if hasattr(value, "as_tuple") else str(value)
