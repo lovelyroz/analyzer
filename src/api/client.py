@@ -232,6 +232,12 @@ class ApiClient:
             timeout=1800.0,
         )
 
+    def finalize_market_extraction_csv_save(self, run_id: int, *, saved: bool) -> dict[str, Any]:
+        return self._request(
+            "POST", f"/api/v1/market-extraction/runs/{run_id}/csv-save",
+            json={"saved": saved},
+        )
+
     def get_market_extraction_run(self, run_id: int) -> dict[str, Any]:
         return self._request(
             "GET", f"/api/v1/market-extraction/runs/{run_id}"

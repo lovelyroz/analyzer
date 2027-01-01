@@ -21,10 +21,7 @@ from src.ingestion.market.tsetmc_provider import (
 )
 from src.core.service_operation_logging import service_operation
 from src.models.entity import Company, Industry
-from src.models.market_extraction import (
-    MarketIndustryExtractionState,
-    MarketSymbolExtractionState,
-)
+from src.models.market import MarketDaily
 
 _logger = logging.getLogger("analyzer.ingestion.market.acquisition")
 
@@ -91,13 +88,6 @@ def acquire_industry(
     if industry is None:
         raise ValueError("INDUSTRY_NOT_FOUND")
 
-    industry_state = session.get(MarketIndustryExtractionState, industry_id)
-    industry_start = (
-        _next_jalali(industry_state.watermark_year, industry_state.watermark_month,
-                     industry_state.watermark_day)
-        if industry_state is not None and industry_state.watermark_year is not None
-        else initial
-    )
     companies = (
         session.query(Company)
         .filter(
@@ -109,32 +99,34 @@ def acquire_industry(
         .all()
     )
 
-    symbol_states = {
-        row.company_id: (
-            row.resolved_year, row.resolved_month, row.resolved_day
-        )
-        for row in session.query(MarketSymbolExtractionState).filter(
-            MarketSymbolExtractionState.company_id.in_(
-                [company.company_id for company in companies]
+    company_snapshots = []
+    symbol_start_dates: dict[int, jdatetime.date] = {}
+    for company in companies:
+        latest = (
+            session.query(MarketDaily.jalali_year, MarketDaily.jalali_month, MarketDaily.jalali_day)
+            .filter(
+                MarketDaily.company_id == company.company_id,
+                MarketDaily.jalali_year.is_not(None),
+                MarketDaily.jalali_month.is_not(None),
+                MarketDaily.jalali_day.is_not(None),
             )
-        ).all()
-    } if companies else {}
-    company_snapshots = [
-        (company.company_id, company.ticker) for company in companies
-    ]
+            .order_by(MarketDaily.jalali_year.desc(), MarketDaily.jalali_month.desc(), MarketDaily.jalali_day.desc())
+            .first()
+        )
+        symbol_start_dates[company.company_id] = (
+            _next_jalali(latest.jalali_year, latest.jalali_month, latest.jalali_day)
+            if latest is not None else initial
+        )
+        company_snapshots.append((company.company_id, company.ticker))
+    industry_start = min(symbol_start_dates.values(), default=initial)
     # End the read transaction before network I/O. Snapshot primitive values
     # first because rollback expires ORM instances in the default sessionmaker.
     session.rollback()
 
     results: list[SymbolAcquisition] = []
     for company_id, ticker in company_snapshots:
-        symbol_progress = symbol_states.get(company_id)
-        symbol_start = (
-            _next_jalali(*symbol_progress)
-            if symbol_progress is not None and symbol_progress[0] is not None
-            else industry_start
-        )
-        start = max(industry_start, symbol_start)
+        # Only imported MarketDaily rows advance the next extraction interval.
+        start = symbol_start_dates[company_id]
         start_text = _format_jalali(start)
         if start > end:
             results.append(SymbolAcquisition(

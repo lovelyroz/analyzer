@@ -9,6 +9,7 @@ from src.core.database import Base
 from src.ingestion.market.acquisition import IndustryAcquisition, SymbolAcquisition
 from src.ingestion.market.adapter import OhlcRow
 from src.ingestion.market.persistence import persist_industry_acquisition
+from src.ingestion.market.export import record_industry_csv_export, finalize_industry_csv_export
 from src.ingestion.market.tsetmc_provider import StrictSymbolResult
 from src.models.entity import Company, Industry
 from src.models.market import MarketDaily
@@ -274,6 +275,65 @@ def test_up_to_date_symbol_never_regresses_existing_symbol_or_industry_watermark
         assert (symbol_state.last_price_year, symbol_state.last_price_month, symbol_state.last_price_day) == (1405, 10, 8)
         industry_state = session.get(MarketIndustryExtractionState, 1)
         assert (industry_state.watermark_year, industry_state.watermark_month, industry_state.watermark_day) == (1405, 10, 8)
+    finally:
+        session.close()
+        engine.dispose()
+
+
+
+def test_csv_export_audit_never_persists_prices_or_advances_import_progress():
+    engine, session = _setup()
+    try:
+        outcome = _outcome([
+            _symbol(1, "AAA", "RESOLVED", [_row("AAA", 1), _row("AAA", 2)]),
+            _symbol(2, "BBB", "PROVIDER_ERROR", detail="PROVIDER_UNAVAILABLE"),
+        ], expected=2, resolved=1, extraction_status="PARTIAL")
+        run_id = record_industry_csv_export(session, outcome)
+        run = session.get(MarketExtractionRun, run_id)
+        assert run.persistence_status == "CSV_PENDING_SAVE"
+        assert run.rows_inserted == 0
+        assert run.industry_watermark_advanced is False
+        assert session.query(MarketDaily).count() == 0
+        assert session.query(MarketSymbolExtractionState).count() == 0
+        assert session.get(MarketIndustryExtractionState, 1) is None
+        statuses = {row.ticker: row.persistence_status for row in
+                    session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id)}
+        assert statuses == {"AAA": "CSV_PENDING_SAVE", "BBB": "BLOCKED_EXTRACTION"}
+        assert session.query(MarketExtractionReviewItem).one().status == "OPEN"
+        finalize_industry_csv_export(session, run_id, saved=True)
+        assert session.get(MarketExtractionRun, run_id).persistence_status == "CSV_READY"
+        resolved = session.query(MarketExtractionSymbolResult).filter_by(ticker="AAA").one()
+        assert resolved.persistence_status == "CSV_READY"
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_next_extraction_start_uses_latest_imported_market_daily_per_company():
+    import jdatetime
+    from src.ingestion.market.acquisition import acquire_industry
+
+    engine, session = _setup()
+    try:
+        session.add(MarketDaily(
+            company_id=1, trade_date=None, jalali_year=1405, jalali_month=10,
+            jalali_day=3, close_price=Decimal("11"), source="CSV_IMPORT",
+        ))
+        session.commit()
+        requested = {}
+
+        def provider(ticker, start_date, end_date):
+            requested[ticker] = (start_date, end_date)
+            return StrictSymbolResult(ticker, "SUCCESS", rows=[])
+
+        outcome = acquire_industry(
+            session, 1, initial_start_date="1405-10-01",
+            provider=provider, today=jdatetime.date(1405, 10, 10).togregorian(),
+        )
+        assert requested["AAA"][0] == "1405-10-04"
+        assert requested["BBB"][0] == "1405-10-01"
+        assert outcome.start_date == "1405-10-01"
+        assert session.query(MarketDaily).count() == 1
     finally:
         session.close()
         engine.dispose()
