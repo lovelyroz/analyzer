@@ -85,7 +85,7 @@ def _import_market(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
 
     expected_header = ["jdate", "ticker", "name", "open", "high", "low", "close", "volume", "no", "value"]
     combined = io.StringIO(newline="")
-    writer = csv.writer(combined, lineterminator="\\n")
+    writer = csv.writer(combined, lineterminator="\n")
     writer.writerow(expected_header)
     total_rows = 0
     try:
