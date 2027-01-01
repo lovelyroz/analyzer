@@ -171,7 +171,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                         or any(value is not None and not _fits_numeric(value, max_integer_digits=16, scale=2)
                                for value in (row.open_price, row.high_price, row.low_price))
                         or row.value is None or not _fits_numeric(row.value, max_integer_digits=22, scale=2)
-                        or type(row.volume) is not int or not 0 <= row.volume <= 2_147_483_647
+                        or type(row.volume) is not int or not 0 <= row.volume <= 9_223_372_036_854_775_807
                         or type(row.trade_count) is not int or not 0 <= row.trade_count <= 2_147_483_647):
                     invalid_count += 1
                     issue_codes.append(f"ROW_{index}_INVALID_MARKET_VALUE")

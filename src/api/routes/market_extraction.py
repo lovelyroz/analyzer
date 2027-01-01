@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from src.api.operation_logging import log_api_failure
 
+import csv
+import io
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -16,8 +18,8 @@ from src.api.schemas import (
 )
 from src.authentication import AuthenticatedPrincipal
 from src.ingestion.market.acquisition import acquire_industry
-from src.ingestion.market.persistence import persist_industry_acquisition
-from src.models.entity import Industry
+from src.ingestion.market.export import record_industry_csv_export
+from src.models.entity import Company, Industry
 from src.models.market_extraction import (
     MarketExtractionReviewItem,
     MarketExtractionRun,
@@ -27,7 +29,7 @@ from src.models.market_extraction import (
 router = APIRouter(prefix="/market-extraction", tags=["market extraction"])
 
 
-def _run_response(session: Session, run_id: int) -> MarketExtractionRunResponse:
+def _run_response(session: Session, run_id: int, *, csv_content: str | None = None, industry_name: str | None = None) -> MarketExtractionRunResponse:
     run = session.get(MarketExtractionRun, run_id)
     if run is None:
         raise HTTPException(status_code=404, detail="MARKET_EXTRACTION_RUN_NOT_FOUND")
@@ -50,6 +52,8 @@ def _run_response(session: Session, run_id: int) -> MarketExtractionRunResponse:
         rows_duplicated=run.rows_duplicated,
         industry_watermark_advanced=bool(run.industry_watermark_advanced),
         detail=run.error_detail,
+        industry_name=industry_name,
+        csv_content=csv_content,
         symbols=[
             MarketExtractionSymbolResponse(
                 company_id=row.company_id,
@@ -87,7 +91,26 @@ def run_industry_market_extraction(
             industry_id,
             initial_start_date=payload.initial_start_date,
         )
-        result = persist_industry_acquisition(session, outcome)
+        company_names = dict(
+            session.query(Company.company_id, Company.company_name).filter(
+                Company.company_id.in_([item.company_id for item in outcome.symbols])
+            ).all()
+        ) if outcome.symbols else {}
+        buffer = io.StringIO(newline="")
+        writer = csv.writer(buffer, lineterminator="\n")
+        writer.writerow(["jdate", "ticker", "name", "open", "high", "low", "close", "volume", "no", "value"])
+        for item in outcome.symbols:
+            if item.status != "RESOLVED" or item.provider_result is None:
+                continue
+            for row in (item.provider_result.rows or []):
+                jdate = row.source_jalali_date or f"{row.jalali_year:04}-{row.jalali_month:02}-{row.jalali_day:02}"
+                def number(value):
+                    return "" if value is None else format(value, "f") if hasattr(value, "as_tuple") else str(value)
+                writer.writerow([jdate, item.ticker, row.source_name or company_names.get(item.company_id, ""),
+                    number(row.open_price), number(row.high_price), number(row.low_price),
+                    number(row.close_price), row.volume, row.trade_count, number(row.value)])
+        csv_content = buffer.getvalue()
+        run_id = record_industry_csv_export(session, outcome)
     except ValueError as exc:
         log_api_failure("market_extraction.run_industry", exc, exc_traceback=exc.__traceback__)
         session.rollback()
@@ -99,7 +122,7 @@ def run_industry_market_extraction(
             status_code=502,
             detail=f"MARKET_EXTRACTION_EXECUTION_FAILED:{type(exc).__name__}",
         ) from exc
-    return _run_response(session, int(result["run_id"]))
+    return _run_response(session, int(run_id), csv_content=csv_content, industry_name=industry.industry_name)
 
 
 @router.get(

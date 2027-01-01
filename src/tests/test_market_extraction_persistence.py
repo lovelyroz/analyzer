@@ -9,6 +9,7 @@ from src.core.database import Base
 from src.ingestion.market.acquisition import IndustryAcquisition, SymbolAcquisition
 from src.ingestion.market.adapter import OhlcRow
 from src.ingestion.market.persistence import persist_industry_acquisition
+from src.ingestion.market.export import record_industry_csv_export
 from src.ingestion.market.tsetmc_provider import StrictSymbolResult
 from src.models.entity import Company, Industry
 from src.models.market import MarketDaily
@@ -274,6 +275,31 @@ def test_up_to_date_symbol_never_regresses_existing_symbol_or_industry_watermark
         assert (symbol_state.last_price_year, symbol_state.last_price_month, symbol_state.last_price_day) == (1405, 10, 8)
         industry_state = session.get(MarketIndustryExtractionState, 1)
         assert (industry_state.watermark_year, industry_state.watermark_month, industry_state.watermark_day) == (1405, 10, 8)
+    finally:
+        session.close()
+        engine.dispose()
+
+
+
+def test_csv_export_audit_never_persists_prices_or_advances_import_progress():
+    engine, session = _setup()
+    try:
+        outcome = _outcome([
+            _symbol(1, "AAA", "RESOLVED", [_row("AAA", 1), _row("AAA", 2)]),
+            _symbol(2, "BBB", "PROVIDER_ERROR", detail="PROVIDER_UNAVAILABLE"),
+        ], expected=2, resolved=1, extraction_status="PARTIAL")
+        run_id = record_industry_csv_export(session, outcome)
+        run = session.get(MarketExtractionRun, run_id)
+        assert run.persistence_status == "CSV_EXPORTED"
+        assert run.rows_inserted == 0
+        assert run.industry_watermark_advanced is False
+        assert session.query(MarketDaily).count() == 0
+        assert session.query(MarketSymbolExtractionState).count() == 0
+        assert session.get(MarketIndustryExtractionState, 1) is None
+        statuses = {row.ticker: row.persistence_status for row in
+                    session.query(MarketExtractionSymbolResult).filter_by(run_id=run_id)}
+        assert statuses == {"AAA": "CSV_EXPORTED", "BBB": "BLOCKED_EXTRACTION"}
+        assert session.query(MarketExtractionReviewItem).one().status == "OPEN"
     finally:
         session.close()
         engine.dispose()

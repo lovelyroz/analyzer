@@ -1,7 +1,10 @@
 """Market import and explicitly-triggered industry extraction actions."""
 from __future__ import annotations
 
+import os
 import queue
+import re
+import tempfile
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog
@@ -68,36 +71,24 @@ def _profile_details(root: tk.Misc, domain_label: str) -> tuple[str, int] | None
 
 
 def _import_market(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient) -> None:
-    path = filedialog.askopenfilename(
-        parent=root, title="انتخاب فایل قیمت بازار",
-        filetypes=[("CSV", "*.csv"), ("All files", "*.*")],
-    )
-    if not path:
+    paths = filedialog.askopenfilenames(parent=root, title="انتخاب یک یا چند فایل قیمت بازار",
+        filetypes=[("CSV", "*.csv"), ("All files", "*.*")])
+    if not paths:
         return
-    if not Path(path).stem.lower().endswith("_price_history"):
-        messagebox.showerror(
-            "نام فایل نامعتبر",
-            "نام فایل قیمت سهام باید به _price_history ختم شود؛ مانند saman_price_history.csv",
-            parent=root,
-        )
+    invalid = [Path(path).name for path in paths if not Path(path).stem.lower().endswith("_price_history")]
+    if invalid:
+        messagebox.showerror("نام فایل نامعتبر",
+            "نام همه فایل‌ها باید به _price_history ختم شود:\n" + "\n".join(invalid), parent=root)
         return
+    results = []
     try:
-        result = api_client.upload_market_csv(
-            Path(path).name,
-            Path(path).read_bytes(),
-        )
-        messagebox.showinfo(
-            "نتیجه ورود اطلاعات بازار",
-            f"وضعیت: {result['status']}\n"
-            f"ردیف‌های ورودی: {result['records_found']}\n"
-            f"ثبت‌شده: {result['records_inserted']}\n"
-            f"ناموفق: {result['records_failed']}\n"
-            f"SHA-256: {result['source_sha256']}",
-            parent=root,
-        )
+        for path in paths:
+            result = api_client.upload_market_csv(Path(path).name, Path(path).read_bytes())
+            results.append(f"{Path(path).name}: {result['status']} | ثبت‌شده {result['records_inserted']} | ناموفق {result['records_failed']}")
+        messagebox.showinfo("نتیجه ورود فایل‌های قیمت بازار", "\n".join(results), parent=root)
     except (OSError, ApiClientError) as exc:
         log_ui_failure("market_import.upload_csv", exc)
-        messagebox.showerror("خطا در ورود اطلاعات بازار", str(exc), parent=root)
+        messagebox.showerror("خطا در ورود فایل قیمت بازار", str(exc), parent=root)
 
 
 def _import_fx(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient) -> None:
@@ -166,10 +157,14 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
         )
         return
 
+    output_dir = filedialog.askdirectory(parent=root, title="انتخاب پوشه ذخیره CSV خروجی صنعت")
+    if not output_dir:
+        return
+
     start_date = simpledialog.askstring(
         "تاریخ شروع اولیه",
         "تاریخ شروع شمسی را به شکل YYYY-MM-DD وارد کنید.\n"
-        "در اجراهای بعدی watermark صنعت و پیشرفت نمادها مبنای شروع خواهند بود:",
+        "برای هر نماد، ادامه از آخرین تاریخ موجود در دیتابیس محاسبه می‌شود:",
         initialvalue="1404-01-01",
         parent=root,
     )
@@ -185,7 +180,7 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
     if not messagebox.askyesno(
         "تأیید استخراج خودکار",
         f"استخراج تاریخچهٔ قیمت برای تمام نمادهای فعال صنعت «{industry['industry_name']}» آغاز شود؟\n\n"
-        "این عملیات به سرویس عمومی TSETMC درخواست شبکه می‌فرستد و نتایج/وضعیت‌ها را در پایگاه داده ثبت می‌کند.\n"
+        "این عملیات به سرویس عمومی TSETMC درخواست شبکه می‌فرستد و فقط گزارش استخراج را ثبت می‌کند؛ قیمت‌ها در دیتابیس ذخیره نمی‌شوند.\n"
         "دریافت قیمت مستقل از تقویم است؛ تاریخ‌هایی که منبع برای آن‌ها رکوردی برنگرداند، بدون ساخت رکورد مصنوعی باقی می‌مانند.",
         parent=root,
     ):
@@ -197,8 +192,8 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
     progress_window.resizable(False, False)
     tk.Label(
         progress_window,
-        text="در حال دریافت اطلاعات از TSETMC و ثبت نتیجه...\n"
-             "این عملیات ممکن است برای صنایع بزرگ چند دقیقه طول بکشد.",
+        text="در حال دریافت اطلاعات از TSETMC و آماده‌سازی CSV...\n"
+             "هیچ قیمت بازاری در دیتابیس ذخیره نخواهد شد.",
         padx=24, pady=20,
     ).pack()
     progress_window.protocol("WM_DELETE_WINDOW", lambda: None)
@@ -241,15 +236,36 @@ def _run_market_extraction(root: tk.Misc, api_client: ApiClient) -> None:
                 dates = ", ".join(f"{year:04}-{month:02}-{day:02}" for year, month, day in no_trade)
                 line += f" | بدون معامله: {dates}"
             symbol_lines.append(line)
+        safe_name = re.sub(r'[<>:"/\\\\|?*]', "_", result.get("industry_name") or "").strip(" .")
+        if not safe_name:
+            safe_name = f"industry_{industry['industry_id']}"
+        filename = f"{safe_name}_price_history.csv"
+        temporary_path = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8-sig", newline="",
+                    delete=False, dir=output_dir, prefix=f".{filename}.", suffix=".tmp") as handle:
+                handle.write(result.get("csv_content") or "")
+                handle.flush()
+                os.fsync(handle.fileno())
+                temporary_path = handle.name
+            final_path = Path(output_dir) / filename
+            os.replace(temporary_path, final_path)
+            temporary_path = None
+        except OSError as exc:
+            if temporary_path:
+                Path(temporary_path).unlink(missing_ok=True)
+            log_ui_failure("market_extraction.save_csv", exc)
+            messagebox.showerror("خطا در ذخیره CSV", str(exc), parent=root)
+            return
+
         message = (
             f"وضعیت استخراج: {result['extraction_status']}\n"
-            f"وضعیت ذخیره‌سازی: {result['persistence_status']}\n"
+            f"وضعیت خروجی: {result['persistence_status']}\n"
             f"بازه: {result['start_date']} تا {result['end_date']}\n"
             f"نمادهای تعیین‌تکلیف‌شده: {result['symbols_resolved']} از {result['symbols_expected']}\n"
-            f"ردیف دریافتی: {result['rows_downloaded']}\n"
-            f"ردیف ثبت‌شده: {result['rows_inserted']}\n"
-            f"ردیف تکراری: {result['rows_duplicated']}\n"
-            f"پیشروی نشانگر صنعت: {'بله' if result['industry_watermark_advanced'] else 'خیر'}\n"
+            f"ردیف دریافت‌شده: {result['rows_downloaded']}\n"
+            f"ردیف ثبت‌شده در دیتابیس: 0\n"
+            f"فایل CSV ذخیره شد: {final_path}\n"
             f"شناسه اجرا: {result['run_id']}"
         )
         if result.get("detail"):

@@ -103,10 +103,12 @@ def test_industry_run_persists_audit_and_review_queue_without_live_provider(extr
     assert response.status_code == 200, response.text
     payload = response.json()
     assert payload["extraction_status"] == "FAILED"
-    assert payload["persistence_status"] == "NO_ROWS"
+    assert payload["persistence_status"] == "CSV_EXPORTED"
     assert payload["symbols_expected"] == 1
     assert payload["symbols"][0]["classification"] == "PROVIDER_ERROR"
     assert payload["symbols"][0]["persistence_status"] == "BLOCKED_EXTRACTION"
+    assert payload["rows_inserted"] == 0
+    assert payload["csv_content"].startswith("jdate,ticker,name,open,high,low,close,volume,no,value")
 
     queue = client.get("/api/v1/market-extraction/review-queue")
     assert queue.status_code == 200
@@ -155,6 +157,8 @@ def test_industry_run_exposes_explicit_zero_trade_dates_without_price_rows(extra
     assert symbol["zero_trade_observations"] == [[1405, 1, 2], [1405, 1, 3]]
     assert symbol["rows_downloaded"] == 0
     assert response.json()["rows_inserted"] == 0
+    assert response.json()["persistence_status"] == "CSV_EXPORTED"
+    assert "jdate,ticker,name,open,high,low,close,volume,no,value" in response.json()["csv_content"]
 
     with factory() as session:
         from src.models.market import MarketDaily
