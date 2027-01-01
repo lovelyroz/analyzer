@@ -1,119 +1,229 @@
-﻿(analyzer) PS D:\winprojects\analyzer-pr32-test> D:\winprojects\analyzer\Scripts\python.exe --version
->>
->> D:\winprojects\analyzer\Scripts\python.exe -m pip show finpy-tse
->> D:\winprojects\analyzer\Scripts\python.exe -m pip show sqlalchemy
->> D:\winprojects\analyzer\Scripts\python.exe -m pip show customtkinter
-Python 3.12.9
-Name: finpy_tse
-Version: 1.2.10
-Summary: A Python Module to Access Tehran Stock Exchange Historical and Real-Time Data
-Home-page:
-Author: ALI RAHIMI  AND  RASOOL GHAFOURI
-Author-email: a.rahimi.aut@gmail.com
-License: BSD (3-clause)
-Location: D:\winprojects\analyzer\Lib\site-packages
-Requires: aiohttp, asyncio, bs4, datetime, IPython, jdatetime, lxml, numpy, pandas, persiantools, requests, unsync, urllib3, XlsxWriter
-Required-by:
-Name: SQLAlchemy
-Version: 2.0.54
-Summary: Database Abstraction Library
-Home-page: https://www.sqlalchemy.org
-Author: Mike Bayer
-Author-email: mike_mp@zzzcomputing.com
-License: MIT
-Location: D:\winprojects\analyzer\Lib\site-packages
-Requires: greenlet, typing-extensions
-Required-by:
-WARNING: Package(s) not found: customtkinter
-(analyzer) PS D:\winprojects\analyzer-pr32-test> git grep -n "ANALYZER_DATABASE_URL"
->> git grep -n "ANALYZER_ENV"
->> git grep -n "customtkinter"
->> git grep -n "requirements"
+﻿PS D:\winprojects\analyzer-pr32-test> git grep -n -E "create_all|upgrade|DATABASE_URL|ANALYZER_ENV" -- src
 src/api/routes/auth.py:73:    allow_short_password = os.environ.get("ANALYZER_ENV", "development").strip().lower() in {"development", "test"}
 src/api/routes/users.py:107:            allow_short_password=os.environ.get("ANALYZER_ENV", "development").strip().lower() in {"development", "test"},
+src/core/database.py:12:DATABASE_URL = "sqlite:///./tehran_stock.db"
+src/core/database.py:15:    DATABASE_URL,
+src/migrations/runner.py:107:    Base.metadata.create_all(
+src/migrations/runner.py:131:    Base.metadata.create_all(bind=engine, tables=[
+src/migrations/runner.py:140:    Base.metadata.create_all(bind=engine, tables=[
+src/migrations/runner.py:190:    LegacyForecastBase.metadata.create_all(bind=engine, tables=[
+src/migrations/runner.py:444:    Base.metadata.create_all(bind=engine, tables=[Base.metadata.tables[name] for name in tables])
+src/migrations/runner.py:562:    Base.metadata.create_all(bind=engine, tables=[
+src/migrations/runner.py:643:        Base.metadata.create_all(bind=connection, tables=tables)
+src/migrations/runner.py:1556:    Base.metadata.create_all(
+src/migrations/runner.py:1577:    Base.metadata.create_all(bind=connection, tables=[
+src/migrations/runner.py:1586:    Base.metadata.create_all(bind=connection, tables=[
+src/migrations/runner.py:1625:    LegacyForecastBase.metadata.create_all(bind=connection, tables=[
+src/migrations/runner.py:1638:    Base.metadata.create_all(bind=connection, tables=[
+src/migrations/runner.py:1897:    Base.metadata.create_all(bind=connection, tables=[Base.metadata.tables[name] for name in tables])
+src/migrations/runner.py:2125:        Base.metadata.create_all(bind=connection, tables=tables)
+src/migrations/runner.py:2798:    Base.metadata.create_all(bind=connection, tables=[
+src/migrations/runner.py:2864:    Base.metadata.create_all(bind=connection, tables=[
+src/migrations/runner.py:3177:    Base.metadata.create_all(bind=connection, tables=[
+src/migrations/runner.py:3280:    Base.metadata.create_all(bind=connection, tables=tables)
+src/migrations/runner.py:3423:    def upgrade(self) -> int:
+src/migrations/runner.py:3437:                "Migration 9 history is unknown; refusing to reinterpret or upgrade this database."
+src/models/forecast.py:28:# to create_all and remain owned by the active application Base.
+src/scripts/compare_database_schema_v1_v8.py:27:        (isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "DATABASE_URL" for t in n.targets)) or
+src/scripts/compare_database_schema_v1_v8.py:28:        (isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.target.id == "DATABASE_URL")]
+src/scripts/compare_database_schema_v1_v8.py:29:    if len(nodes) != 1: raise RuntimeError("Expected one static DATABASE_URL assignment.")
+src/scripts/compare_database_schema_v1_v8.py:31:    except (TypeError, ValueError) as exc: raise RuntimeError("DATABASE_URL must be a literal.") from exc
+src/scripts/compare_database_schema_v1_v8.py:32:    if not isinstance(value, str): raise RuntimeError("DATABASE_URL is not a string.")
+src/scripts/compare_database_schema_v1_v8.py:38:        raise RuntimeError("DATABASE_URL must name a SQLite file.")
+src/scripts/init_db.py:6:# Import all models so SQLAlchemy registers every table before create_all().
+src/scripts/init_db.py:37:    Base.metadata.create_all(bind=engine, tables=tables)
+src/scripts/inspect_company_industry_state.py:42:            isinstance(target, ast.Name) and target.id == "DATABASE_URL"
+src/scripts/inspect_company_industry_state.py:49:            and node.target.id == "DATABASE_URL"
+src/scripts/inspect_company_industry_state.py:53:        raise RuntimeError("Expected exactly one static DATABASE_URL assignment.")
+src/scripts/inspect_company_industry_state.py:57:        raise RuntimeError("DATABASE_URL must be a literal string.") from exc
+src/scripts/inspect_company_industry_state.py:59:        raise RuntimeError("DATABASE_URL is not a string.")
+src/scripts/inspect_company_industry_state.py:67:        raise RuntimeError("DATABASE_URL_MALFORMED") from exc
+src/scripts/inspect_company_industry_state.py:69:        raise RuntimeError("Configured DATABASE_URL is not a SQLite URL.")
+src/scripts/inspect_database_migration_state.py:6:This script reads DATABASE_URL as a static string assignment from
+src/scripts/inspect_database_migration_state.py:135:            isinstance(target, ast.Name) and target.id == "DATABASE_URL"
+src/scripts/inspect_database_migration_state.py:141:              and node.target.id == "DATABASE_URL"):
+src/scripts/inspect_database_migration_state.py:144:        raise RuntimeError("Expected exactly one static DATABASE_URL assignment.")
+src/scripts/inspect_database_migration_state.py:148:        raise RuntimeError("DATABASE_URL must be a literal string for safe inspection.") from exc
+src/scripts/inspect_database_migration_state.py:150:        raise RuntimeError("DATABASE_URL is not a string.")
+src/scripts/inspect_database_migration_state.py:158:        raise RuntimeError("DATABASE_URL_MALFORMED") from exc
+src/scripts/inspect_database_migration_state.py:160:        raise RuntimeError("Configured DATABASE_URL is not a SQLite URL.")
+src/scripts/manage_users.py:24:    MigrationRunner(engine).upgrade()
+src/scripts/migrate_db.py:7:@service_operation("cli.migrate_db.upgrade_schema")
+src/scripts/migrate_db.py:8:def upgrade_database() -> int:
+src/scripts/migrate_db.py:9:    return MigrationRunner(engine).upgrade()
+src/scripts/migrate_db.py:16:        version = upgrade_database()
+src/scripts/migrate_db.py:20:    print(f"Database schema upgraded to version {version}.")
+src/scripts/recover_historical_v9_database.py:174:        final_version = MigrationRunner(engine).upgrade()
+src/scripts/rehearse_sqlite_migration_candidate.py:107:        final_version = MigrationRunner(engine).upgrade()
+src/scripts/run_staging_migrations_9_11.py:4:This utility never calls MigrationRunner.upgrade() and never opens the source or
+src/scripts/run_staging_migrations_9_11.py:234:    # Absolute URL only; no dependency on process CWD or DATABASE_URL.
+src/scripts/run_staging_migrations_9_11.py:340:    # Import after establishing repo root; no app DATABASE_URL is read.
+src/scripts/run_staging_migrations_9_12.py:4:This utility never calls MigrationRunner.upgrade() and never opens the source or
+src/scripts/run_staging_migrations_9_12.py:237:    # Absolute URL only; no dependency on process CWD or DATABASE_URL.
+src/scripts/run_staging_migrations_9_12.py:357:    # Import after establishing repo root; no app DATABASE_URL is read.
+src/tests/test_api_auth.py:22:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_api_companies.py:23:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_api_market_extraction.py:26:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_api_users_shares.py:23:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_authentication.py:17:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_canonical_share_history.py:23:    MigrationRunner(engine).upgrade()
+src/tests/test_canonical_share_history.py:310:    # Migration 11 creates the canonical share store; upgrade() continues to
+src/tests/test_canonical_share_history.py:312:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_canonical_share_history.py:462:    MigrationRunner(empty_engine).upgrade()
+src/tests/test_canonical_writer.py:64:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_canonical_writer.py:385:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_canonical_writer.py:395:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_canonical_writer.py:400:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_canonical_writer.py:414:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_canonical_writer.py:425:        MigrationRunner(engine).upgrade()
+src/tests/test_canonical_writer.py:441:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_canonical_writer.py:449:    assert MigrationRunner(engine).upgrade() == 31
+src/tests/test_canonical_writer.py:476:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_canonical_writer.py:492:    assert MigrationRunner(engine).upgrade() == 9
+src/tests/test_canonical_writer.py:502:        MigrationRunner(engine).upgrade()
+src/tests/test_codal_extraction.py:47:    Base.metadata.create_all(engine)
+src/tests/test_codal_extraction.py:48:    MigrationRunner(engine).upgrade()
+src/tests/test_codal_extraction.py:539:    Base.metadata.create_all(engine)
+src/tests/test_codal_extraction.py:540:    MigrationRunner(engine).upgrade()
+src/tests/test_company_csv_import.py:20:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_company_fiscal_calendar.py:43:    Base.metadata.create_all(engine, tables=tables)
+src/tests/test_company_fiscal_calendar_service.py:37:    Base.metadata.create_all(engine, tables=tables)
+src/tests/test_excel_adapter.py:69:    Base.metadata.create_all(engine, tables=[t for t in Base.metadata.sorted_tables if t.name in needed])
+src/tests/test_feed_profile_fx_ingestion.py:23:    Base.metadata.create_all(engine)
+src/tests/test_feed_profile_market_ingestion.py:26:    Base.metadata.create_all(engine)
+src/tests/test_feed_profile_migration.py:18:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_feed_profile_migration.py:44:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_feed_profile_migration.py:131:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_historical_v9_recovery_lineage.py:21:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_historical_v9_recovery_lineage.py:42:    assert MigrationRunner(engine).upgrade() == 18
+src/tests/test_historical_v9_recovery_lineage.py:44:    LegacyForecastBase.metadata.create_all(bind=engine, tables=[
+src/tests/test_historical_v9_recovery_lineage.py:76:    assert MigrationRunner(engine).upgrade() == 31
+src/tests/test_historical_v9_recovery_lineage.py:77:    assert MigrationRunner(engine).upgrade() == 31
+src/tests/test_historical_v9_recovery_lineage.py:163:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_historical_v9_recovery_lineage.py:172:        MigrationRunner(engine).upgrade()
+src/tests/test_historical_v9_recovery_lineage.py:183:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_historical_v9_recovery_lineage.py:189:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_historical_v9_recovery_lineage.py:234:    assert MigrationRunner(engine).upgrade() == 12
+src/tests/test_historical_v9_recovery_lineage.py:242:        MigrationRunner(engine).upgrade()
+src/tests/test_historical_v9_recovery_lineage.py:251:    assert runner.upgrade() == 30
+src/tests/test_historical_v9_recovery_lineage.py:256:        runner.upgrade()
+src/tests/test_historical_v9_recovery_lineage.py:273:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_historical_v9_recovery_lineage.py:287:    assert MigrationRunner(engine).upgrade() == 14
+src/tests/test_historical_v9_recovery_lineage.py:296:        MigrationRunner(engine).upgrade()
+src/tests/test_historical_v9_recovery_lineage.py:321:        MigrationRunner(engine).upgrade()
+src/tests/test_industry_seed.py:20:    Base.metadata.create_all(bind=engine, tables=tables)
+src/tests/test_industry_seed.py:204:    Base.metadata.create_all(
+src/tests/test_ingestion_fx.py:24:    Base.metadata.create_all(engine)
+src/tests/test_ingestion_fx.py:26:    runner.upgrade()
+src/tests/test_ingestion_fx.py:283:    version = runner.upgrade()
+src/tests/test_ingestion_fx.py:287:    assert runner.upgrade() == version
+src/tests/test_ingestion_ohlc.py:24:    Base.metadata.create_all(engine)
+src/tests/test_ingestion_ohlc.py:317:    Base.metadata.create_all(engine)
+src/tests/test_ingestion_ohlc.py:319:    version = runner.upgrade()
+src/tests/test_ingestion_ohlc.py:327:    # Idempotent: second upgrade stays at same version
+src/tests/test_ingestion_ohlc.py:328:    assert runner.upgrade() == version
+src/tests/test_market_acquisition.py:23:    Base.metadata.create_all(
+src/tests/test_market_acquisition.py:97:    Base.metadata.create_all(
+src/tests/test_market_acquisition.py:142:    Base.metadata.create_all(
+src/tests/test_market_acquisition.py:193:    Base.metadata.create_all(
+src/tests/test_market_daily_correction.py:32:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_market_extraction_persistence.py:46:    Base.metadata.create_all(engine, tables=TABLES)
+src/tests/test_market_fx_atomic_ingestion.py:21:    Base.metadata.create_all(engine)
+src/tests/test_market_history_query.py:28:    Base.metadata.create_all(engine)
+src/tests/test_migration_12_constraints.py:14:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_migration_12_constraints.py:96:    assert MigrationRunner(engine).upgrade() == 11
+src/tests/test_migration_12_constraints.py:110:        MigrationRunner(engine).upgrade()
+src/tests/test_migration_12_constraints.py:122:    assert MigrationRunner(engine).upgrade() == 11
+src/tests/test_migration_12_constraints.py:130:        MigrationRunner(engine).upgrade()
+src/tests/test_migration_12_constraints.py:255:    assert MigrationRunner(engine).upgrade() == 11
+src/tests/test_migration_12_constraints.py:265:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_migration_12_constraints.py:266:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_migration_2_foreign_key_retrofit.py:227: assert MigrationRunner(clean_engine).upgrade() == 20
+src/tests/test_migration_2_foreign_key_retrofit.py:237:    assert MigrationRunner(clean_engine).upgrade() == 30
+src/tests/test_migration_2_foreign_key_retrofit.py:242:    assert MigrationRunner(clean_engine).upgrade() == 30
+src/tests/test_migration_2_foreign_key_retrofit.py:250:    assert MigrationRunner(legacy_engine).upgrade() == 8
+src/tests/test_migration_2_foreign_key_retrofit.py:261:    assert MigrationRunner(legacy_engine).upgrade() == 31
+src/tests/test_migration_2_foreign_key_retrofit.py:276:    assert MigrationRunner(legacy_engine).upgrade() == 31
+src/tests/test_rehearse_sqlite_migration_candidate.py:23:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_rehearse_sqlite_migration_candidate.py:44:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_rehearse_sqlite_migration_candidate.py:70:    assert MigrationRunner(engine).upgrade() == 13
+src/tests/test_rehearse_sqlite_migration_candidate.py:113:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_rehearse_sqlite_migration_candidate.py:128:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_schema_integrity_parity.py:143:    assert MigrationRunner(clean_engine).upgrade() == 30
+src/tests/test_schema_integrity_parity.py:145:    _upgrade_historical_v9_for_f02(historical_engine, monkeypatch)
+src/tests/test_schema_integrity_parity.py:182:def _upgrade_historical_v9(engine, monkeypatch):
+src/tests/test_schema_integrity_parity.py:185:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_schema_integrity_parity.py:198:    assert MigrationRunner(engine).upgrade() == 31
+src/tests/test_schema_integrity_parity.py:208:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_schema_integrity_parity.py:210:        _upgrade_historical_v9(engine, monkeypatch)
+src/tests/test_schema_integrity_parity.py:281:def _upgrade_historical_v9_for_f02(engine, monkeypatch):
+src/tests/test_schema_integrity_parity.py:284:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_schema_integrity_parity.py:297:    assert MigrationRunner(engine).upgrade() == 31
+src/tests/test_schema_integrity_parity.py:306:        Base.metadata.create_all(engine)
+src/tests/test_schema_integrity_parity.py:309:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_schema_integrity_parity.py:311:        _upgrade_historical_v9_for_f02(engine, monkeypatch)
+src/tests/test_stage1_database_architecture.py:23:    Base.metadata.create_all(bind=engine)
+src/tests/test_stage1_database_integrity.py:35:    assert runner.upgrade() == 30
+src/tests/test_stage1_database_integrity.py:36:    assert runner.upgrade() == 30
+src/tests/test_stage1_database_integrity.py:62:    assert runner.upgrade() == 17
+src/tests/test_stage1_database_integrity.py:64:    LegacyForecastBase.metadata.create_all(bind=engine, tables=[
+src/tests/test_stage1_database_integrity.py:97:    assert runner.upgrade() == 30
+src/tests/test_stage1_database_integrity.py:98:    assert runner.upgrade() == 30
+src/tests/test_stage1_database_integrity.py:112:    Base.metadata.create_all(bind=engine)
+src/tests/test_stage1_database_integrity.py:118:def test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows():
+src/tests/test_stage1_database_integrity.py:120:    Base.metadata.create_all(bind=engine)
+src/tests/test_stage1_database_integrity.py:121:    LegacyForecastBase.metadata.create_all(bind=engine)
+src/tests/test_stage1_database_integrity.py:142:    assert runner.upgrade() == 30
+src/tests/test_stage1_database_integrity.py:143:    assert runner.upgrade() == 30
+src/tests/test_stage1_database_integrity.py:161:    assert runner.upgrade() == 30
+src/tests/test_stage1_database_integrity.py:187:    LegacyForecastBase.metadata.create_all(bind=engine)
+src/tests/test_stage1_database_integrity.py:200:    assert runner.upgrade() == 31
+src/tests/test_stage1_database_integrity.py:201:    assert runner.upgrade() == 31
+src/tests/test_stage1_database_integrity.py:228:    LegacyForecastBase.metadata.create_all(bind=engine, tables=[
+src/tests/test_stage1_database_integrity.py:281:    LegacyForecastBase.metadata.create_all(bind=engine, tables=[
+src/tests/test_stage1_database_integrity.py:300:    Base.metadata.create_all(bind=engine)
+src/tests/test_stage1_database_integrity.py:307:    Base.metadata.create_all(bind=engine)
+src/tests/test_stage1_rules.py:49:    Base.metadata.create_all(bind=test_engine)
+src/tests/test_stage1_rules.py:358:def test_migration_runner_upgrades_empty_database_and_is_idempotent():
+src/tests/test_stage1_rules.py:362:    assert runner.upgrade() == 30
+src/tests/test_stage1_rules.py:366:    assert runner.upgrade() == 30
+src/tests/test_stage1_rules.py:382:        runner.upgrade()
+src/tests/test_stage5_forecast.py:880:    MigrationRunner(engine).upgrade()
+src/tests/test_stage5_forecast.py:1377:        MigrationRunner(engine).upgrade()
+src/tests/test_stage789_service_interface.py:50:    Base.metadata.create_all(engine)
+src/tests/test_stage7_valuation.py:25:    Base.metadata.create_all(engine)
+src/tests/test_stage8_market_service.py:37:    Base.metadata.create_all(engine)
+src/tests/test_task001_compiled_metadata_parity.py:4:- metadata: Base.metadata.create_all()
+src/tests/test_task001_compiled_metadata_parity.py:20:def _upgrade_historical_v9(engine, monkeypatch):
+src/tests/test_task001_compiled_metadata_parity.py:25:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_task001_compiled_metadata_parity.py:46:    assert MigrationRunner(engine).upgrade() == 31
+src/tests/test_task001_compiled_metadata_parity.py:239:        assert MigrationRunner(clean_engine).upgrade() == 30
+src/tests/test_task001_compiled_metadata_parity.py:240:        _upgrade_historical_v9(historical_engine, monkeypatch)
+src/tests/test_task001_compiled_metadata_parity.py:258:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_task001_compiled_metadata_parity.py:269:        _upgrade_historical_v9(engine, monkeypatch)
+src/tests/test_task001_compiled_metadata_parity.py:280:        Base.metadata.create_all(engine)
+src/tests/test_task001_compiled_metadata_parity.py:449:        assert MigrationRunner(engines["clean"]).upgrade() == 30
+src/tests/test_task001_compiled_metadata_parity.py:450:        _upgrade_historical_v9(engines["historical_v9"], monkeypatch)
+src/tests/test_task001_compiled_metadata_parity.py:619:        assert MigrationRunner(engines["clean"]).upgrade() == 30
+src/tests/test_task001_compiled_metadata_parity.py:620:        _upgrade_historical_v9(engines["historical_v9"], monkeypatch)
+src/tests/test_task017_model_constraints.py:34:    Base.metadata.create_all(engine)
+src/tests/test_task017_model_constraints.py:218:        assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_task017_model_constraints.py:224:        assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_task017_model_constraints.py:237:        assert MigrationRunner(engine).upgrade() == 31
+src/tests/test_task017_model_constraints.py:310:def test_runner_empty_upgrade_repeated_upgrade_and_single_history_entries(tmp_path):
+src/tests/test_task017_model_constraints.py:313:    assert runner.upgrade() == runner.upgrade() == 30
+src/tests/test_task017_model_constraints.py:324:    assert MigrationRunner(db).upgrade() == 30
+src/tests/test_task017_model_constraints.py:331:    Base.metadata.create_all(db)
+src/tests/test_task017_model_constraints.py:349:        MigrationRunner(db).upgrade()
+src/tests/test_task017_model_constraints.py:361:        MigrationRunner(engine).upgrade()
+src/tests/test_template_catalog_repository.py:42:    MigrationRunner(engine).upgrade()
+src/tests/test_template_catalog_repository.py:106:    assert MigrationRunner(engine).upgrade() == 8
+src/tests/test_template_catalog_repository.py:112:    assert MigrationRunner(engine).upgrade() == 31
+src/tests/test_template_catalog_repository.py:139:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_template_catalog_repository.py:228:    assert MigrationRunner(engine).upgrade() == 30
+src/tests/test_template_catalog_repository.py:1268:    assert MigrationRunner(engine).upgrade() == 16
+src/tests/test_template_catalog_repository.py:1320:    assert runner.upgrade() == 30
+src/tests/test_template_catalog_repository.py:1321:    assert runner.upgrade() == 30
 src/ui/account_settings.py:27:        development = os.environ.get("ANALYZER_ENV", "development").strip().lower() in {"development", "test"}
 src/ui/application.py:213:        database_environment = os.environ.get("ANALYZER_ENV", "development").strip().lower()
-.github/workflows/tests.yml:27:          pip install -r requirements.txt pdfplumber
-00_Architecture_Freeze_Point.md:948:* Versioning requirements
-00_Architecture_Freeze_Point.md:949:* Auditability requirements
-00_Standard_Development_Project_Template.md:90:- timestamp/cutoff requirements
-00_Standard_Development_Project_Template.md:709:- invent requirements
-05_Stage5_Forecast_Engine.md:761:Traceability requirements are preserved without persisting analytical outputs.
-07_Stage7_Valuation.md:87:1. Select the latest complete and valid input set that satisfies company identity, period, source, cutoff, and temporal validity requirements for that calculation.
-07_Stage7_Valuation.md:89:3. If no complete valid set exists: fail closed and explain the missing requirements.
-07_Stage7_Valuation.md:1334:> **R6 decision (recorded 2026-10-31):** historical Backtesting is **not** a mandatory V1 product capability and is deferred from V1 scope; no requirement to reconstruct historical parameter versions solely to enable a V1 Backtesting feature is introduced. This is a scope decision only, not permission to use current parameters in historical calculations. All Point-in-Time, historical as-of, and temporal-provenance requirements remain fully in force: any historical as-of valuation or PIT correctness claim requires a genuine historical parameter version with evidence-backed effective date and input data with sufficient temporal provenance to establish availability at the historical cutoff; observation dates alone are not proof of publication or availability time; current parameters must not substitute for missing historical versions; historical parameter vintages must not be fabricated, backdated, or inferred; if the required version or provenance is unavailable, the operation must fail closed or explicitly report that the historical result cannot be established. The "Backtestable" labels elsewhere in this specification describe design-readiness qualities (a future capability), not a V1 deliverable and not a Point-in-Time exemption.
-08_Stage8_Market_Engine.md:1901:The following architectural requirements have been verified:
-11_Production_Data_Load_and_Foundation_Validation.md:310:## Audit requirements
-12_Database_Architecture_V1.1.md:80:**Clarification approved by owner — 2026-11-21:** The current implementation and source-standardization scope is BANK only. The fact that the shared Industry catalog can contain other industry codes does not mean their report layouts, metrics, mappings, or ingestion rules must be designed now. For every non-bank industry, only the extensible shared identity/core capability is retained; industry-specific database structures and standards are deferred until that industry's real reports are reviewed. Do not invent hypothetical report patterns or prebuild unused industry-specific schemas. New industry requirements are added incrementally without redesigning the shared core.
-12_Database_Architecture_V1.1.md:102:The core must support controlled extension: new industries, source headers, metrics and event types are introduced through explicit catalog/standard updates and controlled migrations. Existing identifiers must not be repurposed, and persisted historical data must not be silently rewritten. Industry-specific tables and exhaustive metric catalogs are deferred until supported by real requirements.
-12_Database_Architecture_V1.1.md:294:**ReportVersion metadata contract — logical requirements**
-12_Database_Architecture_V1.1.md:566:- normalized_financial_fact_inputs is not a required bridge to raw rows. Retain a relationship only if a concrete approved use case proves it necessary without reintroducing raw-row archival or exact-cell locator requirements.
-12_Database_Architecture_V1.1.md:788:- CSV/XLSX are adapter formats only. Validated canonical records and minimum provenance are persisted; raw files need not be archived. Exact file-column requirements remain DB-STD-005; transaction/atomicity details remain DB-DES-005.
-CODAL_EXCEL_PREPROCESSING_MASTER_WORKING_PACKET.md:256:Registry requirements:
-PROJECT_HANDOFF_INSTRUCTIONS.md:389:- minimum historical observation requirements
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:867:| 2026-11-15 | اصلاح ایستای ابزار DB-AUD-008: ثبت inventoryزمان اجرا برای distribution/version و import-module availability کتابخانه‌های Excel مرتبط، با هدف شناسایی نصب‌های دستی خج از `requirements.txt`؛ اصلاح newline escapeهای خراب در source utility. گزارش DB-AUD-008 و Task 030 به‌روزرسانی شدند. اار اجرا نشد؛ وضعیت محیط مالک و نتایج عملی هنوز نامعلوم است. هیچ dependency نصب/حذف/تغییر، تست، DTO، ORM، schema، migration یا داده‌ای اجرا/تغییر نشد. | `src/scripts/excel_reader_feature_spike.py`; `reports/DB_AUD_008_EXCEL_LIBRARY_CAPABILIT_ASSESSMENT.md`; static source review only |
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:869:| 2026-11-15 | ایجاد DB-AUD-008: inventory وابستگی‌ها و مقاسهٔ مستنداتی openpyxl، python-calamine و pandas برای انطباق با DB-DES-007؛ openpyxl گزینهٔ اصلی موقت و python-calamine گنهٔ benchmark باقی ماند. Task 030 به PARTIAL ثبت شد؛ feature spike مصنوعی برای formula/cache، ساختار، epoch، numeric tokn fidelity و مقیاس هنوز باز است. فقط گزارش و Master Packet تغییر کردند؛ هیچ dependency نصب/تغییر، کد، DTO، ORM، schema، migration یا داده‌ای تغییر نکرد و هیچ تستی اجرا نشد. | `reports/DB_AUD_008_EXCEL_LIBRARY_CAPABILITY_ASSESSMENT.md`; `reqirements.txt`; official openpyxl/python-calamine/pandas documentation; documentation-only |
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:2910:1. For each of the two `CODAL_XLSX_TEMP_TEST` reports, choose retain as unclassified legacy/test, provide an evidence-backed approved report type, or authorize a separate archival/removal plan with retention requirements.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:6432:- `requirements.txt` و `src/core/database.py` نسخه/build SQLite را pin نمی‌کنند. مقدار 3.45.3 در DB-AUD-010 فقط runtime مشاهده‌شده و گزارش‌شدهٔ تاریخی است و runtime/build فعلی Veer را اثبات نمی‌کند.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:6774:- G5 remains blocked: this does not approve a backup method, establish sidecar requirements for a method, or prove snapshot consistency.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:7068:Pinned `rfc8785==0.1.4` in `requirements.txt` as an independent, test-only RFC 8785/JCS implementation. The production canonicalizer remains the project's bounded integer-only implementation; the external library is used only to independently reproduce canonical bytes.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:7081:- `requirements.txt` — `e641742d28ce9777f03bae34aa64d70d73099876`.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:7092:.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:7104:مالک پس از Sync تغییرات Database و نصب وابستگی‌های requireents.txt، اجرای مجموعهٔ متمرکز زیر را گزارش کرد:
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:7312:| 6 — Production boundary vectors, override resistance, aggregate exhaustion and interruption behavior | **DONE** | All four literal Task requirements are covered: production max−1/max/max+1 vectors; caller/Artifact override resistance; aggregate exhaustion; and interruption propagation without fabricated validation results. Deployment supervisor implementation, OS memory enforcement and telemetry are not requirements of Task 038's artifact-only scope and remain external integration concerns. |
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:7521:W3 reconciliation mapped the current source paths and linked requirements for Tasks 002 / DB-AUD-002, 004 / DB-AUD-004, 008 / DB-DES-003, and 010 / DB-DES-005 in the W3 report. The original narrative scope/outcome statements in Master Packet §1.1 remain authoritative and unchanged; they have no separate Outcome field or numbered Task-level AC sets. DB-DES-003 §12's six numbered closure requirements and DB-DES-005 §11's ten acceptance criteria are traceable contract requirements; they are not promoted to formal Master Packet Task ACs. For 002/004, the missing formal AC authority must be supplied or clarified by the owner; for 008/010, the owner must explicitly confirm whether the linked contract requirements are the Task-level baseline. Task percentages and W3 acceptance remain NOT BASELINED.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:7888:- No persistent InterpretationStandardVersion, SemanticMappingRule, HeaderPath/RowAxisPath, controlled Dimension/DimensionValue catalog, versioned Metric dimension requirements, MeasurementPolicy, or canonical Rule/Path lineage exists yet.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:7894:Current `MigrationRunner.upgrade()` identifies the v9 branch and compares present post-v9 migration names, but it does not prove that the entire history is the exact contiguous expected prefix. It also executes `migration.apply(engine)` and records the migration history row in a separate transaction. The exact-prefix validator, branch-specific logical migration registry and same-transaction DDL/history contract remain implementation requirements; do not assume they are already present.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:8480:Owner must select: **A)** canonical-only Stage 5, with companies lacking canonical coverage receiving an explicit unavailable result and legacy rows retained but never read; or **B)** current compatibility behavior, canonical when visible and legacy only when no canonical observation is visible, with incomplete canonical coverage still failing closed. Independently decide legacy lifecycle: retain read-disabled, retain read-enabled, archive under a verified retention procedure, or separately approve retirement/deletion after retention/legal and backup/restore review. Confirm whether legacy capital/source and CorporateAction action/ratio/announcement fields have independent consumer requirements. These legacy fields are not semantically represented by CanonicalShareObservation, so no automatic row-copy is presumed lossless.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:8715:Created `Master Packet §9.379` as the durable, exact-scope instruction for the local research agent. It requires three separate deliverables: (1) `companies.csv` with the exact ten-column application contract and only fully verified/import-ready rows; (2) a field-by-field evidence report with direct official source URLs, publication/effective dates, excerpts and conflict status; and (3) `companies_owner_inputs.csv` containing the two owner-only values, software-use start date and recorded_by, left blank until explicitly supplied. It prohibits guessing, secondary-source substitution for official identity/legal evidence, deriving share counts from capital, code/DB changes and operational registration. If no company satisfies all requirements, the import CSV must contain only its exact header.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:9088:8. **Owner review and gate reconciliation:** review the implementation against the consolidated contract and DB-DES-060 admission package; record and reconcile every finding under the project owner's authority. No separate independent reviewer or third-party sign-off is required. Registry admission remains NOT APPROVED until all admission requirements are met. No operational snapshot or Phase B gate is closed by this task.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:9109:**DB-DES-060 admission reconciliation review (2026-12-21; assistant-side source/contract review, not independent sign-off):** Located and reviewed `database/reports/DB_DES_060_G2_QUERY_REGISTRATION_ADMISSION_CONTRACT_2026-12-21.md` §4 (14 mandatory admission requirements) against DB-DES-068 V1.2, the implementation, tests and latest CI/owner evidence. Disposition: (1) invariant identity — fixed query identity and synthetic Jalali tuple predicate are explicit; (2) temporal scope — explicitly SYNTHETIC_CURRENT_STATE only; historical cutoff/lineage is absent and historical claims remain INDETERMINATE; (3) legacy policy — intentionally not asserted for synthetic fixtures; unresolved for any operational promotion; (4) object dependency — exact required tables/columns and INTEGER declared types are checked fail-closed; (5) implementation identity — fixed statement ID, query/version allowlist and fixed SQL are present; mapping proxies prevent ordinary mutation; (6) read-only proof — runtime tests exercise authorizer denials, query_only, external/attached/caller-created connections and no-partial-result behavior; (7) typed parameters — zero data parameters by contract; dispatch is internal query ID/version only; (8) result contract — exact envelope, ordering, counts and failure envelopes are specified and tested; (9) expected-result provenance — DB-DES-068's explicit C01–C14 matrix is the normative expected-result source, with focused tests asserting it; (10) comparator — SET_EQUALS is allowlisted and bound in the fixed implementation, with ordering separately asserted; (11) failure semantics — BLOCKED/ERROR fail closed with empty tables; historical requests remain INDETERMINATE; (12) regression vectors — C01–C14 and subcases are covered by 26 focused tests; (13) version immutability — versioned contract and immutable prior drafts retained; (14) independent review — source/contract review performed in this work item, but a separate independent reviewer sign-off is not evidenced and is not claimed. **Open finding:** C14 specifies a BLOCKED result envelope for caller-supplied SQL/path/connection attempts. Current public zero-argument Python function rejects extra positional/keyword arguments with Python `TypeError` before function entry; tests assert that rejection, not a BLOCKED envelope. This is fail-closed and prevents use of the input, but does not exactly satisfy C14's stated envelope. No silent equivalence is assumed. AC8 remains open pending explicit C14 disposition and independent sign-off. DB-DES-060 §4 temporal/legacy requirements also preclude any Registry promotion: this harness remains synthetic-only, not a candidate for operational admission.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:9115:**Owner-authorized acceptance update (2026-12-23): Task 041 is DONE · 8/8 AC within its explicitly synthetic-only scope.** The project owner rejected the requirement for an independent third-party reviewer as inappropriate for this personal project and authorized its removal. AC8 is now an owner-governed review and gate-reconciliation criterion; no independent reviewer or external sign-off is required or claimed. The source/contract review reconciled C14 against DB-DES-068 and reviewed all 14 DB-DES-060 admission requirements. The remaining temporal/lineage and legacy-policy gaps prevent operational Registry promotion; they are explicit scope limitations, not outstanding defects in this synthetic harness. Accordingly, Registry admission remains NOT APPROVED, G2 remains OPEN, Phase B remains NOT READY, no operational database was inspected, and historical-v9 v28 remains HOLD. Closing Task 041 does not close or waive those separate gates.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:9120:**Owner-authorized acceptance update (2026-12-23; supersedes the earlier 7/8 and independent-review hold):** The owner explicitly authorized removal of the independent third-party reviewer requirement as inappropriate for this personal project. AC8 has been reworded to require an owner-governed review and reconciliation only; no external reviewer or independent sign-off is required or represented. The source/contract review reconciled the C14 BLOCKED-envelope behavior and assessed all 14 DB-DES-060 admission requirements. Findings that depend on historical cutoff/lineage and legacy operational policy remain blockers to operational Registry promotion, not to acceptance of the bounded synthetic-only harness. Task 041 is therefore **DONE · 8/8 AC**. CI evidence on tested code head `328c31b09e8ecc0a1b8d78119a94b191f48851fc`: Task 041 **26 passed in 0.07s**; full `src/tests` **2950 passed in 49.13s**; Actions run [51404420505](https://github.com/lovelyroz/analyzer/actions/runs/51404420505). No owner-local run on that exact head is claimed; the assistant inspected CI and did not run pytest. Registry admission remains NOT APPROVED; G2 OPEN; Phase B NOT READY; operational DB untouched; historical-v9 v28 forward-upgrade HOLD. This update changes no unrelated Task or Wave status.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:10089:1. Python SQLite API and SQLite library runtime identity must be captured from the active connection, not inferred from requirements.txt.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:10560:This entry records the owner-approved product and data-integrity decisions for the planned automated daily market-price acquisition workflow. It is a requirements/decision record only: no feature implementation, schema migration, production operation, or market-data write is performed by this entry. The implementation is not yet complete and must be assessed against these acceptance points.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:10615:Owner-approved requirements recorded. Implementation pending. This entry does not mark any existing formal Database Task or application capability as complete and does not change prior operational evidence or migration history.
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md:10703:### Non-negotiable coverage requirements
-database/DB_WORK_LOG.md:132:- **Outcome:** Compared exact Task acceptance wording with approved artifact-only scope. External deployment supervisor/telemetry and full semantic VALID are not explicit Task 038 acceptance requirements; the core interruption and structural-binding requirements are the actual gates.
-database/DB_WORK_LOG.md:1073:- Fifth candidate gap identified: `canonical_financial_facts.chk_canonical_fact_value_state` in `src/models/canonical.py`. The expression is `(value_state = 'REPORTED_VALUE' AND value_integer IS NOT NULL) OR (value_state = 'ZERO_FALLBACK' AND value_integer = 0) OR (value_state = 'REPORTED_NULL' AND value_integer IS NULL)`, while `value_integer` is nullable. For `value_state='ZERO_FALLBACK'` with `value_integer=NULL`, the second branch evaluates to NULL; with the other branches false, the complete CHECK can evaluate to NULL and SQLite accepts it. The same expression can also yield NULL for `value_state='REPORTED_VALUE'` with a NULL integer, rather than rejecting that invalid state. The intended state/value matrix appears to require a non-NULL integer for REPORTED_VALUE and ZERO_FALLBACK, and zero specifically for ZERO_FALLBACK; the CHECK should make those requirements explicit (for example, by adding `value_integer IS NOT NULL` to those branches).
-database/DB_WORK_LOG.md:1245:- **Acceptance specification:** The matrix defines ten grouped acceptance requirements, including pre-v2 ALTER lineage fixture + PRAGMA FK/orphan/delete tests; exact nullable CHECK NULL INSERT/UPDATE cases; historical-v9 direct-SQL Jalali guard tests; server-default comparison; full template-root rebuild checks; FX custom SQL index/trigger survival; and complete schema inventory.
-database/DB_WORK_LOG.md:1570:- **Baseline:** Master Packet §1.1 has narrative Task summaries, not distinct Outcome/numbered AC sets for 002/004/008/010. DB-DES-003 §12's six closure requirements and DB-DES-005 §11's ten acceptance criteria are mapped as linked contract requirements, not promoted to formal Task ACs. Formal Task/W3 percentages remain NOT BASELINED pending owner authority.
-database/DB_WORK_LOG.md:2778:- Located the exact governing artifact: `database/reports/DB_DES_060_G2_QUERY_REGISTRATION_ADMISSION_CONTRACT_2026-12-21.md`; reviewed its §4 list of 14 mandatory admission requirements against DB-DES-068 V1.2, `src/preflight/market_fx_jalali_query.py`, focused tests, and latest owner/CI evidence.
-database/DB_WORK_LOG.md:2780:- Scope limitations remain explicit: DB-DES-068 is `SYNTHETIC_CURRENT_STATE` only. No historical cutoff, lineage-specific migration mapping, retroactivity decision, or legacy-row policy is established. Historical coverage requests remain INDETERMINATE; these missing requirements block operational Registry promotion and are not defects to paper over in a synthetic-only task.
-database/DB_WORK_LOG.md:2898:- **Important interpretation:** DB-DES-048 §3.3 deliberately places wall-clock deadline and memory ceiling outside the deterministic core. No such control should be fabricated inside the parser. Deployment supervisor policy and its termination telemetry remain separate evidence requirements; they cannot be established by this unit-test suite.
-database/DB_WORK_LOG.md:3003:- **Outcome:** Created `database/reports/DB_IMPL_002_CRITERION_8_CONTRACT_TO_TEST_MATRIX_V1.md`, a non-authoritative evidence index mapping mandatory parser/envelope, G8, G9, schema/binding requirements and all V01–V14 scenarios to exact current test function names.
-database/DB_WORK_LOG.md:3004:- **Coverage classification:** Each row distinguishes direct coverage, indirect coverage, blocked positive acceptance, and requirements for which no acceptable fixture was identified. The matrix separately lists the three focused test modules, implementation note, exact owner command, and the latest owner-reported **181 passed in 20.54s** result.
-database/DB_WORK_LOG.md:3085:**Baseline limitation:** The original Master Packet §1.1 narrative scope/outcome remains authoritative, but no separate Outcome field or numbered Task AC set is registered. DB-DES-003 §12 provides linked closure requirements; they are mapped in the W3 report and are not treated as formal Task ACs. Task percentage remains NOT BASELINED.
-database/DB_WORK_LOG.md:3157:- [x] Mapped all six existing DB-DES-003 §12 closure requirements in the W3 report without promoting them to formal Task ACs.
-database/DB_WORK_LOG.md:3163:**Baseline limitation:** DB-DES-003 §12 has six explicit linked closure requirements and an acceptance paragraph, but Master Packet §1.1 does not register them as numbered Task ACs. Formal Task percentage remains NOT BASELINED pending owner authority.
-database/DB_WORK_LOG.md:4192:**DB-DES-060 reconciliation update (2026-12-21):** Assistant-side cross-review located `database/reports/DB_DES_060_G2_QUERY_REGISTRATION_ADMISSION_CONTRACT_2026-12-21.md` and reconciled all 14 §4 admission requirements against DB-DES-068, source, tests and latest evidence. Fixed identity/allowlist, schema dependency checks, runtime read-only/isolation tests, zero-parameter dispatch, result/failure contracts, C01–C14 vectors, comparator and version immutability are evidenced for the synthetic-only harness. Historical cutoff and legacy policy are deliberately unresolved and cannot be inferred; therefore no operational Registry promotion. **AC8 remains open**: C14's contract calls for a BLOCKED envelope, while extra args to the public zero-argument Python API currently produce a pre-entry TypeError; a separate independent reviewer sign-off is also not evidenced. This review does not mark AC8 complete.
-database/DB_WORK_LOG.md:4615:- Confirmed current `requirements.txt` has no API framework, ASGI server or HTTP client. Recommended FastAPI + Uvicorn and a typed HTTP client as the Python-native API stack.
-database/DB_WORK_LOG.md:4627:- Added `fastapi`, `uvicorn`, `httpx` to requirements.
-database/DB_WORK_LOG.md:5051:- Reviewed the current implementation and DB-DES-068 C01–C14 contract, including the corrected C14 public boundary. Reviewed the 14 DB-DES-060 admission requirements and reconciled the findings. Historical cutoff/lineage and legacy-policy gaps remain reasons not to promote the synthetic harness into an operational Registry entry; they do not invalidate the bounded synthetic-only Task outcome.
-database/WAVE_EXECUTION_PLAN_V1.md:54:- Record exact owner-only evidence requirements for independent BANK period workbooks, corrected hash/geometry, authenticated source identity and FREE_MARKET sample/provenance. The Share/CorporateAction V1 policy is already settled as manual company-total history with no V1 CorporateAction feed/table.
-database/WAVE_EXECUTION_PLAN_V1.md:242:Consolidate owner-only decisions, sample files, installed-schema evidence, approvals and test outputs into one Wave-level list. For each item state the exact command/action, required environment and inputs, expected output, acceptance threshold and the exact criterion the agent can verify after receipt. State exactly what it blocks. Do not make the owner discover missing requirements through repeated interactions. The ready portion of the Wave proceeds only where independent and safe.
-database/WAVE_EXECUTION_PLAN_V1.md:252:Formal Wave acceptance closes only when its authoritative Outcome/AC requirements are evidenced and the Master Packet supports that disposition. If any member Task lacks a complete authoritative numbered AC denominator, formal Wave acceptance remains **NOT BASELINED**; if an established criterion or owner gate remains unmet, formal acceptance remains open. Task status changes only in the authoritative Master Packet and only when its original Outcome/AC and verification requirements are met.
-index.md:51:- Current implementation and tests: evidence of what is actually coded, not authority to silently change approved requirements.
-prompts/00_README.md:14:The prompt files translate validated contracts into repeatable agent instructions. They must not introduce new requirements.
-prompts/10_Implementation_Status.md:156:- DATABASE_CONTRACT_V1.3 requirements for CHANGE-006 and CHANGE-007: **PASS**.
-prompts/10_Implementation_Status.md:216:- `pypdf` dependency: recorded in `requirements.txt` and CI workflow
-src/core/jalali.py:97:            "IANA timezone data is required; install project requirements including tzdata"
-src/scripts/excel_reader_feature_spike.py:56:    requirements.txt is a declared-dependency snapshot, not an inventory of
-src/scripts/excel_reader_feature_spike.py:466:                "manually and absent from requirements.txt are reported when present."
-src/tests/codal_report_identity_review.md:20:1. Read the locked architecture and Stage 1 provenance requirements.
-src/tests/codal_report_identity_review.md:262:- Provenance requirements unchanged.
-src/tests/codal_report_identity_review.md:264:- Point-in-Time requirements unchanged.
-src/tests/test_ingestion_fx.py:204:            "Install project dependencies with: python -m pip install -r requirements.txt",
-stage7/STAGE7_MASTER_WORKING_PACKET.md:157:- [~] **030 · S7-T008 — تعیین تکلیف قراردادهای هشدار و ورودی:** تصمیم‌های قراداد مستند شدند: D1–D5 deferred/inactive در V1 (بدون اختراع trigger/formula/threshold/severity)؛ D6 در V1 فقط به دو Driver موجود **EPS** و **TARGET_PE** محدود می‌ماند و Driverها/فرمول‌های sector-specific (از جمله فرمول‌های مخصوص Bank/Holdingر V1 deferred هستند، چون تعاریف مالی معتبر و شواهد پشتیبان در دسترس نیست — **D6 به‌طور کامل حل‌نشده است**؛ D7 نیازمند teoral provenance واقعی (بدون ادعای full PIT از تاریخ مشاهده alone)؛ D8 واژگان alert فعلی engine به‌عنوان canonical V1؛ OA.5 در T015 هنوز پیاده‌سازی نشده و BLOCKED است؛ OA1.6 در T016 پیاده‌سازی و با تست‌های اجراشده توسط کاربر تأیید شده است (مدسازی ≠ پیاده‌سازی)؛ نبود قیمت بازار واجد شرایط fail-closed؛ قیمت قدیمی‌تر باید با تاریخ جلالی واقعی گزارش شود. Code aud engine alert vocabulary is visible in `_alerts`, but `calculate_valuation` accepts benchmark arrays as plain floats and market price/date as caller-supplied values. For D7, the 2026-12-10 code emits explicit forecast_input_provenance status and coverage limitations and validates declared reference identifiers/timestamps. The owner has now confirmed the focused Valuation/Stage 7→9 regression set: **124 passed in 2.04s**. This verifies the implemented limited disclosure/validation contract only; it does not prove complete input coverage or full PIT. This interface does not establish OA1.5 complete/valid-input selection or OA1.6 eligible-price selection and actual-date reporting. Both remain active requirements and must not be called implemented merely because documented. Status PARTIAL (اصلاح‌شده از DONE در 2026-10-31)؛ قرارداد rtime محدود D7 و OA1.6 با تست مالک تأیید شده‌اند، اما D6 (Driverها و فرمول‌های sector-specific) deferred است و OA1.5 هنوزیاده‌سازی نشده؛ بنابراین Task نمی‌تواند [x] شود.
-stage7/STAGE7_MASTER_WORKING_PACKET.md:183:- [x] **059 · S7-REMED-002 — DONE:** در `src/tests/test_ingestion_fx.py` نبود خود `openpyxl` با شکست صریح pytest و پیام dependency اجباری و راهنمای نصب requirements گزارش می‌شود؛ خطاهای مربوط به deendencyهای دیگر دست‌نخورده بالا می‌روند. مسیر واقعی XLSX و assertionهای اصلی حفظ شده‌اند. `openpyxl` در `requirements.txوجود است و CI آن را از requirements نصب می‌کند؛ این دو فایل تغییر نکردند. اجرای کاربر: **8 passed in 5.49s**. گزارش Taskدر `reply.md` ثبت شد.
-stage7/STAGE7_MASTER_WORKING_PACKET.md:188:**ثبت یافته‌های Supplementary Audit (گزارش `reply.md`، 2026-11-01):** اجرای کمل گزارش‌شدهٔ کاربر 153 رخداد `DeprecationWarning` داشته است؛ ممیزی 24 محل `datetime.utcnow()` را شمرده، نه 153 محل کد. فته‌ها: ingestion یک محل، fixture تست Stage 1 یک محل، KPI عمومی 11، KPI شرطی 1، KPI صنعت 9، Trend یک محل. قرارداد موجود aive UTC است؛ `src/models/audit.py` آن را برای DateTime مدل حفظ می‌کند و تست Trend نیز خروجی timestamp را naive pin می‌ک. تبدیل مستقیم به aware UTC ممنوع تا قراردادهای DB و مصرف‌کننده بررسی شوند. فایل‌های هدف شناسایی‌شده در گزارش: `src/ingeon/codal/ingestion.py`, `src/kpi/universal.py`, `src/kpi/conditional.py`, `src/kpi/industry.py`, `src/trend/engine.py`, `src/tests/test_stage1_rules.py`, `src/tests/test_stage2_kpis.py`, `src/tests/test_stage4_trend.py`. برای openpyxl، `requirements.txt` و `.github/workflows/tests.yml` آن را نصب/اعلام می‌کنند، اما `src/tests/test_ingestion_fx.py` با `importokip` نبود آن را پنهان می‌کند؛ نصب در محیط محلی کاربر بر عهدهٔ کاربر است. برای PDF، گزارش اجرای کاربر با `Fzar.pdf` از Sk خارج شد و شکست line 412 را ثبت کرد؛ هیچ تحلیل محتوای PDF یا علت قطعی در این به‌روزرسانی ادعا نمی‌شود. خود گزارش Supplemtary Audit تست یا فرمانی اجرا نکرده است.
-stage7/STAGE7_MASTER_WORKING_PACKET.md:516:- **Task 059:** فایل‌های بررسی‌شده: `src/tests/test_ingestion_fx.py`، `requirents.txt`، `.github/workflows/tests.yml` و گزارش `reply.md`. نبود خود `openpyxl` با خطای صریح و راهنمای نصب گزارش می‌شود `ModuleNotFoundError` برای dependency دیگر بازپرتاب می‌شود؛ مسیر واقعی XLSX و assertionهایش حفظ‌اند؛ CI requirements راصب می‌کند. گزارش مالک: `8 passed in 5.49s`؛ نه اجرای ایجنت.
-stage7/STAGE7_MASTER_WORKING_PACKET.md:677:- **Formal status:** Task 029 / S7-T007 remains PARTIAL (3/8) pending execution evidence and the remaining independent evidence requirements. No task status, criterion count, or dashboard percentage is changed by this implementation batch.
-stage7/STAGE7_MASTER_WORKING_PACKET.md:763:**029 · S7-T007 remains PARTIAL (3/8, 38%).** No acceptance criterion is newly closed by this implementation/test result. The five remaining evidence requirements remain open: runtime effective-date evidence and anti-backdating enforcement; immutable model-version enforcement for material parameter changes; authentic historical vintages; calibration/validation provenance; and historical benchmark provenance/temporal validation.
-stage7/STAGE7_WAVE_REPORT.md:145:**OD-03 recommendation:** approve an evidence-acceptance contract requiring immutable source references/fingerprints, version identity, effective interval, separate publication/availability/first-recorded timestamps, and approver/reason for retroactive dating. Define calibration artifact, review, and threshold requirements, plus benchmark linkage for each claim. The contract itself is not proof; authentic artifacts must still be provided and validated.
-stage7/STAGE7_WAVE_REPORT.md:285:| 021 · S7-TEST-005 — OA1 regression tests | OPEN | Package 8 focused tests do not implement or accept the OA1 regression requirements | No change |
-stage7/STAGE7_WAVE_REPORT.md:385:| OD-05 / G4 | Product approval for an analysis endpoint and permission contract; real request inputs and cutoff propagation requirements; named destination/consumer for Stage 9 output; and an application-layer caller using the request-owned Session. Path A is already the technical baseline in this prompt; no A/B choice is needed. |
-stage7/archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md:64:Approve an evidence-acceptance contract specifying immutable source references/fingerprints, version identity, effective interval, separate publication/availability/first-recorded timestamps, and approver/reason for retroactive dating. Define calibration review/threshold and benchmark-linkage requirements. The contract itself does not prove the criteria; authentic artifacts must be provided and validated.
-stage7/archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md:91:1. Do you approve the proposed OD-03 evidence requirements and provide authentic historical, calibration, and benchmark artifacts?
-temp_report2.md:71:- تست XLSX به‌دلیل نبود `openpyxl` در محیط Python محلی Skip شده است؛ این کتابخانه در `requirements.tx` وجود دارد و باید در محیط اجرای تست نصب باشد.
 (END)
