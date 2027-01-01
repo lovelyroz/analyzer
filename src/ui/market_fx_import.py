@@ -113,7 +113,13 @@ def _save_csv_atomically(
             handle.flush()
             os.fsync(handle.fileno())
             temporary_path = handle.name
-        os.replace(temporary_path, final_path)
+        if overwrite:
+            os.replace(temporary_path, final_path)
+        else:
+            # Creating a hard link is atomic and fails if another process has
+            # created the destination since the initial existence check.
+            os.link(temporary_path, final_path)
+            Path(temporary_path).unlink()
         temporary_path = None
         return final_path
     finally:
