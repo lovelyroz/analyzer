@@ -5,8 +5,26 @@ import pytest
 from src.api.client import ApiPrincipal
 from src.ui.log_diagnostics import (
     LogDiagnosticsWindow,
+    _display_event_values,
     register_log_diagnostics_menu_action,
 )
+
+
+def test_treeview_uses_tehran_timestamp_without_changing_other_columns():
+    fields = ("timestamp", "severity", "event", "error_code")
+    event = {
+        "timestamp": "2026-12-29T10:00:00Z",
+        "display_timestamp": "2026-12-29 13:30:00+03:30",
+        "severity": "ERROR",
+        "event": "service_operation_failed",
+        "error_code": "INGEST_FAILED",
+    }
+    assert _display_event_values(event, fields) == (
+        "2026-12-29 13:30:00+03:30",
+        "ERROR",
+        "service_operation_failed",
+        "INGEST_FAILED",
+    )
 
 
 class FakeMenu:

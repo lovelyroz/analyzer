@@ -8,8 +8,10 @@ from __future__ import annotations
 import os
 import re
 import stat
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 LOG_DIRECTORY = Path(__file__).resolve().parents[2] / "logs"
 _MAX_READ_BYTES = 256 * 1024
@@ -25,6 +27,15 @@ _EVENT = re.compile(r"^(?P<event>[a-z][a-z0-9_]{1,79})(?:\s|$)")
 _SAFE_VALUE = re.compile(r"^[A-Za-z0-9_.:/@+-]{1,160}$")
 _OPERATION_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 _REQUEST_ID = re.compile(r"^[0-9a-f]{32}$")
+_TEHRAN_TIMEZONE = ZoneInfo("Asia/Tehran")
+
+
+def _format_tehran_timestamp(timestamp: str) -> str:
+    """Convert a canonical UTC timestamp to an explicit Tehran display value."""
+    parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    if parsed.utcoffset() is None:
+        raise ValueError("LOG_TIMESTAMP_MUST_BE_TIMEZONE_AWARE")
+    return parsed.astimezone(_TEHRAN_TIMEZONE).isoformat(sep=" ", timespec="auto")
 _ALLOWED_FIELDS = {
     "operation_id", "request_id", "component", "method", "status",
     "http_status", "error_code", "exception_type", "duration_ms", "port",
@@ -43,8 +54,13 @@ def _safe_record(line: str) -> dict[str, Any] | None:
     event_match = _EVENT.match(message)
     if event_match is None:
         return None
+    try:
+        display_timestamp = _format_tehran_timestamp(match.group("timestamp"))
+    except (ValueError, OverflowError):
+        return None
     record: dict[str, Any] = {
         "timestamp": match.group("timestamp"),
+        "display_timestamp": display_timestamp,
         "severity": match.group("severity"),
         "logger": match.group("logger"),
         "pid": int(match.group("pid")),

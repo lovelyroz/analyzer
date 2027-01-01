@@ -4,7 +4,44 @@ from pathlib import Path
 
 import pytest
 
-from src.core.log_diagnostics import read_log_events
+from src.core.log_diagnostics import read_log_events, _format_tehran_timestamp
+
+
+@pytest.mark.parametrize(
+    ("utc_timestamp", "expected"),
+    [
+        ("2021-01-15T08:00:00Z", "2021-01-15 11:30:00+03:30"),
+        ("2021-07-15T08:00:00Z", "2021-07-15 12:30:00+04:30"),
+        ("2026-07-15T08:00:00Z", "2026-07-15 11:30:00+03:30"),
+        ("2026-12-29T10:00:00.125Z", "2026-12-29 13:30:00.125000+03:30"),
+    ],
+)
+def test_utc_timestamp_is_converted_to_tehran_local_time(utc_timestamp, expected):
+    assert _format_tehran_timestamp(utc_timestamp) == expected
+
+
+def test_log_reader_preserves_utc_timestamp_and_adds_tehran_display_value(tmp_path: Path):
+    _write_log(
+        tmp_path / "api-41001.log",
+        [
+            "2026-12-29T10:00:00Z INFO analyzer.api pid=41001 "
+            "thread=MainThread api_request_completed status=200",
+        ],
+    )
+    event = read_log_events(log_directory=tmp_path, component="api")[0]
+    assert event["timestamp"] == "2026-12-29T10:00:00Z"
+    assert event["display_timestamp"] == "2026-12-29 13:30:00+03:30"
+
+
+def test_log_reader_skips_invalid_calendar_timestamp_without_failing(tmp_path: Path):
+    _write_log(
+        tmp_path / "api-41001.log",
+        [
+            "2026-99-99T10:00:00Z INFO analyzer.api pid=41001 "
+            "thread=MainThread invalid_timestamp_event status=200",
+        ],
+    )
+    assert read_log_events(log_directory=tmp_path, component="api") == []
 
 
 def _write_log(path: Path, lines: list[str]) -> None:

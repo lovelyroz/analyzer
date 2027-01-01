@@ -8,6 +8,16 @@ from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 from src.ui.operation_logging import log_ui_failure
 
 
+def _display_event_values(event: dict, fields: tuple[str, ...]) -> tuple:
+    """Build Treeview values, using Tehran-local time for the timestamp column."""
+    return tuple(
+        event.get("display_timestamp", event.get(field, ""))
+        if field == "timestamp"
+        else event.get(field, "")
+        for field in fields
+    )
+
+
 class LogDiagnosticsWindow:
     """Display only the allowlisted metadata returned by the diagnostics API."""
 
@@ -56,7 +66,11 @@ class LogDiagnosticsWindow:
             "timestamp", "severity", "event", "operation_id", "request_id", "pid",
             "source_component", "logger", "status", "error_code",
         )
-        self.tree = ttk.Treeview(frame, columns=columns, show="headings")
+        table_frame = ttk.Frame(frame)
+        table_frame.pack(fill="both", expand=True)
+        table_frame.rowconfigure(0, weight=1)
+        table_frame.columnconfigure(0, weight=1)
+        self.tree = ttk.Treeview(table_frame, columns=columns, show="headings")
         headings = {
             "timestamp": "زمان", "severity": "سطح", "event": "رخداد",
             "operation_id": "شناسه عملیات", "request_id": "شناسه درخواست", "pid": "PID",
@@ -71,12 +85,12 @@ class LogDiagnosticsWindow:
         for column in columns:
             self.tree.heading(column, text=headings[column])
             self.tree.column(column, width=widths[column], anchor="center")
-        y_scroll = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
-        x_scroll = ttk.Scrollbar(frame, orient="horizontal", command=self.tree.xview)
+        y_scroll = ttk.Scrollbar(table_frame, orient="vertical", command=self.tree.yview)
+        x_scroll = ttk.Scrollbar(table_frame, orient="horizontal", command=self.tree.xview)
         self.tree.configure(yscrollcommand=y_scroll.set, xscrollcommand=x_scroll.set)
-        self.tree.pack(fill="both", expand=True)
-        y_scroll.pack(side="right", fill="y")
-        x_scroll.pack(fill="x")
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        y_scroll.grid(row=0, column=1, sticky="ns")
+        x_scroll.grid(row=1, column=0, sticky="ew")
         ttk.Label(frame, textvariable=self.status).pack(anchor="w", pady=(8, 0))
 
     def refresh(self) -> None:
@@ -118,7 +132,7 @@ class LogDiagnosticsWindow:
             "source_component", "logger", "status", "error_code",
         )
         for index, event in enumerate(payload.get("events", [])):
-            values = tuple(event.get(field, "") for field in fields)
+            values = _display_event_values(event, fields)
             self.tree.insert("", "end", iid=str(index), values=values)
         self.status.set(f"تعداد رخدادهای نمایش‌داده‌شده: {payload.get('count', 0)}")
 
