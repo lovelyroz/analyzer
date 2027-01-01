@@ -83,7 +83,7 @@ def test_industry_acquisition_uses_imported_market_history_and_only_active_compa
         assert result.persistence_status == "NOT_ATTEMPTED"
         assert len(result.symbols) == 1
         assert result.symbols[0].status == "PROVIDER_ERROR"
-        assert calls == [("AAA", "1405-10-03", "1405-10-03")]
+        assert calls == [("AAA", "1405-10-02", "1405-10-03")]
         assert len(session.dirty) == 0
         assert len(session.new) == 0
 
