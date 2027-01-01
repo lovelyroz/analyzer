@@ -78,7 +78,7 @@ _MARKET_CSV_HEADER = ["jdate", "ticker", "name", "open", "high", "low", "close",
 def _combine_market_csv_files(paths: tuple[str, ...] | list[str]) -> tuple[bytes, int]:
     """Validate selected staging CSVs and combine them into one import transaction."""
     combined = io.StringIO(newline="")
-    writer = csv.writer(combined, lineterminator="\\n")
+    writer = csv.writer(combined, lineterminator="\n")
     writer.writerow(_MARKET_CSV_HEADER)
     total_rows = 0
     for path in paths:
