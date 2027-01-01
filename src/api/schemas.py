@@ -209,3 +209,9 @@ class MarketExtractionRunResponse(BaseModel):
     industry_name: str | None = None
     csv_content: str | None = None
     symbols: list[MarketExtractionSymbolResponse] = Field(default_factory=list)
+
+
+class MarketExtractionCsvSaveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    saved: bool
