@@ -1,6 +1,0 @@
-2027-01-01T22:24:06Z INFO analyzer.logging pid=16064 thread=MainThread logging_initialized component=api pid=16064
-2027-01-01T22:24:06Z INFO analyzer.api pid=16064 thread=MainThread api_starting port=51826
-2027-01-01T22:24:08Z INFO analyzer.api.requests pid=16064 thread=MainThread api_lifespan_started
-2027-01-01T22:24:08Z INFO analyzer.service pid=16064 thread=MainThread service_operation_started operation=api.codal_draft.close
-2027-01-01T22:24:08Z INFO analyzer.service pid=16064 thread=MainThread service_operation_completed operation=api.codal_draft.close duration_ms=0.57
-2027-01-01T22:24:08Z INFO analyzer.api.requests pid=16064 thread=MainThread api_lifespan_stopped
